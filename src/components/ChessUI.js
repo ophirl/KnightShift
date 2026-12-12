@@ -16,7 +16,6 @@ import { Clock } from './board/Clock.js';
 import { MoveEvaluator } from '../evaluation/MoveEvaluator.js';
 import { Classification } from '../classification/MoveClassifier.js';
 import { SidebarOverlay } from './report/SidebarOverlay.js';
-import { GameClassifier } from '../classification/GameClassifier.js';
 import { SettingsMenu } from './settings/SettingsMenu.js';
 import { PositionFacts } from './moves/PositionFacts.js';
 import { Nameplates } from './report/Nameplates.js';
@@ -147,12 +146,6 @@ export class ChessUI {
         this.dossierInfo = { engineLabel: analysis.moves[0]?.engine, depth: Number(engineDepth) };
         DossierPanel.setEnabled(!!this.facts);
         PositionFacts.render(this.facts, 0);
-
-        const graphedMoves = analysis.moves.map(move => move.graph / 100);
-
-        const classify = new GameClassifier();
-        const gameClass = classify.classifyGame(graphedMoves, userIsBlack ? 'w' : 'b', this.game.result);
-        $(".game-info").empty().append(`<p>${gameClass.message}</p>`);
 
         SidebarOverlay.hide();
         SidebarOverlay.stopFactCycling();

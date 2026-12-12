@@ -4015,7 +4015,11 @@ select {
     box-shadow: var(--shadow-1);
 }
 .dossier-title { font-weight: 600; margin-bottom: 6px; }
-.dossier-verbose { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+.dossier-dialog { margin: auto; width: min(92vw, 420px); box-sizing: border-box; padding: 16px; border: 1px solid var(--dark-border-hover); border-radius: 12px; background: var(--sidebar-base); color: var(--text-primary); }
+.dossier-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.dossier-dialog form { justify-content: flex-end; margin-top: 8px; }
+.move-info:empty { display: none !important; }
+.dossier-verbose { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
 .dossier-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .dossier-buttons button {
     font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 6px; border: 0;
