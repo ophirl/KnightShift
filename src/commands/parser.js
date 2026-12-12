@@ -12,8 +12,8 @@
 //   highlight <sq>[,<sq>...]        e.g. highlight e4,d5
 //   ghost <sq><piece>[,...]         translucent piece: letter = FEN style,
 //                                   UPPERCASE white, lowercase black, e.g. ghost f5N
-//   variation <moves>               play SAN moves from the current position as a
-//                                   side line, e.g. variation 12. Nf3 d5 13. c4
+//   variation [red|blue] <moves>    draw SAN moves from the current position as
+//                                   arrows, e.g. variation blue 12. Nf3 d5 13. c4
 //   clear                           remove arrows, highlights and ghosts
 //
 // If the text contains ``` fences, only the lines inside the fences are read,
@@ -155,9 +155,10 @@ export function parseCommands(input) {
             }
             case 'variation': {
                 if (/[()]/.test(rest)) { fail('nested variations in parentheses are not supported'); break; }
-                const moves = snippetToSan(rest);
+                const c = /^(red|blue)\s+/i.exec(rest);
+                const moves = snippetToSan(c ? rest.slice(c[0].length) : rest);
                 if (!moves.length) fail('no moves given, e.g. variation Nf3 d5 c4');
-                else commands.push({ cmd: 'variation', moves, line, text });
+                else commands.push({ cmd: 'variation', moves, ...(c ? { color: c[1].toLowerCase() } : {}), line, text });
                 break;
             }
             case 'clear':

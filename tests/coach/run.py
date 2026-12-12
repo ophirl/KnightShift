@@ -30,7 +30,7 @@ LEGAL = """async (arrows) => {
 }"""
 
 def mock_reply(route):
-    text = 'Knight takes b5 starts it. The red arrow is the move played.\n```viewer\nshow before 10. Nxb5\narrows c3b5:red,c6b5,c4b5\n```'
+    text = 'Knight takes b5 starts it. The red arrow is the move played.\n```viewer\nshow before 10. Nxb5\nvariation 10. Nxb5 cxb5 11. Bxb5+\n```'
     events = [{'type': 'message_start', 'message': {'usage': {'input_tokens': 1}}},
               {'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'text', 'text': ''}},
               {'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': text}},
@@ -110,7 +110,7 @@ try:
                 page.fill('#coach-key', KEY)
                 page.click('#coach-use-key')
             elif not case.get('follow'):
-                page.evaluate("() => { document.querySelector('#coach-reset').click(); window.__cr.ui.board.clearBoardElements(); }")
+                page.evaluate("async () => { document.querySelector('#coach-reset').click(); await window.__cr.run('show 0\\nclear'); }")
             reply, status = ask(page, case)
             state, fails, warns = check(page, case, reply, status)
             page.evaluate('() => window.scrollTo(0, 0)')
