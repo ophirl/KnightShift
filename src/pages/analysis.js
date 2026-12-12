@@ -79,6 +79,8 @@ $(document).ready(async () => {
         $(this).addClass('active');
 
         const tabName = $(this).data('tab');
+        // Coach: go to the top so the board and the conversation are both on screen
+        if (tabName === 'coach' && window.matchMedia('(max-width: 655px)').matches) window.scrollTo({ top: 0 });
         $('#' + tabName + '-tab').addClass('active');
 
         GameGraph.render();

@@ -212,27 +212,28 @@
 						</div>
 						<div id="coach-tab" class="tab-panel">
 							<div class="top-content coach-panel">
-								<div class="command-title">Voice coach</div>
 								<div id="coach-key-row">
 									<p class="coach-note">Needs an Anthropic API key (console.anthropic.com, separate from a claude.ai plan). Use a dedicated key with a low spend limit. The key stays in this tab's memory only: never saved, never sent anywhere except api.anthropic.com. It is gone when you reload or close the tab.</p>
 									<input id="coach-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste API key">
 									<div class="dossier-buttons"><button id="coach-use-key" type="button">Use key</button></div>
 								</div>
-								<div id="coach-controls" hidden>
-									<button id="coach-mic" class="coach-mic" type="button" aria-label="Tap to talk">🎤 Tap to talk</button>
-									<div class="coach-typed">
-										<input id="coach-text" type="text" autocomplete="off" placeholder="Or type a question">
-										<button id="coach-send" type="button">Send</button>
-									</div>
-									<label class="dossier-verbose"><input type="checkbox" id="coach-speak" checked> Speak replies</label>
-									<div class="coach-voice-row" id="coach-voice-row" hidden><label for="coach-voice">Voice</label><select id="coach-voice" aria-label="Voice"></select><button id="coach-voice-test" type="button">Test</button></div>
-									<div class="dossier-buttons">
-										<button id="coach-stop" type="button">Stop</button>
-										<button id="coach-reset" type="button">New conversation</button>
-									</div>
+								<div id="coach-controls" class="coach-typed" hidden>
+									<button id="coach-mic" class="coach-mic" type="button" aria-label="Tap to talk" title="Tap to talk">🎤</button>
+									<input id="coach-text" type="text" autocomplete="off" placeholder="Ask the coach">
+									<button id="coach-send" type="button" aria-label="Send" title="Send">➤</button>
+									<button id="coach-stop" type="button" aria-label="Stop" title="Stop">■</button>
 								</div>
-								<div class="dossier-buttons"><button id="coach-forget-key" type="button" hidden>Forget key</button></div>
-								<details class="coach-memory">
+								<div id="coach-status" class="dossier-status"></div>
+								<div id="coach-log" class="coach-log"></div>
+								<details class="coach-options">
+									<summary>Options</summary>
+									<label class="coach-check"><input type="checkbox" id="coach-speak" checked> Speak replies</label>
+									<div class="coach-voice-row" id="coach-voice-row" hidden><label for="coach-voice">Voice</label><select id="coach-voice" aria-label="Voice"></select><button id="coach-voice-test" type="button">Test</button></div>
+									<div class="coach-actions">
+										<button id="coach-reset" type="button">New conversation</button>
+										<button id="coach-forget-key" type="button" hidden>Forget key</button>
+									</div>
+									<details class="coach-memory">
 									<summary>Coach notebook (saved in the repo)</summary>
 									<div id="coach-token-row">
 										<p class="coach-note">Optional, lets the coach keep notes between visits in a PRIVATE GitHub repository named <code>centichess-notes</code> (create it first). Paste a GitHub fine-grained token limited to that one repository with Contents: read and write. Tick the box below to keep the token on this phone so you do not have to paste it again; it is off by default, and the app refuses to remember a token that could also change this app's code. Your Anthropic key is never saved.</p>
@@ -244,8 +245,7 @@
 									<pre id="coach-notes-view" class="coach-notes-view" hidden></pre>
 									<div id="coach-mem-status" class="dossier-status"></div>
 								</details>
-								<div id="coach-status" class="dossier-status"></div>
-								<div id="coach-log" class="coach-log"></div>
+								</details>
 							</div>
 						</div>
 						<div id="games-tab" class="tab-panel">
