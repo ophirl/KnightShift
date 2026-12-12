@@ -1,0 +1,128 @@
+"""Plays real coach conversations in a headless browser and checks the board.
+
+  ANTHROPIC_API_KEY=... python3 tests/coach/run.py OUTPUT_DIR     real model
+  python3 tests/coach/run.py OUTPUT_DIR --mock                    canned reply, to test the harness
+
+Automatic checks cover the board (position shown, arrows, legality, colours).
+Chess claims in the replies are not judged here: read them in report.md.
+"""
+import json, os, pathlib, re, subprocess, sys, time, urllib.parse
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
+MOCK = '--mock' in sys.argv
+KEY = 'mock-key' if MOCK else os.environ.get('ANTHROPIC_API_KEY', '').strip()
+if not KEY:
+    sys.exit('ANTHROPIC_API_KEY is not set')
+spec = json.loads((ROOT / 'tests/coach/cases.json').read_text())
+only = os.environ.get('CASES', '').split()
+
+# Arrows must be a playable line from the shown position, or each be a legal move in it.
+LEGAL = """async (arrows) => {
+  const { Chess } = await import('/libs/chess.js');
+  const fen = window.__cr.ui.moveTree.currentNode.fen;
+  const move = (c, a) => { const [from, to] = a.split('-'); try { return c.move({ from, to, promotion: 'q' }); } catch { return null; } };
+  const line = new Chess(fen);
+  if (arrows.every(a => move(line, a))) return true;
+  const flip = f => { const p = f.split(' '); p[1] = p[1] === 'w' ? 'b' : 'w'; p[3] = '-'; return p.join(' '); };
+  return arrows.every(a => [fen, flip(fen)].some(f => { try { return !!move(new Chess(f), a); } catch { return false; } }));
+}"""
+
+def mock_reply(route):
+    text = 'Knight takes b5 starts it. The red arrow is the move played.\n```viewer\nshow before 10. Nxb5\narrows c3b5:red,c6b5,c4b5\n```'
+    events = [{'type': 'message_start', 'message': {'usage': {'input_tokens': 1}}},
+              {'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'text', 'text': ''}},
+              {'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': text}},
+              {'type': 'content_block_stop', 'index': 0},
+              {'type': 'message_delta', 'delta': {'stop_reason': 'end_turn'}, 'usage': {'output_tokens': 1}}]
+    route.fulfill(status=200, content_type='text/event-stream', headers={'access-control-allow-origin': '*'},
+                  body=''.join(f'data: {json.dumps(e)}\n\n' for e in events))
+
+def expose_runner(route):
+    src = (ROOT / 'src/commands/CommandRunner.js').read_text()
+    route.fulfill(content_type='text/javascript', body=src.replace("board.on('clear'", "window.__cr = this; board.on('clear'", 1))
+
+def ask(page, case):
+    before = page.locator('#coach-log .coach-msg.coach').count()
+    page.fill('#coach-text', case['say'])
+    page.click('#coach-send')
+    deadline = time.time() + 240
+    while time.time() < deadline:
+        page.wait_for_timeout(1000)
+        status = page.inner_text('#coach-status')
+        if page.locator('#coach-log .coach-msg.coach').count() > before and not re.match(r'(Thinking|Checking)', status):
+            page.wait_for_timeout(1500)
+            return page.locator('#coach-log .coach-msg.coach').last.inner_text(), page.inner_text('#coach-status')
+    return '', 'TIMED OUT'
+
+def check(page, case, reply, status):
+    fails, warns = [], []
+    state = page.evaluate("""() => { const t = window.__cr.ui.moveTree; return {
+        ply: t.getNodeIndex(t.currentNode), arrows: window.__cr.describeArrows(),
+        last: t.currentNode.move ? t.currentNode.move.to : null }; }""")
+    pairs = [a.split()[0] for a in state['arrows']]
+    colours = {a.split()[1] for a in state['arrows']}
+    if not reply or not status.startswith('Tokens'):
+        fails.append(f'no complete reply: {status}')
+    if 'ignored' in status:
+        fails.append('a board command was rejected')
+    if 'ply' in case and state['ply'] not in case['ply']:
+        fails.append(f"shows ply {state['ply']}, expected one of {case['ply']}")
+    for a in case.get('arrows', []):
+        if a not in pairs:
+            fails.append(f'missing arrow {a}')
+    want = case.get('sequence')
+    if want and [p for p in pairs if p in want] != want:
+        fails.append(f'sequence {want} not drawn in order')
+    if pairs and not page.evaluate(LEGAL, pairs):
+        fails.append(f'arrows are not legal from the shown position: {pairs}')
+    for c in ('red', 'blue', 'green', 'yellow'):
+        if re.search(rf'\b{c} arrow', reply, re.I) and c not in colours:
+            fails.append(f'talks about a {c} arrow that is not there')
+    targets = {p.split('-')[1] for p in pairs} | {state['last']}
+    spoken = re.findall(r'(?:knight|bishop|rook|queen|king|pawn)(?: from [a-h][1-8])?(?: [a-h][1-8])?(?: to| takes(?: on)?) ([a-h][1-8])', reply, re.I)
+    spoken += [m for m in re.findall(r'\b(?:[KQRBN][a-h1-8]?x?|[a-h]x)([a-h][1-8])\b', reply)]
+    for sq in sorted({s.lower() for s in spoken} - targets):
+        warns.append(f'mentions a move to {sq} with no arrow there')
+    return state, fails, warns
+
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8766', '-d', str(ROOT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+rows, details, failed = [], [], 0
+try:
+    time.sleep(1)
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page, game = None, None
+        for case in spec['cases']:
+            if only and case['id'] not in only:
+                continue
+            if case['game'] != game:
+                if page: page.close()
+                game = case['game']
+                page = browser.new_page(viewport={'width': 390, 'height': 844}, service_workers='block', bypass_csp=True)
+                page.route('**/src/commands/CommandRunner.js*', expose_runner)
+                if MOCK: page.route('https://api.anthropic.com/**', mock_reply)
+                page.goto('http://localhost:8766/index.html?pgn=' + urllib.parse.quote(spec['games'][game]))
+                page.wait_for_selector('.analysis-overlay.active', state='attached', timeout=30000)
+                page.wait_for_selector('.analysis-overlay:not(.active)', state='attached', timeout=600000)
+                page.evaluate("""() => { document.querySelector('#coach-speak').checked = false; document.querySelector('#coach-key-row').open = true; }""")
+                page.fill('#coach-key', KEY)
+                page.click('#coach-use-key')
+            elif not case.get('follow'):
+                page.evaluate("() => { document.querySelector('#coach-reset').click(); window.__cr.ui.board.clearBoardElements(); }")
+            reply, status = ask(page, case)
+            state, fails, warns = check(page, case, reply, status)
+            page.evaluate('() => window.scrollTo(0, 0)')
+            page.screenshot(path=str(OUT / f"{case['id']}.png"), clip={'x': 0, 'y': 0, 'width': 390, 'height': 520})
+            failed += bool(fails)
+            verdict = 'FAIL' if fails else 'check' if warns else 'pass'
+            rows.append(f"| {case['id']} | {verdict} | {'; '.join(fails + warns)} |")
+            details.append(f"## {case['id']}: {verdict}\n\n**Asked:** {case['say']}\n\n**Coach:** {reply}\n\n**Board:** ply {state['ply']}, arrows: {', '.join(state['arrows']) or 'none'}\n\n**Status:** {status}\n\n![board]({case['id']}.png)\n")
+            print(case['id'], verdict, '; '.join(fails + warns), flush=True)
+        browser.close()
+finally:
+    srv.terminate()
+
+report = f"# Coach test run\n\n{failed} of {len(rows)} failed.\n\n| Case | Result | Notes |\n|---|---|---|\n" + '\n'.join(rows) + '\n\n' + '\n'.join(details)
+(OUT / 'report.md').write_text(report.replace(KEY, '***') if not MOCK else report)

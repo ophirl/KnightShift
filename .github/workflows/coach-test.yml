@@ -1,0 +1,33 @@
+name: Coach tests
+
+# Uses the owner's ANTHROPIC_API_KEY secret, so it only runs when asked to:
+# the "Run workflow" button, or a push to the coach-tests-run branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [coach-tests-run]
+
+permissions:
+  contents: write   # to publish the report on the coach-results branch
+
+jobs:
+  coach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser
+        run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Run the conversations
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python tests/coach/run.py "$RUNNER_TEMP/results"
+      - name: Publish the report
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/results" || exit 0
+          git init -q -b coach-results
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Coach test results for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" coach-results
