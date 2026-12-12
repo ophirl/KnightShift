@@ -212,7 +212,7 @@ export class Chessboard {
 				boardBackgroundPath: '',
 				boardImageBackground: false,
 				pieceFoldersPath: 'assets/pieces/',
-				pieceFolderName: 'cburnett',
+				pieceFolderName: 'staunty',
 				pieceFormat: 'lichess',
 				soundFoldersPath: 'assets/sounds/',
 				soundFolderName: 'default'

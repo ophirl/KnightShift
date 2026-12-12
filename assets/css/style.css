@@ -2467,6 +2467,108 @@ select {
     }
 }
 
+/* Move counter and move strip: phone layout only */
+.move-counter,
+.move-strip {
+    display: none;
+}
+
+@media (max-width: 655px) {
+    /* no sideways scroll in narrow desktop windows that reserve room for a scrollbar */
+    html {
+        scrollbar-width: none;
+    }
+
+    body {
+        --board-size: 100vw;
+    }
+
+    .move-counter:not([hidden]) {
+        display: block;
+        margin-left: auto;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background-color: var(--m-card);
+        color: var(--accent);
+        font-size: 14px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Edge-to-edge board with a slim horizontal evaluation bar under it */
+    .chess-box {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 0;
+        padding: 0;
+    }
+
+    #chessboard {
+        border-radius: 0;
+    }
+
+    .eval-bar-container {
+        position: relative;
+        width: 100vw;
+        height: 8px;
+        overflow: hidden;
+    }
+
+    .eval-bar,
+    .eval-bar.flipped {
+        position: absolute;
+        left: calc(50vw - 4px);
+        top: calc(4px - 50vw);
+        width: 8px;
+        height: 100vw;
+        border: 0;
+        border-radius: 0;
+        transform: rotate(-90deg);
+    }
+
+    .eval-bar.flipped {
+        transform: rotate(90deg);
+    }
+
+    /* Report tab: move card and strip come first, then the graph */
+    #report-tab.active {
+        display: flex;
+        flex-direction: column;
+    }
+
+    #report-tab > * {
+        flex: none;
+    }
+
+    #report-tab .report-move-card {
+        order: -2;
+    }
+
+    #report-tab .move-strip:not([hidden]) {
+        order: -1;
+        display: flex;
+        gap: 4px;
+        margin: 6px 12px 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .move-strip-item {
+        flex: 1 0 auto;
+        min-height: 44px;
+        padding: 0 8px;
+        border-radius: 8px;
+        color: var(--m-muted);
+        font-size: 14px;
+    }
+
+    .move-strip-item[aria-current="step"] {
+        background-color: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 700;
+    }
+}
+
 /* Game Stats Styles */
 
 .game-stats {

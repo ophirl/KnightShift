@@ -28,6 +28,12 @@ export class MoveInformation {
         return moveObj.san;
     }
 
+    /** "10. Nxb5" for White, "10… cxb5" for Black. */
+    static numberedSan(node) {
+        const dots = Number.isInteger(node.moveNumber) ? '.' : '…';
+        return `${Math.floor(node.moveNumber)}${dots} ${node.move.san}`;
+    }
+
     /**
      * Updates the move information display.
      * @param {Object} node - The current move node.
@@ -70,7 +76,7 @@ export class MoveInformation {
 
             $("<span>").addClass("move")
                 .addClass(trueClassification.class)
-                .text(node.move.san + " " + trueClassification.comment)
+                .text(MoveInformation.numberedSan(node) + " " + trueClassification.comment)
                 .appendTo($moveLeftSide);
 
             $moveInfoLine.append($moveLeftSide);

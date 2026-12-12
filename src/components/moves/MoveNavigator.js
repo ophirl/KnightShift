@@ -5,6 +5,7 @@ import { EvaluationBar } from '../board/EvaluationBar.js';
 import { EngineLines } from './EngineLines.js';
 import { GameGraph } from '../report/GameGraph.js';
 import { Clock } from '../board/Clock.js';
+import { MoveProgress } from './MoveProgress.js';
 
 export class MoveNavigator {
     constructor(chessUI) {
@@ -100,6 +101,15 @@ export class MoveNavigator {
         
         // Update clocks
         Clock.updateFromMoveTree(this.chessUI.moveTree, this.chessUI.board.flipped, this.chessUI.game?.pgn);
+
+        this.updateProgress();
+    }
+
+    updateProgress() {
+        MoveProgress.update(this.chessUI.moveTree, (node) => {
+            this.stopAutoplay();
+            this.handleTreeNodeClick(node);
+        });
     }
 
     toggleAutoplay() {
@@ -186,6 +196,8 @@ export class MoveNavigator {
         
         // Update clocks for starting position
         Clock.updateFromMoveTree(this.chessUI.moveTree, this.chessUI.board.flipped, this.chessUI.game?.pgn);
+
+        this.updateProgress();
     }
 
     handleSkipToEnd() {
