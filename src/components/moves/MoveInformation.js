@@ -1,6 +1,7 @@
 import { Chess } from "../../../libs/chess.js";
 import { Classification } from "../../classification/MoveClassifier.js";
 import { KeyMoments } from "./KeyMoments.js";
+import { EvaluationBar } from "../board/EvaluationBar.js";
 
 export const IgnoredSuggestionTypes = [
     Classification.BRILLIANT.type,
@@ -34,6 +35,23 @@ export class MoveInformation {
         return `${Math.floor(node.moveNumber)}${dots} ${node.move.san}`;
     }
 
+    /** The small evaluation bar inside the move card (shown on phones). */
+    static appendEvalBar($moveInfo, node) {
+        const score = node?.evalScore ?? 0;
+        const isMate = node?.evalType === 'mate';
+        const whiteAhead = score >= 0 && !node?.mateForBlack;
+        const percentage = isMate ? (whiteAhead ? 100 : 0) : EvaluationBar.scoreToPercentage(score);
+        const value = (Math.abs(score) / 100).toFixed(1);
+        const label = isMate ? `M${Math.abs(score)}` : `${score > 0 ? '+' : score < 0 ? '-' : ''}${value}`;
+
+        const $bar = $("<div>").addClass("card-eval").attr({ role: "img", "aria-label": `Evaluation ${label}` });
+        $("<div>").addClass("card-eval-track")
+            .append($("<div>").addClass("card-eval-fill").css("width", `${percentage}%`))
+            .appendTo($bar);
+        $("<span>").addClass("card-eval-label").text(label).appendTo($bar);
+        $bar.appendTo($moveInfo);
+    }
+
     /**
      * Updates the move information display.
      * @param {Object} node - The current move node.
@@ -48,6 +66,7 @@ export class MoveInformation {
                 .text("Select a move to see its classification.")
                 .appendTo($moveInfo);
             KeyMoments.appendButton($moveInfo, moveTree);
+            MoveInformation.appendEvalBar($moveInfo, node);
             return;
         }
 
@@ -107,5 +126,6 @@ export class MoveInformation {
         // Add the container to the move-info div
         $moveInfo.append($moveInfoContainer);
         KeyMoments.appendButton($moveInfo, moveTree);
+        MoveInformation.appendEvalBar($moveInfo, node);
     }
 }
