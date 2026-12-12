@@ -128,7 +128,7 @@ export class ChessUI {
         this.board.setOption({ isInteractive: false });
 
         const engineType = this.settingsMenu.getSettingValue('engineType');
-        const engineDepth = this.settingsMenu.getSettingValue('engineDepth') || 18;
+        const engineDepth = this.settingsMenu.getSettingValue('engineDepth') || 16;
 
         const analysis = await MoveEvaluator.analyzeGame(
             this.game, 
