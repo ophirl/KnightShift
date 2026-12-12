@@ -36,6 +36,8 @@ eq('blank/comment lines ignored', p('\n# note\n// note\nshow 2\n').commands.leng
 eq('only fenced lines read when fences present', p('Here is what to do:\nshow me the position\n```\nshow 7\narrows e2e4\n```\nHope it helps').commands.map(c => c.cmd), ['show', 'arrows']);
 eq('fence with language tag', p('```viewer\nshow 7\n```').commands.length, 1);
 eq('bullet/backtick prefixes', p('- `show 9`').commands[0].ply, 9);
+eq('show by move', p('show 10. e6').commands[0].move, { n: 10, black: false, san: 'e6', before: false });
+eq('show before black move', p('show before 10... fxe6').commands[0].move, { n: 10, black: true, san: 'fxe6', before: true });
 eq('show needs argument', p('show').errors.length, 1);
 eq('show text rejected', p('show me').errors.length, 1);
 eq('empty input', p(''), { commands: [], errors: [] });
