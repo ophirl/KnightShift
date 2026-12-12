@@ -9,6 +9,7 @@ import { engineLinesText } from './engineLines.js';
 import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult } from './tools.js';
 import { Analyzer } from './analyzer.js';
 import { Memory } from './memory.js';
+import { tokenStore } from './tokenStore.js';
 import { Speaker, Listener, SpokenTextFilter } from './speech.js';
 
 export class Coach {
@@ -42,7 +43,18 @@ export class Coach {
     }
 
     async #loadMemory() {
+        const saved = !this.#memory.connected && tokenStore.get();
+        if (saved) {
+            this.#memory.setToken(saved);
+            $('#coach-token-row').prop('hidden', true);
+            $('#coach-forget-token').prop('hidden', false);
+        }
         const r = await this.#memory.load();
+        if (saved && !r.ok) { // token expired or revoked: drop it
+            this.#memory.forgetToken(); tokenStore.clear();
+            $('#coach-token-row').prop('hidden', false);
+            $('#coach-forget-token').prop('hidden', true);
+        }
         this.#memStatus(r.ok ? this.#memSummary() : r.error, !r.ok);
     }
 
@@ -62,12 +74,18 @@ export class Coach {
             this.#memory.setToken(v);
             const r = await this.#memory.load();
             if (!r.ok) { this.#memory.forgetToken(); return this.#memStatus(r.error, true); }
+            let remembered = false, refused = '';
+            if ($('#coach-remember-token').prop('checked')) {
+                if (await this.#memory.tokenCanWriteApp()) refused = ' Not remembered: this token could also change the app itself. Make a token for the notes repository only.';
+                else remembered = tokenStore.set(v);
+            }
             $('#coach-token-row').prop('hidden', true);
             $('#coach-forget-token').prop('hidden', false);
-            this.#memStatus(this.#memSummary());
+            this.#memStatus(this.#memSummary() + (remembered ? ' Token remembered on this phone.' : '') + refused, !!refused);
         });
         $('#coach-forget-token').on('click', async () => {
             this.#memory.forgetToken();
+            tokenStore.clear();
             $('#coach-token').val('');
             $('#coach-token-row').prop('hidden', false);
             $('#coach-forget-token').prop('hidden', true);

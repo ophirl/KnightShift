@@ -159,6 +159,7 @@ console.log(`assistant tests passed: ${n}`);
     calls.push({ url, init });
     const j = o => ({ ok: true, status: 200, json: async () => o, text: async () => '' });
     if (!String(url).startsWith('https://api.github.com')) return file ? { ok: true, status: 200, text: async () => file } : { ok: false, status: 404, text: async () => '' };
+    if ((init.method || 'GET') === 'GET' && !String(url).includes('/contents/')) return j({ permissions: { push: false } });
     if ((init.method || 'GET') === 'GET') return file === null ? { ok: false, status: 404 } : j({ content: Buffer.from(file).toString('base64'), sha: 's' + sha });
     if (conflictOnce) { conflictOnce = false; return { ok: false, status: 409 }; }
     const body = JSON.parse(init.body); file = Buffer.from(body.content, 'base64').toString('utf8'); sha++;
@@ -174,13 +175,20 @@ console.log(`assistant tests passed: ${n}`);
   assert.equal((await m.save('second')).ok, true);
   assert.equal((file.match(/^- /gm) || []).length, 2);
   const put = calls.filter(c => c.init.method === 'PUT').pop();
-  assert.ok(put.url.startsWith('https://api.github.com/repos/o/r/contents/coach-memory/notes.md'));
+  assert.ok(put.url.startsWith('https://api.github.com/repos/o/centichess-notes/contents/notes.md'));
   assert.ok(put.init.headers.Authorization.includes('ghp_TESTTOKEN') && !put.url.includes('ghp_') && !put.init.body.includes('ghp_'));
   m.forgetToken();
   assert.equal(m.connected, false);
   const ro = new Memory({ fetchImpl: gh, repo: { owner: 'o', repo: 'r' } }); await ro.load();
   assert.match(ro.text, /second/); // read without token via the served file
   assert.ok(buildSystem('D', 'NOTES')[2].text.includes('NOTES') && !buildSystem('D', 'NOTES')[2].cache_control && buildSystem('D', '').length === 2);
+  // the remembered token must not be able to change the app repo
+  const mk = perm => new Memory({ repo: { owner: 'o', repo: 'r' }, fetchImpl: async url => ({ ok: true, status: 200, json: async () => ({ permissions: perm }) }) });
+  const strong = mk({ push: true }); strong.setToken('t'); assert.equal(await strong.tokenCanWriteApp(), true);
+  const weak = mk({ push: false, pull: true }); weak.setToken('t'); assert.equal(await weak.tokenCanWriteApp(), false);
+  // missing notes repo gives a clear error
+  const missing = new Memory({ repo: { owner: 'o', repo: 'r' }, fetchImpl: async () => ({ ok: false, status: 404, json: async () => ({}) }) });
+  missing.setToken('t'); assert.match((await missing.load()).error, /centichess-notes.*not found/);
   console.log('memory tests passed');
 }
 
