@@ -275,6 +275,7 @@ export function dossierToMarkdown(d, { verbose = false } = {}) {
     out.push('show 24                   position after ply 24');
     out.push('show fen <fen>            display any position');
     out.push('arrows d4f5,e4e5          draw arrows (from-square then to-square)');
+    out.push('arrows d4f5:blue          optional arrow colour, red or blue');
     out.push('highlight f5,e4           highlight squares');
     out.push('ghost f5N                 translucent piece: UPPERCASE = white, lowercase = black (f5N white knight, c6n black knight)');
     out.push('variation 12. Nf3 d5      play moves from the CURRENT position as a side line');

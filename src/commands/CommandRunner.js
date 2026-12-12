@@ -7,6 +7,8 @@
 import { Chess } from '../../libs/chess.js';
 import { parseCommands } from './parser.js';
 
+const ARROW_COLORS = { red: 'rgba(205, 40, 35, 0.75)', blue: 'rgba(30, 90, 220, 0.75)' };
+
 export class CommandRunner {
     constructor(chessUI) {
         this.ui = chessUI;
@@ -136,6 +138,16 @@ export class CommandRunner {
         this._setDetached(false);
     }
 
+    /** The arrows now on the board, e.g. ["d7-e5 blue", "f7-e6 red"]. */
+    describeArrows() {
+        const b = this.ui.board;
+        const sq = i => b.indexToAlgebraic(i, b.flipped);
+        return b.arrows.map(a => {
+            const name = Object.keys(ARROW_COLORS).find(k => ARROW_COLORS[k] === a.color) || 'gold';
+            return `${sq(a[0])}-${sq(a[1])} ${name}`;
+        });
+    }
+
     // ---- arrows / highlights / ghosts -------------------------------------
 
     _index(sq) {
@@ -145,10 +157,12 @@ export class CommandRunner {
 
     _arrows(arrows) {
         const b = this.ui.board;
-        for (const { from, to } of arrows) {
+        for (const { from, to, color } of arrows) {
             const f = this._index(from), t = this._index(to);
             // createArrow toggles, so only call it when the arrow is not already there
-            if (!b.arrows.some(([s, e]) => s === f && e === t)) b.createArrow(b.getSquare(f), b.getSquare(t));
+            const found = b.arrows.find(([s, e]) => s === f && e === t);
+            if (!found) b.createArrow(b.getSquare(f), b.getSquare(t), ARROW_COLORS[color]);
+            else if (color) { found.color = ARROW_COLORS[color]; b._render(); }
         }
     }
 

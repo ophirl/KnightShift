@@ -38,6 +38,8 @@ eq('fence with language tag', p('```viewer\nshow 7\n```').commands.length, 1);
 eq('bullet/backtick prefixes', p('- `show 9`').commands[0].ply, 9);
 eq('show by move', p('show 10. e6').commands[0].move, { n: 10, black: false, san: 'e6', before: false });
 eq('show before black move', p('show before 10... fxe6').commands[0].move, { n: 10, black: true, san: 'fxe6', before: true });
+eq('arrow colours', p('arrows f7e6:red,d7e5:blue').commands[0].arrows, [{ from: 'f7', to: 'e6', color: 'red' }, { from: 'd7', to: 'e5', color: 'blue' }]);
+eq('colon between squares still works', p('arrows d4:f5').commands[0].arrows, [{ from: 'd4', to: 'f5' }]);
 eq('show needs argument', p('show').errors.length, 1);
 eq('show text rejected', p('show me').errors.length, 1);
 eq('empty input', p(''), { commands: [], errors: [] });

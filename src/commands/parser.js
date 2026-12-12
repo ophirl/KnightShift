@@ -8,6 +8,7 @@
 //   show before 10. e6              position that move was played from
 //   show fen <fen>                  display an arbitrary position
 //   arrows <from><to>[,<from><to>]  e.g. arrows d4f5,e4e5
+//                                   optional colour: arrows d4f5:blue,e4e5:red
 //   highlight <sq>[,<sq>...]        e.g. highlight e4,d5
 //   ghost <sq><piece>[,...]         translucent piece: letter = FEN style,
 //                                   UPPERCASE white, lowercase black, e.g. ghost f5N
@@ -115,9 +116,11 @@ export function parseCommands(input) {
                 const arrows = [];
                 let bad = null;
                 for (const t of toks) {
-                    const a = ARROW_RE.exec(t);
+                    const [pair, color] = t.split(/[/=]|:(?=(?:red|blue)$)/i);
+                    const a = ARROW_RE.exec(pair);
                     if (!a || a[1].toLowerCase() === a[2].toLowerCase()) { bad = t; break; }
-                    arrows.push({ from: a[1].toLowerCase(), to: a[2].toLowerCase() });
+                    if (color && !/^(red|blue)$/i.test(color)) { bad = t; break; }
+                    arrows.push({ from: a[1].toLowerCase(), to: a[2].toLowerCase(), ...(color ? { color: color.toLowerCase() } : {}) });
                 }
                 if (!toks.length) fail('no arrows given, e.g. arrows d4f5,e4e5');
                 else if (bad) fail(`"${bad}" is not an arrow like d4f5`);
