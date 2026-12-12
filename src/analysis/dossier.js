@@ -270,7 +270,9 @@ export function dossierToMarkdown(d, { verbose = false } = {}) {
     out.push('', '## Optional: pointing at the board', '');
     out.push('If it helps to show the person something on their board, end your reply with commands in ONE code block, one per line. They paste the block into the app\'s "Viewer commands" box. Plies are numbered as in the tables above (ply 1 = White\'s first move, 0 = start position).', '');
     out.push('```');
-    out.push('show 24                   jump to the position after ply 24');
+    out.push('show 10. e6               position after White\'s 10th move (10... for Black\'s)');
+    out.push('show before 10. e6        position that move was played from');
+    out.push('show 24                   position after ply 24');
     out.push('show fen <fen>            display any position');
     out.push('arrows d4f5,e4e5          draw arrows (from-square then to-square)');
     out.push('highlight f5,e4           highlight squares');

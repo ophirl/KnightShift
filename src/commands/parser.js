@@ -4,6 +4,8 @@
 //
 // Vocabulary (one command per line, or separated by ";"):
 //   show <ply>                      jump to ply N on the main line (0 = start)
+//   show 10. e6                     position after that game move (10... for Black)
+//   show before 10. e6              position that move was played from
 //   show fen <fen>                  display an arbitrary position
 //   arrows <from><to>[,<from><to>]  e.g. arrows d4f5,e4e5
 //   highlight <sq>[,<sq>...]        e.g. highlight e4,d5
@@ -22,6 +24,8 @@ import { validateFen } from '../../libs/chess.js';
 const SQ = '[a-h][1-8]';
 const ARROW_RE = new RegExp(`^(${SQ})[-:>]?(${SQ})$`, 'i');
 const SQUARE_RE = new RegExp(`^${SQ}$`, 'i');
+// [before] <move number> "." (White) or "..." (Black) <move>
+const MOVE_RE = /^(before\s+)?(\d+)\s*(\.\.\.|\u2026|\.)\s*([A-Za-z][A-Za-z0-9=+#!?-]*)$/i;
 const GHOST_RE = new RegExp(`^(${SQ})([KQRBNPkqrbnp])$`);
 
 /** Lines to read, as { line, text } (line numbers are 1-based, for error messages). */
@@ -96,10 +100,13 @@ export function parseCommands(input) {
                     const fen = normalizeFen(f[1]);
                     if (!fen) fail('not a valid FEN');
                     else commands.push({ cmd: 'show_fen', fen, line, text });
+                } else if (MOVE_RE.test(rest)) {
+                    const [, before, n, dots, san] = MOVE_RE.exec(rest);
+                    commands.push({ cmd: 'show', move: { n: Number(n), black: dots !== '.', san, before: !!before }, line, text });
                 } else if (/^\d+$/.test(rest)) {
                     commands.push({ cmd: 'show', ply: parseInt(rest, 10), line, text });
                 } else {
-                    fail('use "show <ply number>" or "show fen <fen>"');
+                    fail('use "show 10. e6", "show before 10. e6" or "show fen <fen>"');
                 }
                 break;
             }

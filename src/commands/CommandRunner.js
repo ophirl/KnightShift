@@ -50,6 +50,8 @@ export class CommandRunner {
                 applied++;
             } catch (e) {
                 problems.push(`line ${c.line}: ${e.message} ("${c.text}")`);
+                // never mark up the wrong position
+                if (c.cmd === 'show' || c.cmd === 'show_fen') break;
             }
         }
         if (problems.length) {
@@ -64,7 +66,7 @@ export class CommandRunner {
 
     async apply(c) {
         switch (c.cmd) {
-            case 'show': return this._show(c.ply);
+            case 'show': return this._show(c.move ? this._plyOf(c.move) : c.ply);
             case 'show_fen': return this._showFen(c.fen);
             case 'arrows': return this._arrows(c.arrows);
             case 'highlight': return this._highlight(c.squares);
@@ -76,6 +78,21 @@ export class CommandRunner {
     }
 
     // ---- show / show fen ---------------------------------------------------
+
+    /** Ply for a move named like "10. e6", checked against the move actually played. */
+    _plyOf({ n, black, san, before }) {
+        const line = this.ui.moveTree.mainline;
+        const i = line.findIndex(node => {
+            const f = node.move?.before?.split(' ');
+            return f && Number(f[5]) === n && (f[1] === 'b') === black;
+        });
+        const label = `${n}${black ? '...' : '.'}`;
+        if (i < 0) throw new Error(`the game has no move ${label}`);
+        const bare = s => s.replace(/[+#!?]/g, '').replace(/0/g, 'O');
+        const played = line[i].move.san;
+        if (bare(san) !== bare(played)) throw new Error(`the game's ${label} was ${played}, not ${san}`);
+        return before ? i - 1 : i;
+    }
 
     _show(ply) {
         const tree = this.ui.moveTree;
