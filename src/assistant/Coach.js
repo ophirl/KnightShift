@@ -203,7 +203,9 @@ export class Coach {
     /** What the app tells the model next turn, since it cannot see the board. */
     #makeReport(commands, r) {
         const b = this.#chessUI.board;
-        const marks = `${b.arrows?.length ?? 0} arrow(s) and ${b.highlights?.length ?? 0} highlighted square(s) are now on the board`;
+        const arrows = this.#chessUI.commands.describeArrows();
+        const at = this.#boardCtx();
+        const marks = `the board shows ${at.ply >= 0 ? `ply ${at.ply} (${at.san || 'start'})` : 'a side line'}; arrows on it: ${arrows.join(', ') || 'none'}; ${b.highlights?.length ?? 0} highlighted square(s)`;
         const bad = r.errors && r.errors.length ? ` Rejected: ${r.errors.join(' | ')}.` : '';
         return `[Your last board commands: ${r.applied} applied.${bad} ${marks}.]`;
     }

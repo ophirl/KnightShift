@@ -1086,7 +1086,7 @@ export class Chessboard {
 	 * @param {HTMLElement} start The starting square element.
 	 * @param {HTMLElement} end The ending square element.
 	 */
-	createArrow(start, end) {
+	createArrow(start, end, color = null) {
 		const startIndex = this.getSquareIndex(start);
 		const endIndex = this.getSquareIndex(end);
 
@@ -1097,7 +1097,9 @@ export class Chessboard {
 		if (existingArrow) {
 			this.arrows = this.arrows.filter(arrow => arrow !== existingArrow);
 		} else {
-			this.arrows.push([startIndex, endIndex]);
+			const arrow = [startIndex, endIndex];
+			if (color) arrow.color = color; // a property, so flipping the indices keeps it
+			this.arrows.push(arrow);
 		}
 		
 		// Re-render the board
@@ -1679,7 +1681,9 @@ export class Chessboard {
 		this.canvas.width = this.canvas.clientWidth;
 		this.canvas.height = this.canvas.clientHeight;
 
-		for (const [from, to] of this.arrows) {
+		for (const arrow of this.arrows) {
+			const [from, to] = arrow;
+			this._arrowColor = arrow.color;
 			this._drawArrow(
 				this.canvas, ctx,
 				// Fancy (not really) math to get the squares center
@@ -1737,7 +1741,7 @@ export class Chessboard {
 		const s = canvas.width;
 		const headLength = s / 16;
 		ctx.lineWidth = s / 48;
-		ctx.fillStyle = ctx.strokeStyle = this.settings.styling.arrowColor;
+		ctx.fillStyle = ctx.strokeStyle = this._arrowColor || this.settings.styling.arrowColor;
 
 		// If the move is knight move
 		const threshold = 0.05;
