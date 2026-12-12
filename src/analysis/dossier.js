@@ -278,10 +278,10 @@ export function dossierToMarkdown(d, { verbose = false } = {}) {
     out.push('arrows d4f5:blue          optional arrow colour, red or blue');
     out.push('highlight f5,e4           highlight squares');
     out.push('ghost f5N                 translucent piece: UPPERCASE = white, lowercase = black (f5N white knight, c6n black knight)');
-    out.push('variation 12. Nf3 d5      play moves from the CURRENT position as a side line');
+    out.push('variation 12. Nf3 d5      draw these moves as arrows from the shown position');
     out.push('clear                     remove arrows, highlights and ghosts');
     out.push('```');
-    out.push('Moving to another position (show / variation) clears earlier arrows, so put `show` first and arrows after it.');
+    out.push('Moving to another position (show) clears earlier arrows, so put `show` first and arrows after it.');
     out.push('', '## PGN', '', '```', d.game.pgn.trim(), '```', '');
     out.push(`_Generated ${d.generated_at} · dossier schema ${d.schema_version}_`, '');
     return out.join('\n');

@@ -73,7 +73,7 @@ export class CommandRunner {
             case 'arrows': return this._arrows(c.arrows);
             case 'highlight': return this._highlight(c.squares);
             case 'ghost': return this._ghost(c.ghosts);
-            case 'variation': return this._variation(c.moves);
+            case 'variation': return this._variation(c.moves, c.color);
             case 'clear': return this.ui.board.clearBoardElements();
             default: throw new Error(`unknown command ${c.cmd}`);
         }
@@ -115,7 +115,12 @@ export class CommandRunner {
         nav.handleTreeNodeClick(target);
     }
 
+    _fen() {
+        return this.detached ? this.shownFen : this.ui.moveTree.currentNode.fen;
+    }
+
     _showFen(fen) {
+        this.shownFen = fen;
         this.ui.board.fen(fen);
         this._setDetached(true);
     }
@@ -155,7 +160,20 @@ export class CommandRunner {
         return b.algebraicToIndex(sq, b.flipped);
     }
 
+    /** Square-to-square arrows: each must be a move of a piece that is there. */
     _arrows(arrows) {
+        const fen = this._fen();
+        const flipped = fen.split(' ').map((f, i) => i === 1 ? (f === 'w' ? 'b' : 'w') : i === 3 ? '-' : f).join(' ');
+        const play = (chess, { from, to }) => { try { return !!chess.move({ from, to, promotion: 'q' }); } catch (e) { return false; } };
+        const line = new Chess(fen);
+        if (!arrows.every(a => play(line, a))) {
+            const bad = arrows.find(a => ![fen, flipped].some(f => { try { return play(new Chess(f), a); } catch (e) { return false; } }));
+            if (bad) throw new Error(`${bad.from}-${bad.to} is not a move in the shown position`);
+        }
+        this._drawArrows(arrows);
+    }
+
+    _drawArrows(arrows) {
         const b = this.ui.board;
         for (const { from, to, color } of arrows) {
             const f = this._index(from), t = this._index(to);
@@ -196,17 +214,15 @@ export class CommandRunner {
 
     // ---- variation ---------------------------------------------------------
 
-    _variation(moves) {
-        this.resyncIfDetached();
-        const ui = this.ui, nav = ui.moveNavigator, board = ui.board;
-        for (const san of moves) {
-            const here = ui.moveTree.currentNode;
-            const chess = new Chess(here.fen);
+    /** Draws a line of moves as arrows. The board stays on the position the line starts from. */
+    _variation(moves, color) {
+        const chess = new Chess(this._fen());
+        const arrows = moves.map(san => {
             let mv;
             try { mv = chess.move(san); } catch (e) { mv = null; }
-            if (!mv) throw new Error(`"${san}" is not a legal move in the position after ply ${ui.moveTree.getNodeIndex(here) >= 0 ? ui.moveTree.getNodeIndex(here) : '(side line)'}`);
-            board.move(mv, false, undefined, mv.before, false, mv.promotion, false);
-            nav.handleUserMove(mv);
-        }
+            if (!mv) throw new Error(`"${san}" is not a legal move here`);
+            return { from: mv.from, to: mv.to, color };
+        });
+        this._drawArrows(arrows);
     }
 }
