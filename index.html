@@ -140,9 +140,7 @@
 				<div class="sidebar">
 					<div class="sidebar-header">
 						<div class="tab-buttons">
-							<button class="tab-button active" data-tab="report"><svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tab-label">Report</span></button>
-							<button class="tab-button" data-tab="moves"><svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span class="tab-label">Moves</span></button>
-							<button class="tab-button" data-tab="coach"><svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="tab-label">Coach</span></button>
+							<button class="tab-button active" data-tab="coach"><svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="tab-label">Coach</span></button>
 							<button class="tab-button" data-tab="games"><svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg><span class="tab-label">Games</span></button>
 							<button class="tab-button" data-tab="settings"><svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="tab-label">Settings</span></button>
 						</div>
@@ -153,12 +151,50 @@
 						</div>
 					</div>
 					<div class="tab-content blur-content">
-						<div id="report-tab" class="tab-panel active">
+						<div id="coach-tab" class="tab-panel active">
+							<div class="top-content move-info report-move-card"></div>
+							<div class="top-content coach-panel">
+								<details id="coach-key-row">
+									<summary>Set up the coach (API key)</summary>
+									<p class="coach-note">Needs an Anthropic API key (console.anthropic.com, separate from a claude.ai plan). Use a dedicated key with a low spend limit. The key stays in this tab's memory only: never saved, never sent anywhere except api.anthropic.com. It is gone when you reload or close the tab.</p>
+									<input id="coach-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste API key">
+									<div class="dossier-buttons"><button id="coach-use-key" type="button">Use key</button></div>
+								</details>
+								<div id="coach-controls" class="coach-typed" hidden>
+									<button id="coach-mic" class="coach-mic" type="button" aria-label="Tap to talk" title="Tap to talk">🎤</button>
+									<input id="coach-text" type="text" autocomplete="off" placeholder="Ask the coach">
+									<button id="coach-send" type="button" aria-label="Send" title="Send">➤</button>
+									<button id="coach-stop" type="button" aria-label="Stop" title="Stop">■</button>
+								</div>
+								<div id="coach-status" class="dossier-status"></div>
+								<div id="coach-log" class="coach-log"></div>
+								<details class="coach-options">
+									<summary>Options</summary>
+									<label class="coach-check"><input type="checkbox" id="coach-speak" checked> Speak replies</label>
+									<div class="coach-voice-row" id="coach-voice-row" hidden><label for="coach-voice">Voice</label><select id="coach-voice" aria-label="Voice"></select><button id="coach-voice-test" type="button">Test</button></div>
+									<div class="coach-actions">
+										<button id="coach-reset" type="button">New conversation</button>
+										<button id="coach-forget-key" type="button" hidden>Forget key</button>
+									</div>
+									<details class="coach-memory">
+									<summary>Coach notebook (saved in the repo)</summary>
+									<div id="coach-token-row">
+										<p class="coach-note">Optional, lets the coach keep notes between visits in a PRIVATE GitHub repository named <code>centichess-notes</code> (create it first). Paste a GitHub fine-grained token limited to that one repository with Contents: read and write. Tick the box below to keep the token on this phone so you do not have to paste it again; it is off by default, and the app refuses to remember a token that could also change this app's code. Your Anthropic key is never saved.</p>
+										<label class="dossier-verbose"><input type="checkbox" id="coach-remember-token"> Remember token on this phone</label>
+										<input id="coach-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="GitHub token">
+										<div class="dossier-buttons"><button id="coach-use-token" type="button">Use token</button></div>
+									</div>
+									<div class="dossier-buttons"><button id="coach-forget-token" type="button" hidden>Forget token</button><button id="coach-view-notes" type="button">View notes</button></div>
+									<pre id="coach-notes-view" class="coach-notes-view" hidden></pre>
+									<div id="coach-mem-status" class="dossier-status"></div>
+								</details>
+								</details>
+							</div>
 							<div class="eval-card-head"><span class="eval-card-title">EVALUATION</span><span class="eval-card-value" id="eval-card-value"></span></div>
 							<div class="top-content game-graph">
 								<canvas id="game-analysis-graph"></canvas>
 							</div>
-							<div class="top-content move-info report-move-card"></div>
+							
 							<div id="move-strip" class="move-strip" aria-label="Nearby moves" hidden></div>
 							<div class="top-content user-side-picker">
 								<label for="user-side">I played:</label>
@@ -194,44 +230,6 @@
 							</div>
 							<div class="moves-container">
 								<div id="move-tree" class="move-tree"></div>
-							</div>
-						</div>
-						<div id="coach-tab" class="tab-panel">
-							<div class="top-content coach-panel">
-								<div id="coach-key-row">
-									<p class="coach-note">Needs an Anthropic API key (console.anthropic.com, separate from a claude.ai plan). Use a dedicated key with a low spend limit. The key stays in this tab's memory only: never saved, never sent anywhere except api.anthropic.com. It is gone when you reload or close the tab.</p>
-									<input id="coach-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste API key">
-									<div class="dossier-buttons"><button id="coach-use-key" type="button">Use key</button></div>
-								</div>
-								<div id="coach-controls" class="coach-typed" hidden>
-									<button id="coach-mic" class="coach-mic" type="button" aria-label="Tap to talk" title="Tap to talk">🎤</button>
-									<input id="coach-text" type="text" autocomplete="off" placeholder="Ask the coach">
-									<button id="coach-send" type="button" aria-label="Send" title="Send">➤</button>
-									<button id="coach-stop" type="button" aria-label="Stop" title="Stop">■</button>
-								</div>
-								<div id="coach-status" class="dossier-status"></div>
-								<div id="coach-log" class="coach-log"></div>
-								<details class="coach-options">
-									<summary>Options</summary>
-									<label class="coach-check"><input type="checkbox" id="coach-speak" checked> Speak replies</label>
-									<div class="coach-voice-row" id="coach-voice-row" hidden><label for="coach-voice">Voice</label><select id="coach-voice" aria-label="Voice"></select><button id="coach-voice-test" type="button">Test</button></div>
-									<div class="coach-actions">
-										<button id="coach-reset" type="button">New conversation</button>
-										<button id="coach-forget-key" type="button" hidden>Forget key</button>
-									</div>
-									<details class="coach-memory">
-									<summary>Coach notebook (saved in the repo)</summary>
-									<div id="coach-token-row">
-										<p class="coach-note">Optional, lets the coach keep notes between visits in a PRIVATE GitHub repository named <code>centichess-notes</code> (create it first). Paste a GitHub fine-grained token limited to that one repository with Contents: read and write. Tick the box below to keep the token on this phone so you do not have to paste it again; it is off by default, and the app refuses to remember a token that could also change this app's code. Your Anthropic key is never saved.</p>
-										<label class="dossier-verbose"><input type="checkbox" id="coach-remember-token"> Remember token on this phone</label>
-										<input id="coach-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="GitHub token">
-										<div class="dossier-buttons"><button id="coach-use-token" type="button">Use token</button></div>
-									</div>
-									<div class="dossier-buttons"><button id="coach-forget-token" type="button" hidden>Forget token</button><button id="coach-view-notes" type="button">View notes</button></div>
-									<pre id="coach-notes-view" class="coach-notes-view" hidden></pre>
-									<div id="coach-mem-status" class="dossier-status"></div>
-								</details>
-								</details>
 							</div>
 						</div>
 						<div id="games-tab" class="tab-panel">
@@ -380,7 +378,12 @@
 						</div>
 					</div>
 
-					<!-- Analysis Overlay -->
+				</div>
+			</div>
+		</article>
+	</main>
+
+	<!-- Analysis Overlay -->
 					<div class="analysis-overlay active">
 						<div class="analysis-content">
 							<h2>Analyzing Game</h2>
@@ -391,10 +394,6 @@
 							<div class="fun-fact">Here's a fun fact: the website is still loading!</div>
 						</div>
 					</div>
-				</div>
-			</div>
-		</article>
-	</main>
 
 	<dialog id="dossier-dialog" class="dossier-dialog" aria-label="Dossier for an AI chat">
 		<div class="dossier-panel">
