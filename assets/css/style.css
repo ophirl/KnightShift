@@ -1417,18 +1417,15 @@ select {
 \*===================================*/
 
 /* Game Analysis Overlay */
+/* Loading window: on top of the whole page while Stockfish loads and analyses */
 .analysis-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: var(--dark-overlay);
-    z-index: 21;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+    z-index: 100;
     display: none;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
 }
 
 .analysis-overlay.active {
@@ -1453,6 +1450,11 @@ select {
 }
 
 .analysis-content {
+    box-sizing: border-box;
+    padding: 20px;
+    border: 1px solid var(--dark-border-hover);
+    border-radius: 12px;
+    background-color: var(--sidebar-base);
     text-align: center;
     color: var(--text-primary);
     width: 80%;
@@ -2585,27 +2587,39 @@ select {
         transform: rotate(90deg);
     }
 
-    /* Report tab: move card and strip come first, then the graph */
-    #report-tab.active {
+    #coach-tab.active {
         display: flex;
         flex-direction: column;
     }
 
-    #report-tab > * {
+    #coach-tab > * {
         flex: none;
     }
 
-    #report-tab .report-move-card {
-        order: -2;
-    }
-
-    #report-tab .move-strip:not([hidden]) {
-        order: -1;
+    #coach-tab .move-strip:not([hidden]) {
         display: flex;
         gap: 4px;
         margin: 6px 12px 0;
         overflow-x: auto;
         scrollbar-width: none;
+    }
+
+    /* compact, so the question box is on the first screen */
+    .nameplate,
+    .nameplate.bottom {
+        height: 44px;
+    }
+
+    #coach-tab .report-move-card {
+        margin-top: 6px;
+        padding-block: 4px;
+    }
+
+    #coach-tab .coach-panel {
+        margin-top: 6px;
+        padding: 0;
+        border: 0;
+        background: none;
     }
 
     .move-strip-item {
@@ -4068,8 +4082,9 @@ select {
 
 /* Phones: keep the board in view while talking to the coach */
 @media (max-width: 655px) {
-    body:has(#coach-tab.active) .nameplate { display: none; }
-    body:has(#coach-tab.active) .coach-log { height: max(80px, calc(100dvh - 100vw - 268px)); max-height: none; }
+    /* once a conversation starts, keep the board and the replies together */
+    body:has(#coach-tab.active .coach-msg) .nameplate { display: none; }
+    .coach-log { max-height: 30dvh; }
 }
 .coach-voice-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .coach-voice-row select { flex: 1; min-width: 0; min-height: 44px; }
