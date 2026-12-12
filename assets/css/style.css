@@ -2469,7 +2469,8 @@ select {
 
 /* Move counter and move strip: phone layout only */
 .move-counter,
-.move-strip {
+.move-strip,
+.card-eval {
     display: none;
 }
 
@@ -2501,6 +2502,41 @@ select {
 
     .main-panel {
         padding-top: 44px;
+    }
+
+    /* The evaluation bar sits in the move card, where Key moments used to be */
+    .eval-bar-container,
+    .key-moments-btn {
+        display: none;
+    }
+
+    .card-eval {
+        display: flex;
+        flex: 0 0 40%;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+    }
+
+    .card-eval-track {
+        flex: 1;
+        height: 10px;
+        overflow: hidden;
+        border: 1px solid #6b7882;
+        border-radius: 5px;
+        background-color: var(--eval-bar-black);
+    }
+
+    .card-eval-fill {
+        height: 100%;
+        background-color: var(--pure-white);
+    }
+
+    .card-eval-label {
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
     }
 
     .move-counter:not([hidden]) {
@@ -4029,7 +4065,7 @@ select {
 /* Phones: keep the board in view while talking to the coach */
 @media (max-width: 655px) {
     body:has(#coach-tab.active) .nameplate { display: none; }
-    body:has(#coach-tab.active) .coach-log { height: max(80px, calc(100dvh - 100vw - 276px)); max-height: none; }
+    body:has(#coach-tab.active) .coach-log { height: max(80px, calc(100dvh - 100vw - 268px)); max-height: none; }
 }
 .coach-voice-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .coach-voice-row select { flex: 1; min-width: 0; min-height: 44px; }
