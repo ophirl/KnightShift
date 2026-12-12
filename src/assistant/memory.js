@@ -1,8 +1,11 @@
-// The coach's notebook: one Markdown file in the GitHub repo (coach-memory/notes.md).
-// Reading works without a token (the file is served with the site). Writing uses a
-// GitHub token that is kept in this object's private field only (page memory), never stored.
+// The coach's notebook: one Markdown file (notes.md) in a PRIVATE GitHub repo (centichess-notes).
+// With a token the notes are read and written there. Without a token the coach falls back to the
+// old public file served with the site (read only). The token lives in this object's private field;
+// the Coach may keep a copy on the device only if the person opts in (see tokenStore.js).
 
-export const NOTES_PATH = 'coach-memory/notes.md';
+export const NOTES_PATH = 'coach-memory/notes.md';   // legacy public notebook (read only fallback)
+export const NOTES_REPO_NAME = 'centichess-notes';
+export const NOTES_FILE = 'notes.md';
 export const MAX_NOTE_CHARS = 300;
 export const MAX_FILE_CHARS = 20000;
 const API = 'https://api.github.com';
@@ -28,7 +31,7 @@ export function validateNote(note) {
 export function appendToText(text, note, date = new Date().toISOString().slice(0, 10)) {
     const base = text && text.trim() ? text.replace(/\s+$/, '') + '\n' : '# Coach notes\n\nNotes the coach saved for itself. Edit or delete lines freely.\n\n';
     const out = `${base}- ${date}: ${note}\n`;
-    if (out.length > MAX_FILE_CHARS) return { error: 'The notebook is full. Ask the person to tidy coach-memory/notes.md on GitHub.' };
+    if (out.length > MAX_FILE_CHARS) return { error: 'The notebook is full. Ask the person to tidy notes.md in the notes repository on GitHub.' };
     return { text: out };
 }
 
@@ -42,16 +45,31 @@ export class Memory {
     text = '';
     sha = null;
 
-    constructor({ fetchImpl, repo } = {}) {
+    #appRepo;
+    constructor({ fetchImpl, repo, notesRepo } = {}) {
         this.#fetch = fetchImpl || ((...a) => fetch(...a));
-        this.#repo = repo || repoFromLocation();
+        this.#appRepo = repo || repoFromLocation();
+        this.#repo = notesRepo || { owner: this.#appRepo.owner, repo: NOTES_REPO_NAME };
+    }
+
+    get notesRepoName() { return `${this.#repo.owner}/${this.#repo.repo}`; }
+
+    /** True when the current token could also change the app's own repository (too powerful to keep on a device). */
+    async tokenCanWriteApp() {
+        if (!this.#token) return false;
+        try {
+            const r = await this.#fetch(`${API}/repos/${this.#appRepo.owner}/${this.#appRepo.repo}`, { headers: this.#headers() });
+            if (!r.ok) return false;
+            const j = await r.json();
+            return !!(j.permissions && (j.permissions.push || j.permissions.admin));
+        } catch { return false; }
     }
 
     get connected() { return !!this.#token; }
     setToken(t) { this.#token = String(t || '').trim() || null; }
     forgetToken() { this.#token = null; }
 
-    #url() { return `${API}/repos/${this.#repo.owner}/${this.#repo.repo}/contents/${NOTES_PATH}`; }
+    #url() { return `${API}/repos/${this.#repo.owner}/${this.#repo.repo}/contents/${NOTES_FILE}`; }
     #headers() {
         return { Authorization: `Bearer ${this.#token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
     }
@@ -61,7 +79,12 @@ export class Memory {
         try {
             if (this.#token) {
                 const r = await this.#fetch(this.#url(), { headers: this.#headers() });
-                if (r.status === 404) { this.text = ''; this.sha = null; return { ok: true }; }
+                if (r.status === 404) {
+                    // the file may just not exist yet, or the whole repository may be missing
+                    const repoR = await this.#fetch(`${API}/repos/${this.#repo.owner}/${this.#repo.repo}`, { headers: this.#headers() });
+                    if (repoR.status === 404) return { ok: false, error: `The private repository ${this.notesRepoName} was not found (or the token cannot see it). Create it on GitHub and give the token access to it.` };
+                    this.text = ''; this.sha = null; return { ok: true };
+                }
                 if (r.status === 401 || r.status === 403) return { ok: false, error: 'GitHub rejected the token (needs Contents: read and write for this repository).' };
                 if (!r.ok) return { ok: false, error: `GitHub answered ${r.status}.` };
                 const j = await r.json();
