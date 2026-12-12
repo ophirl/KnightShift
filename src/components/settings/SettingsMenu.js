@@ -93,8 +93,8 @@ export class SettingsMenu {
                     'pieceTheme': {
                         type: 'visual-list',
                         label: 'Piece Set',
-                        description: 'Choose your preferred piece style',
-                        defaultValue: 'cburnett',
+                        description: 'Choose your preferred piece style. Staunty (the default) is by sadsnake1, CC BY-NC-SA 4.0.',
+                        defaultValue: 'staunty',
                         path: 'theme.pieceFolderName',
                         options: [
                             { 

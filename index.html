@@ -55,6 +55,8 @@
 				<a href="#">Centichess</a>
 			</h1>
 
+			<span id="move-counter" class="move-counter" aria-live="polite" hidden></span>
+
 			<button class="nav-toggle-btn" aria-label="Toggle Menu" title="Toggle Menu" data-nav-toggle-btn>
 				<span class="one"></span>
 				<span class="two"></span>
@@ -157,6 +159,7 @@
 								<canvas id="game-analysis-graph"></canvas>
 							</div>
 							<div class="top-content move-info report-move-card"></div>
+							<div id="move-strip" class="move-strip" aria-label="Nearby moves" hidden></div>
 							<div class="top-content user-side-picker">
 								<label for="user-side">I played:</label>
 								<select id="user-side">

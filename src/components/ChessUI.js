@@ -41,7 +41,7 @@ export class ChessUI {
             theme: {
                 boardDarkSquareColor: this.settingsMenu.getSettingValue('theme.boardDarkSquareColor') || 'rgba(110, 161, 118, 1)',
                 boardLightSquareColor: this.settingsMenu.getSettingValue('theme.boardLightSquareColor') || 'rgba(224, 224, 224, 1)',
-                pieceFolderName: this.settingsMenu.getSettingValue('pieceTheme') || 'cburnett'
+                pieceFolderName: this.settingsMenu.getSettingValue('pieceTheme') || 'staunty'
             },
             showBoardLabels: this.settingsMenu.getSettingValue('theme.boardLabels') === 'letter' || true
         }, this.chess);
@@ -107,6 +107,7 @@ export class ChessUI {
         this.chess.reset(); // Reset to starting position for analysis
         
         this.moveTree.buildFromPGN(this.game.pgn, this.chess);
+        this.moveNavigator.updateProgress();
 
         // Set initial clocks before analysis starts
         Clock.setInitialClocks(this.moveTree, this.game.pgn);

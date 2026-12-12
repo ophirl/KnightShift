@@ -165,3 +165,7 @@ Talk to an AI coach about the game you just analysed. Everything runs in your br
 **Coach notebook.** The coach has a notebook, `coach-memory/notes.md` in this repository, that it reads at the start of every session (no token needed to read). With a GitHub token it can also add notes (rules you give it, patterns in your play). The file is public, so it is for chess/coaching notes only; the coach is told never to store secrets. Create the token at GitHub, Settings, Developer settings, Fine-grained tokens: only this repository, permission Contents: read and write, short expiry. Like the Anthropic key it lives in tab memory only and is sent only to api.github.com. You can edit or delete notes directly on GitHub.
 
 Tests: `node tests/assistant.test.mjs`.
+
+## Credits
+
+Default piece set: [Staunty](https://github.com/lichess-org/lila/tree/master/public/piece/staunty) by sadsnake1, licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (non-commercial use).
