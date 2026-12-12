@@ -97,7 +97,7 @@ export class MoveEvaluator {
             return { move, fen, i, uciMove };
         });
 
-        const depth = settings.engineDepth || 16;
+        const depth = settings.engineDepth || 18;
         const engineType = settings.engineType || 'stockfish-17-lite';
         const isPhone = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 655px)').matches;
         // Use hardware concurrency when available; phones overheat and run out of memory with many engines
