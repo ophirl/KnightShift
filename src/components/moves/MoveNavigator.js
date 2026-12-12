@@ -42,6 +42,10 @@ export class MoveNavigator {
         $("#copy-pgn").on("click", () => this.handleCopyPgn());
         $("#flip-board").on("click", () => this.handleFlipBoard());
         $("#download-pgn").on("click", () => this.handleDownloadPgn());
+        $("#open-dossier").on("click", () => {
+            $("#quick-menu").removeClass('show');
+            document.getElementById('dossier-dialog').showModal();
+        });
 
         // Close quick menu when clicking outside
         $(document).on("click", (e) => this.handleDocumentClick(e));

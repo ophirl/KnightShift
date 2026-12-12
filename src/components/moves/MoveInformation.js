@@ -60,11 +60,8 @@ export class MoveInformation {
     static updateMoveInfo(node, prevNode, moveTree = null) {
         const $moveInfo = $(".move-info").empty();
 
-        // Show placeholder when at the root node or have no move data
+        // No move selected: no classification text
         if (!node || node.id === 'root' || !node.move) {
-            $("<div>").addClass("move-info-placeholder")
-                .text("Select a move to see its classification.")
-                .appendTo($moveInfo);
             KeyMoments.appendButton($moveInfo, moveTree);
             MoveInformation.appendEvalBar($moveInfo, node);
             return;
