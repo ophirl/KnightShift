@@ -40,7 +40,7 @@ export class Coach {
         this.#messages = [];
         this.#dossierCache = { id: null, md: null };
         this.#boardReport = '';
-        $('#coach-log').empty();
+        $('#coach-log').empty(); $('#coach-stage').prop('hidden', true);
         this.#status('');
     }
 
@@ -134,7 +134,7 @@ export class Coach {
         $('#coach-send').on('click', () => this.#sendTyped());
         $('#coach-text').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); this.#sendTyped(); } });
         $('#coach-stop').on('click', () => { this.#cancelAll(); this.#status('Stopped.'); });
-        $('#coach-reset').on('click', () => { this.#cancelAll(); this.#messages = []; $('#coach-log').empty(); this.#status('New conversation.'); });
+        $('#coach-reset').on('click', () => { this.#cancelAll(); this.#messages = []; $('#coach-log').empty(); $('#coach-stage').prop('hidden', true); this.#status('New conversation.'); });
         const fillVoices = (list, cur) => {
             const sel = $('#coach-voice').empty();
             list.forEach(v => sel.append($('<option>').val(v.name).text(`${v.name} (${v.lang})`)));
@@ -176,15 +176,19 @@ export class Coach {
     #setText(b, text) { b.text(text).toggleClass('thinking', text === '…'); }
 
     #bubble(role, text) {
+        // Coach replies appear at the top, above the board, like chess.com's review: a big
+        // avatar with a speech bubble. Your own words are not echoed. Notes go in the log.
+        if (role === 'coach') {
+            const b = $('#coach-stage-bubble');
+            $('#coach-stage-avatar').attr('src', this.#avatarSrc());
+            $('#coach-stage').prop('hidden', false);
+            this.#setText(b, text);
+            b.scrollTop(0);
+            return b;
+        }
         const b = $('<div>').addClass('coach-msg ' + role);
         let row = b;
-        if (role === 'coach') {
-            row = $('<div>').addClass('coach-row')
-                .append($('<img>').addClass('coach-avatar').attr({ src: this.#avatarSrc(), alt: '', width: 44, height: 44 }))
-                .append(b);
-        }
         this.#setText(b, text);
-        // The bubbles are the coach's voice transcript only: your own words are not echoed back.
         if (role === 'user') return b;
         $('#coach-log').append(row);
         const log = document.getElementById('coach-log');
