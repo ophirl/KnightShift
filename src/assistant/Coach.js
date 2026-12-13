@@ -24,6 +24,7 @@ export class Coach {
     #listener = new Listener();
     #listening = false;
     #memory = new Memory();
+    #pendingRemember = null;
     #boardReport = '';
     #analyzer = null;
 
@@ -76,15 +77,30 @@ export class Coach {
             const r = await this.#memory.load();
             if (!r.ok) { this.#memory.forgetToken(); return this.#memStatus(r.error, true); }
             let remembered = false, refused = '';
+            this.#pendingRemember = null;
+            $('#coach-remember-anyway').prop('hidden', true);
             if ($('#coach-remember-token').prop('checked')) {
-                if (await this.#memory.tokenCanWriteApp()) refused = ' Not remembered: this token could also change the app itself. Make a token for the notes repository only.';
-                else remembered = tokenStore.set(v);
+                if (await this.#memory.tokenCanWriteApp()) {
+                    // GitHub may report write access for the repository owner even when the token itself is limited,
+                    // so the person can confirm instead of being blocked.
+                    refused = ' Not remembered yet: GitHub says this token may also be able to change the app itself. If you limited it to centichess-notes only, tap "Remember anyway". Otherwise make a new token for the notes repository only.';
+                    this.#pendingRemember = v;
+                    $('#coach-remember-anyway').prop('hidden', false);
+                } else remembered = tokenStore.set(v);
             }
             $('#coach-token-row').prop('hidden', true);
             $('#coach-forget-token').prop('hidden', false);
             this.#memStatus(this.#memSummary() + (remembered ? ' Token remembered on this phone.' : '') + refused, !!refused);
         });
+        $('#coach-remember-anyway').on('click', () => {
+            const ok = this.#pendingRemember && tokenStore.set(this.#pendingRemember);
+            this.#pendingRemember = null;
+            $('#coach-remember-anyway').prop('hidden', true);
+            this.#memStatus(ok ? 'Token remembered on this phone.' : 'Could not remember the token.', !ok);
+        });
         $('#coach-forget-token').on('click', async () => {
+            this.#pendingRemember = null;
+            $('#coach-remember-anyway').prop('hidden', true);
             this.#memory.forgetToken();
             tokenStore.clear();
             $('#coach-token').val('');
