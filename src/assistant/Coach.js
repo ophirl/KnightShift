@@ -147,7 +147,7 @@ export class Coach {
             $('#coach-voice-row').prop('hidden', list.length < 1);
         };
         const avSel = $('#coach-avatar');
-        Coach.AVATARS.forEach(a => avSel.append($('<option>').val(a).text(a[0].toUpperCase() + a.slice(1))));
+        Coach.AVATARS.forEach((a, i) => avSel.append($('<option>').val(a).text(`Avatar ${i + 1}`)));
         avSel.val(this.#avatarSrc().match(/avatars\/(\w+)\.svg/)[1]);
         avSel.on('change', () => {
             try { localStorage.setItem('centichess.coachAvatar', avSel.val()); } catch (e) { /* storage blocked */ }
@@ -156,7 +156,6 @@ export class Coach {
         this.#speaker.onVoices = fillVoices; fillVoices(this.#speaker.voices, this.#speaker.voice);
         $('#coach-voice').on('change', e => this.#speaker.setVoice(e.target.value));
         $('#coach-voice-test').on('click', () => { this.#speaker.cancel(); this.#speaker.speak('Knight to f3, a calm developing move. How does this voice sound?'); });
-        $('#coach-speak').on('change', () => { if (!$('#coach-speak').prop('checked')) this.#speaker.cancel(); });
         if (!this.#listener.supported) $('#coach-mic').prop('disabled', true).attr('title', 'Speech recognition is not available in this browser');
     }
 
@@ -372,7 +371,7 @@ export class Coach {
         let msgs = [...stripThinking(trimHistory(this.#messages, 10)), ...turnStart];
         const bubble = this.#bubble('coach', '…');
         const ac = this.#abort = new AbortController();
-        const speakOn = () => $('#coach-speak').prop('checked') && this.#speaker.supported;
+        const speakOn = () => this.#speaker.supported; // replies are always spoken
         const filter = new SpokenTextFilter();
         this.#following = speakOn(); this.#spoken = 0; this.#manualPage = null; this.#replyText = '';
         let issued = 0;

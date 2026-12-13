@@ -106,7 +106,7 @@ try:
                 page.goto('http://localhost:8766/index.html?pgn=' + urllib.parse.quote(spec['games'][game]))
                 page.wait_for_selector('.analysis-overlay.active', state='attached', timeout=30000)
                 page.wait_for_selector('.analysis-overlay:not(.active)', state='attached', timeout=600000)
-                page.evaluate("""() => { document.querySelector('#coach-speak').checked = false; document.querySelector('#coach-key-row').open = true; }""")
+                page.evaluate("""() => { document.querySelector('#coach-key-row').open = true; }""")
                 page.fill('#coach-key', KEY)
                 page.click('#coach-use-key')
             elif not case.get('follow'):
