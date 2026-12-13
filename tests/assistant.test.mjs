@@ -229,3 +229,12 @@ console.log(`assistant tests passed: ${n}`);
     if (out[3].content !== 'plain' || out[0].content !== 'q') throw new Error('other messages changed');
     console.log('stripThinking ok');
 }
+
+// side-line context
+{
+    const { boardContext, buildSystem } = await import('../src/assistant/prompt.js');
+    const c = boardContext({ ply: -1, san: 'Ng6', fen: 'x', variation: { from: 37, sans: ['Bxb5', 'Ng6'] } });
+    if (!/side line that branches from game ply 37 and shows these moves: Bxb5 Ng6/.test(c)) throw new Error('variation context missing: ' + c);
+    if (!/same depth/.test(buildSystem('D')[0].text) || !/ask ONE short question/.test(buildSystem('D')[0].text)) throw new Error('prompt rules missing');
+    console.log('clarity prompt ok');
+}
