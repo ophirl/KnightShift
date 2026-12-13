@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildSystem, boardContext, userMessage, trimHistory, buildRequestBody, splitReply, MODEL } from '../src/assistant/prompt.js';
 import { SseParser, streamMessage, friendlyError } from '../src/assistant/anthropicClient.js';
-import { sanToSpeech, speakMoves, SpokenTextFilter } from '../src/assistant/speech.js';
+import { sanToSpeech, speakMoves, splitSentences, pageSentences, SpokenTextFilter } from '../src/assistant/speech.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; };
 const ta = async (name, fn) => { await fn(); n++; };
@@ -84,6 +84,17 @@ t('speakMoves reads written moves aloud', () => {
   assert.equal(speakMoves('The Bad idea and a pawn on e6'), 'The Bad idea and a pawn on e6');
   const f = new SpokenTextFilter();
   assert.deepEqual(f.push('You played Nxf3. '), ['You played knight takes f3.']);
+});
+
+t('bubble pages are short and follow sentence indexes', () => {
+  assert.deepEqual(splitSentences('One. Two! Three? And a tail'), ['One.', 'Two!', 'Three?', 'And a tail']);
+  const long = 'This is a long first sentence about the pin on the e file, and it keeps going on and on with more detail than fits in a small bubble at all, honestly.';
+  const pages = pageSentences(['Short one.', long, 'Last.'], 130);
+  assert.ok(pages.length >= 3 && pages.every(p => p.text.length <= 130), JSON.stringify(pages));
+  assert.equal(pages[0].first, 0);
+  assert.equal(pages[pages.length - 1].last, 2);
+  assert.deepEqual(pageSentences(['A.', 'B.'], 130).map(p => [p.text, p.first, p.last]), [['A. B.', 0, 1]]);
+  assert.deepEqual(pageSentences([]), []);
 });
 
 t('notebook status reaches the coach only when it is not connected', () => {
@@ -256,23 +267,25 @@ console.log(`assistant tests passed: ${n}`);
     console.log('clarity prompt ok');
 }
 
-// conversation report
+// conversation transcript
 {
-    const { transcriptText, reportFileName, reportMarkdown, scrub, reportRequestBody } = await import('../src/assistant/report.js');
+    const { transcriptMarkdown, reportFileName, scrub } = await import('../src/assistant/report.js');
     const { Memory } = await import('../src/assistant/memory.js');
-    const msgs = [
-        { role: 'user', content: '[Board now: ply 3]\nwhy pond b5 key sk-ant-SECRET123456' },
-        { role: 'assistant', content: [{ type: 'thinking', thinking: 'hidden', signature: 'x' }, { type: 'text', text: 'Black had b5.' }, { type: 'tool_use', id: 't', name: 'evaluate_position', input: { moves: 'b5' } }] },
-        { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't', content: '-0.7' }] },
+    const entries = [
+        { role: 'person', text: 'why pond b5 key sk-ant-SECRET123456' },
+        { role: 'coach', text: 'Black had b5.', board: 'show before 7. b5\nvariation red b5' },
+        { role: 'person', text: 'and then?' },
+        { role: 'coach', text: 'Then Qd4.' },
     ];
-    const t = transcriptText(msgs);
-    if (/hidden|SECRET|sk-ant/.test(t)) throw new Error('transcript leaked: ' + t);
-    if (!/PERSON: .*why pond b5/.test(t) || !/COACH: Black had b5\. \[tool evaluate_position/.test(t) || !/tool result: -0\.7/.test(t)) throw new Error('transcript wrong: ' + t);
-    if (!/^reports\/2026-12-13T1745\.md$/.test(reportFileName(new Date('2026-12-13T17:45:10Z')))) throw new Error('file name ' + reportFileName(new Date('2026-12-13T17:45:10Z')));
+    const md = transcriptMarkdown(entries, { game: 'A vs B, 1-0', date: new Date('2026-12-13T17:45:10Z') });
+    if (/SECRET|sk-ant/.test(md)) throw new Error('transcript leaked: ' + md);
+    if (!/^# Coach transcript 2026-12-13T17:45:10/.test(md) || !/Game: A vs B, 1-0/.test(md)) throw new Error('header: ' + md);
+    if (!/\*\*PERSON:\*\* why pond b5/.test(md) || !/\*\*COACH:\*\* Black had b5\.\n\(board: show before 7\. b5 variation red b5\)/.test(md) || !/\*\*COACH:\*\* Then Qd4\./.test(md)) throw new Error('transcript wrong: ' + md);
+    if (md.indexOf('why pond') > md.indexOf('and then?') || md.indexOf('and then?') > md.indexOf('Then Qd4')) throw new Error('order');
+    const long = Array.from({ length: 400 }, (_, i) => ({ role: i % 2 ? 'coach' : 'person', text: 'line ' + i + ' ' + 'x'.repeat(200) }));
+    if (!/line 0 /.test(transcriptMarkdown(long)) || !/line 399 /.test(transcriptMarkdown(long))) throw new Error('long transcript was cut');
+    if (!/^reports\/2026-12-13T1745\.md$/.test(reportFileName(new Date('2026-12-13T17:45:10Z')))) throw new Error('file name');
     if (scrub('x github_pat_AAA111 y') !== 'x [removed] y') throw new Error('scrub');
-    const body = reportRequestBody(t, 'm');
-    if (body.system.length < 20 || body.messages.length !== 1 || body.tools) throw new Error('report body');
-    if (!/Coach summary/.test(reportMarkdown({ summary: 's', transcript: t }))) throw new Error('markdown');
     const calls = [];
     const gh = async (url, init = {}) => { calls.push({ url, init }); return { ok: true, status: 201, json: async () => ({}) }; };
     const m = new Memory({ fetchImpl: gh, repo: { owner: 'o', repo: 'r' } });

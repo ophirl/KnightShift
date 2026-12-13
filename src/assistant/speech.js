@@ -28,6 +28,40 @@ function suffix(s) { return s.endsWith('#') ? ', checkmate' : s.endsWith('+') ? 
  * Streaming filter: takes text chunks, drops fenced code (even if the fence is split
  * across chunks), strips markdown, and returns complete sentences ready to speak.
  */
+/** Split text into sentences (the last may be unfinished). Same rule the speech filter uses. */
+export function splitSentences(text) {
+    const out = [];
+    let t = String(text || ''), m;
+    while ((m = t.match(/^([\s\S]*?[.!?])(\s+|$)/))) { const s = m[1].trim(); if (s) out.push(s); t = t.slice(m[0].length); }
+    if (t.trim()) out.push(t.trim());
+    return out;
+}
+
+/**
+ * Group sentences into short pages for the speech bubble (about 3 to 4 lines each).
+ * A sentence longer than maxChars is cut at a comma or space. Each page records the
+ * first and last sentence index it holds, so the bubble can follow the voice.
+ */
+export function pageSentences(sentences, maxChars = 130) {
+    const pieces = [];
+    sentences.forEach((s, idx) => {
+        let rest = s;
+        while (rest.length > maxChars) {
+            let cut = rest.lastIndexOf(', ', maxChars); if (cut < maxChars / 2) cut = rest.lastIndexOf(' ', maxChars);
+            if (cut < 1) cut = maxChars;
+            pieces.push({ text: rest.slice(0, cut + 1).trim(), idx }); rest = rest.slice(cut + 1).trim();
+        }
+        if (rest) pieces.push({ text: rest, idx });
+    });
+    const pages = [];
+    for (const pc of pieces) {
+        const cur = pages[pages.length - 1];
+        if (cur && (cur.text + ' ' + pc.text).length <= maxChars) { cur.text += ' ' + pc.text; cur.last = pc.idx; }
+        else pages.push({ text: pc.text, first: pc.idx, last: pc.idx });
+    }
+    return pages;
+}
+
 export class SpokenTextFilter {
     constructor() { this.buf = ''; this.inFence = false; }
     push(chunk) {
@@ -116,10 +150,11 @@ export class Speaker {
         } catch { /* ignore */ }
     }
     setVoice(name) { const v = this.voices.find(x => x.name === name); if (v) this.voice = v; }
-    speak(text) {
+    speak(text, onStart) {
         if (!this.synth || !text) return;
         try {
             const u = new SpeechSynthesisUtterance(text);
+            if (onStart) u.onstart = () => { try { onStart(); } catch { /* ignore */ } };
             if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; }
             u.rate = 1.0; u.pitch = 1.0;
             this.synth.speak(u);

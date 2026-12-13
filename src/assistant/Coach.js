@@ -9,14 +9,16 @@ import { engineLinesText } from './engineLines.js';
 import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult } from './tools.js';
 import { Analyzer } from './analyzer.js';
 import { Memory } from './memory.js';
-import { transcriptText, reportRequestBody, reportFileName, reportMarkdown } from './report.js';
+import { transcriptMarkdown, reportFileName } from './report.js';
 import { tokenStore } from './tokenStore.js';
-import { Speaker, Listener, SpokenTextFilter } from './speech.js';
+import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences } from './speech.js';
 
 export class Coach {
     #key = null;
     #chessUI;
     #messages = [];
+    #replyText = ''; #pages = []; #spoken = 0; #following = false; #manualPage = null;
+    #transcript = []; // everything said, verbatim: [{ role, text, board? }]
     #abort = null;
     #busy = false;
     #dossierCache = { id: null, md: null };
@@ -38,6 +40,7 @@ export class Coach {
     onGameLoaded() {
         this.#cancelAll();
         this.#messages = [];
+        this.#transcript = [];
         this.#dossierCache = { id: null, md: null };
         this.#boardReport = '';
         $('#coach-log').empty(); $('#coach-stage').prop('hidden', true);
@@ -134,7 +137,9 @@ export class Coach {
         $('#coach-send').on('click', () => this.#sendTyped());
         $('#coach-text').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); this.#sendTyped(); } });
         $('#coach-stop').on('click', () => { this.#cancelAll(); this.#status('Stopped.'); });
-        $('#coach-reset').on('click', () => { this.#cancelAll(); this.#messages = []; $('#coach-log').empty(); $('#coach-stage').prop('hidden', true); this.#status('New conversation.'); });
+        $('#coach-prev').on('click', () => this.#page(-1));
+        $('#coach-next').on('click', () => this.#page(1));
+        $('#coach-reset').on('click', () => { this.#cancelAll(); this.#messages = []; this.#transcript = []; $('#coach-log').empty(); $('#coach-stage').prop('hidden', true); this.#status('New conversation.'); });
         const fillVoices = (list, cur) => {
             const sel = $('#coach-voice').empty();
             list.forEach(v => sel.append($('<option>').val(v.name).text(`${v.name} (${v.lang})`)));
@@ -175,11 +180,38 @@ export class Coach {
     // thinking it is a dotted thought bubble instead.
     #setText(b, text) { b.text(text).toggleClass('thinking', text === '…'); }
 
+    // The bubble shows ONE short page (about 3 to 4 lines) at a time. While the coach speaks it
+    // follows the voice; otherwise it shows the newest page. The arrows let you browse.
+    #showReply(text) {
+        const pages = this.#pages = pageSentences(splitSentences(text));
+        const bubble = $('#coach-stage-bubble');
+        if (!pages.length) { this.#setText(bubble, text || '…'); $('#coach-pager').prop('hidden', true); $('#coach-stage').removeClass('paged'); return; }
+        let i;
+        if (this.#manualPage != null) i = Math.min(this.#manualPage, pages.length - 1);
+        else if (this.#following) {
+            const s = Math.max(this.#spoken - 1, 0);
+            i = pages.findIndex(p => p.first <= s && s <= p.last);
+            if (i < 0) i = pages.length - 1;
+        } else i = pages.length - 1;
+        this.#setText(bubble, pages[i].text);
+        const many = pages.length > 1;
+        $('#coach-stage').toggleClass('paged', many);
+        $('#coach-pager').prop('hidden', !many);
+        $('#coach-pageno').text(`${i + 1}/${pages.length}`).data('i', i);
+    }
+
+    #page(delta) {
+        const cur = Number($('#coach-pageno').data('i')) || 0;
+        this.#manualPage = Math.max(0, Math.min(this.#pages.length - 1, cur + delta));
+        this.#showReply(this.#replyText);
+    }
+
     #bubble(role, text) {
         // Coach replies appear at the top, above the board, like chess.com's review: a big
         // avatar with a speech bubble. Your own words are not echoed. Notes go in the log.
         if (role === 'coach') {
             const b = $('#coach-stage-bubble');
+            $('#coach-pager').prop('hidden', true); $('#coach-stage').removeClass('paged');
             $('#coach-stage-avatar').attr('src', this.#avatarSrc());
             $('#coach-stage').prop('hidden', false);
             this.#setText(b, text);
@@ -216,7 +248,7 @@ export class Coach {
         $('#coach-mic').addClass('active');
         this.#status('Listening…');
         this.#listener.start({
-            onInterim: t => this.#status('Heard: ' + t),
+            onInterim: () => this.#status('Listening…'),
             onResult: t => this.ask(t),
             onError: m => this.#status(m, true),
             onEnd: () => { this.#listening = false; $('#coach-mic').removeClass('active'); },
@@ -313,23 +345,14 @@ export class Coach {
     }
 
     /** Asks the coach to summarise its difficulties, then stores summary + transcript in the private notes repo. */
+    // Saves the whole conversation exactly as it happened (no summary, no model call).
     async #sendReport() {
-        if (this.#busy) return this.#status('Still answering. Tap Stop first.', true);
-        if (!this.#key) return this.#status('Enter your key first.', true);
         if (!this.#memory.connected) return this.#status('Connect the notebook first: open Options, then Coach notebook, and add the GitHub token.', true);
-        const transcript = transcriptText(this.#messages);
-        if (transcript.replace(/\W/g, '').length < 20) return this.#status('Nothing to report yet. Talk to the coach first.', true);
-        this.#busy = true;
-        this.#status('Writing the report…');
-        try {
-            const res = await streamMessage({ apiKey: this.#key, body: reportRequestBody(transcript, MODEL), signal: (this.#abort = new AbortController()).signal, onText: () => {} });
-            const summary = (res.text || '').trim() || '(the coach wrote no summary)';
-            const game = (() => { try { const g = this.#chessUI.game; return g ? `${g.white?.name || '?'} vs ${g.black?.name || '?'}, ${g.result || ''}` : ''; } catch { return ''; } })();
-            const r = await this.#memory.saveReport(reportFileName(), reportMarkdown({ summary, transcript, game }));
-            this.#status(r.ok ? `Report saved (${r.path}). Claude Code can read it from the notes repository.` : r.error, !r.ok);
-        } catch (e) {
-            this.#status(e && e.name === 'AbortError' ? 'Stopped.' : (e && e.message) || 'Could not write the report.', true);
-        } finally { this.#busy = false; this.#abort = null; }
+        if (!this.#transcript.some(e => e.role === 'coach')) return this.#status('Nothing to save yet. Talk to the coach first.', true);
+        this.#status('Saving the transcript…');
+        const game = (() => { try { const g = this.#chessUI.game; return g ? `${g.white?.name || '?'} vs ${g.black?.name || '?'}, ${g.result || ''}` : ''; } catch { return ''; } })();
+        const r = await this.#memory.saveReport(reportFileName(), transcriptMarkdown(this.#transcript, { game }));
+        this.#status(r.ok ? `Transcript saved (${r.path}). Claude Code can read it from the notes repository.` : r.error, !r.ok);
     }
 
     async ask(question) {
@@ -341,6 +364,7 @@ export class Coach {
         this.#busy = true;
         this.#speaker.cancel();
         this.#bubble('user', question);
+        this.#transcript.push({ role: 'person', text: question });
         const ctx = this.#boardCtx();
         const extra = [this.#boardReport, this.#engineText()].filter(Boolean).join('\n');
         this.#boardReport = '';
@@ -350,6 +374,9 @@ export class Coach {
         const ac = this.#abort = new AbortController();
         const speakOn = () => $('#coach-speak').prop('checked') && this.#speaker.supported;
         const filter = new SpokenTextFilter();
+        this.#following = speakOn(); this.#spoken = 0; this.#manualPage = null; this.#replyText = '';
+        let issued = 0;
+        const say = sentence => { const idx = issued++; this.#speaker.speak(sentence, () => { this.#spoken = idx + 1; if (this.#manualPage == null) this.#showReply(this.#replyText); }); };
         let shown = '';
         const usage = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
         this.#status('Thinking…');
@@ -361,8 +388,8 @@ export class Coach {
                     apiKey: this.#key, body, signal: ac.signal,
                     onText: d => {
                         shown += d;
-                        this.#setText(bubble, splitReply(shown).text || '…');
-                        if (speakOn()) filter.push(d).forEach(s => this.#speaker.speak(s));
+                        this.#replyText = splitReply(shown).text || '…'; this.#showReply(this.#replyText === '…' ? '' : this.#replyText);
+                        if (speakOn()) filter.push(d).forEach(say);
                     },
                 });
                 for (const k of Object.keys(usage)) usage[k] += res.usage[k] || 0;
@@ -382,13 +409,15 @@ export class Coach {
                     continue;
                 }
 
-                if (speakOn()) filter.flush().forEach(s => this.#speaker.speak(s));
+                if (speakOn()) filter.flush().forEach(say);
                 if (res.stopReason === 'refusal') {
-                    this.#setText(bubble, 'The model declined to answer that. Try rephrasing.');
+                    this.#replyText = 'The model declined to answer that. Try rephrasing.'; this.#showReply(this.#replyText);
+                    this.#transcript.push({ role: 'coach', text: '(the model declined to answer)' });
                     this.#status('Declined.', true);
                 } else {
                     const { text, commands } = splitReply(shown);
-                    this.#setText(bubble, text || '(no reply)');
+                    this.#replyText = text || '(no reply)'; this.#showReply(this.#replyText);
+                    this.#transcript.push({ role: 'coach', text: text || '(no reply)', board: commands || '' });
                     this.#messages = [...msgs, assistantMsg];
                     let note = '';
                     if (commands) {
@@ -402,8 +431,11 @@ export class Coach {
                 break;
             }
         } catch (e) {
-            if (e && e.name === 'AbortError') { /* user stopped */ }
-            else { this.#setText(bubble, 'Could not get an answer.'); this.#status(e.message || 'Something went wrong.', true); }
+            if (e && e.name === 'AbortError') {
+                const part = splitReply(shown).text;
+                if (part) this.#transcript.push({ role: 'coach', text: part + ' (stopped)' });
+            }
+            else { this.#replyText = 'Could not get an answer.'; this.#showReply(this.#replyText); this.#status(e.message || 'Something went wrong.', true); }
         } finally {
             this.#busy = false;
             this.#abort = null;

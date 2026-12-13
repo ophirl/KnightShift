@@ -4095,10 +4095,15 @@ select {
 .coach-stage { position: relative; display: flex; align-items: flex-end; gap: 14px; padding: 10px 12px 12px; box-sizing: border-box; width: 100%; }
 .coach-stage[hidden] { display: none; }
 .coach-avatar { flex: none; width: 76px; height: 76px; border-radius: 50%; background: #fff; }
+.coach-stage-main { position: relative; flex: 1; min-width: 0; }
 .coach-stage::before { content: ''; position: absolute; left: 95px; bottom: 28px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 2px; }
 .coach-stage:has(.thinking)::before { display: none; }
 .coach-stage .coach-msg.coach:not(.thinking)::before { display: none; }
-.coach-stage .coach-msg.coach { max-height: 32dvh; overflow-y: auto; font-size: 16px; font-weight: 500; }
+.coach-stage .coach-msg.coach { font-size: 16px; font-weight: 500; }
+.coach-stage.paged .coach-msg.coach { padding-bottom: 28px; }
+.coach-pager { position: absolute; right: 10px; bottom: 5px; display: flex; align-items: center; gap: 4px; color: #6b7089; font-size: 12px; }
+.coach-pager[hidden] { display: none; }
+.coach-pager button { min-width: 32px; min-height: 28px; padding: 0; border: 0; background: transparent; color: #4a4f66; font-size: 20px; line-height: 1; }
 /* chess.com-style speech bubble: white, dark text, tail pointing at the avatar */
 .coach-msg.coach { position: relative; flex: 1; min-width: 0; background: #fff; color: #1f2430; border-radius: 16px; padding: 10px 14px; font-size: 15px; line-height: 1.4; }
 .coach-msg.coach::before { content: ''; position: absolute; left: -7px; bottom: 14px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 2px; }

@@ -106,7 +106,10 @@
 				<div class="chess-container">
 					<div id="coach-stage" class="coach-stage" hidden>
 						<img id="coach-stage-avatar" class="coach-avatar" alt="" width="76" height="76">
-						<div id="coach-stage-bubble" class="coach-msg coach"></div>
+						<div class="coach-stage-main">
+							<div id="coach-stage-bubble" class="coach-msg coach"></div>
+							<div id="coach-pager" class="coach-pager" hidden><button id="coach-prev" type="button" aria-label="Earlier">‹</button><span id="coach-pageno"></span><button id="coach-next" type="button" aria-label="Later">›</button></div>
+						</div>
 					</div>
 					<div class="nameplate top">
 						<div class="profile">
@@ -179,7 +182,7 @@
 									<div class="coach-voice-row" id="coach-voice-row" hidden><label for="coach-voice">Voice</label><select id="coach-voice" aria-label="Voice"></select><button id="coach-voice-test" type="button">Test</button></div>
 									<div class="coach-actions">
 										<button id="coach-reset" type="button">New conversation</button>
-										<button id="coach-report" type="button">Send report</button>
+										<button id="coach-report" type="button">Save transcript</button>
 										<button id="coach-forget-key" type="button" hidden>Forget key</button>
 									</div>
 									<details class="coach-memory">
