@@ -365,7 +365,7 @@ export class SettingsMenu {
                                 key: 'engineDepth',
                                 type: 'slider',
                                 label: 'Engine Depth',
-                                defaultValue: 16,
+                                defaultValue: 18,
                                 min: 2,
                                 max: 24,
                             },
@@ -373,7 +373,7 @@ export class SettingsMenu {
                                 key: 'variationEngineDepth',
                                 type: 'slider',
                                 label: 'Variation Engine Depth',
-                                defaultValue: 16,
+                                defaultValue: 18,
                                 min: 2,
                                 max: 24,
                             }
