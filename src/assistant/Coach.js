@@ -3,12 +3,13 @@
 
 import { DossierPanel } from '../components/report/DossierPanel.js';
 import { dossierToMarkdown } from '../analysis/dossier.js';
-import { buildRequestBody, userMessage, splitReply, trimHistory, stripThinking } from './prompt.js';
+import { buildRequestBody, userMessage, splitReply, trimHistory, stripThinking, MODEL } from './prompt.js';
 import { streamMessage } from './anthropicClient.js';
 import { engineLinesText } from './engineLines.js';
 import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult } from './tools.js';
 import { Analyzer } from './analyzer.js';
 import { Memory } from './memory.js';
+import { transcriptText, reportRequestBody, reportFileName, reportMarkdown } from './report.js';
 import { tokenStore } from './tokenStore.js';
 import { Speaker, Listener, SpokenTextFilter } from './speech.js';
 
@@ -112,6 +113,7 @@ export class Coach {
             this.#refreshUi();
             this.#status('Key forgotten.');
         });
+        $('#coach-report').on('click', () => this.#sendReport());
         $('#coach-mic').on('click', () => this.#toggleMic());
         $('#coach-send').on('click', () => this.#sendTyped());
         $('#coach-text').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); this.#sendTyped(); } });
@@ -261,6 +263,26 @@ export class Coach {
             if (e && e.name === 'AbortError') throw e;
             return fail('The engine could not evaluate that position right now.');
         }
+    }
+
+    /** Asks the coach to summarise its difficulties, then stores summary + transcript in the private notes repo. */
+    async #sendReport() {
+        if (this.#busy) return this.#status('Still answering. Tap Stop first.', true);
+        if (!this.#key) return this.#status('Enter your key first.', true);
+        if (!this.#memory.connected) return this.#status('Connect the notebook first: open Options, then Coach notebook, and add the GitHub token.', true);
+        const transcript = transcriptText(this.#messages);
+        if (transcript.replace(/\W/g, '').length < 20) return this.#status('Nothing to report yet. Talk to the coach first.', true);
+        this.#busy = true;
+        this.#status('Writing the report…');
+        try {
+            const res = await streamMessage({ apiKey: this.#key, body: reportRequestBody(transcript, MODEL), signal: (this.#abort = new AbortController()).signal, onText: () => {} });
+            const summary = (res.text || '').trim() || '(the coach wrote no summary)';
+            const game = (() => { try { const g = this.#chessUI.game; return g ? `${g.white?.name || '?'} vs ${g.black?.name || '?'}, ${g.result || ''}` : ''; } catch { return ''; } })();
+            const r = await this.#memory.saveReport(reportFileName(), reportMarkdown({ summary, transcript, game }));
+            this.#status(r.ok ? `Report saved (${r.path}). Claude Code can read it from the notes repository.` : r.error, !r.ok);
+        } catch (e) {
+            this.#status(e && e.name === 'AbortError' ? 'Stopped.' : (e && e.message) || 'Could not write the report.', true);
+        } finally { this.#busy = false; this.#abort = null; }
     }
 
     async ask(question) {
