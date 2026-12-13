@@ -1,4 +1,5 @@
 import { Chess } from '../../libs/chess.js';
+import { onlineEval } from '../evaluation/OnlineEval.js';
 
 import { Chessboard } from './board/Chessboard.js';
 import { MoveTree } from './moves/MoveTree.js';
@@ -34,6 +35,7 @@ export class ChessUI {
     constructor() {
         this.chess = new Chess();
         this.settingsMenu = new SettingsMenu('.settings-menu-container');
+        onlineEval.setEnabledFn(() => this.settingsMenu.getSettingValue('onlineEngine') !== false);
         
         // Load the board with settings from cookies
         this.board = new Chessboard("#chessboard", {
