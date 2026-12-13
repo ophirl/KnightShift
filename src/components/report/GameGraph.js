@@ -14,6 +14,18 @@ export class GameGraph {
     static initialized = false;
     static clickCallback = null;
 
+    // Steeper S-curve (tanh) than the eval bar, so ordinary moves visibly move the line
+    // while big swings still pin to the top or bottom edge.
+    static STEEPNESS = 2.4;
+    static yFor(move, height) {
+        const v = (50 - move.graph) / 50; // +1 = White winning, -1 = Black winning
+        const k = this.STEEPNESS;
+        const stretched = Math.tanh(k * v) / Math.tanh(k);
+        return height / 2 - stretched * height / 2;
+    }
+
+    static NOTABLE = ['brilliant', 'great', 'mistake', 'blunder', 'miss'];
+
     static get canvasElement() {
         if (!this.canvas) {
             this.canvas = document.getElementById('game-analysis-graph');
@@ -137,13 +149,18 @@ export class GameGraph {
             ctx.moveTo(-3, height);
             ctx.lineTo(0, height/2);
             
+            // Smoothed line: an S-shaped bezier between neighbouring moves. It passes through
+            // every move's point and never overshoots, so it stays faithful to the scores.
+            let prevX = 0, prevY = height / 2;
             for (let i = 0; i < total; i++) {
                 const move = moves[i];
                 const offset = increment * i;
                 const x = offset + 3;
-                const y = height / 100 * (move.graph);
-                
-                ctx.lineTo(x, y);
+                const y = this.yFor(move, height);
+
+                const mx = (prevX + x) / 2;
+                ctx.bezierCurveTo(mx, prevY, mx, y, x, y);
+                prevX = x; prevY = y;
 
                 if (i === total-1) {
                     ctx.lineTo(increment * (total-1) + 50, y);
@@ -156,6 +173,17 @@ export class GameGraph {
             ctx.fillStyle = '#dddddd';
             ctx.fill();
             
+            // Coloured dots on the moves that mattered (like chess.com's review graph)
+            for (let i = 0; i < total; i++) {
+                const m = moves[i];
+                const c = m.classification;
+                if (!c || !this.NOTABLE.includes(c.type)) continue;
+                ctx.fillStyle = c.color;
+                ctx.beginPath();
+                ctx.arc(increment * i + 3, this.yFor(m, height), 3.5 * this.scaleFactor, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
             // Draw the center line
             ctx.fillStyle = '#80808075';
             ctx.fillRect(0, height / 2 - 1, width, 2 * this.scaleFactor);
@@ -168,7 +196,7 @@ export class GameGraph {
                 ctx.fillStyle = '#99999975';
                 ctx.fillRect(offset - this.scaleFactor, 0, 2 * this.scaleFactor, height);
             
-                const y = height / 100 * (move.graph);
+                const y = this.yFor(move, height);
 
                 // Highlight dot
                 ctx.fillStyle = move.classification.color;
@@ -183,7 +211,7 @@ export class GameGraph {
 
                 const offset = increment * this.hoverIndex;
                 const x = offset;
-                const y = height/100 * (move.graph);
+                const y = this.yFor(move, height);
 
                 // Vertical line
                 ctx.fillStyle = '#99999975';
