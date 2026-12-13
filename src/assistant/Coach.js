@@ -11,6 +11,7 @@ import { Analyzer } from './analyzer.js';
 import { Memory } from './memory.js';
 import { transcriptMarkdown, reportFileName } from './report.js';
 import { tokenStore } from './tokenStore.js';
+import { StageHeader } from '../components/moves/StageHeader.js';
 import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences } from './speech.js';
 
 export class Coach {
@@ -43,7 +44,7 @@ export class Coach {
         this.#transcript = [];
         this.#dossierCache = { id: null, md: null };
         this.#boardReport = '';
-        $('#coach-log').empty(); $('#coach-stage').prop('hidden', true);
+        $('#coach-log').empty(); this.#clearStageText();
         this.#status('');
     }
 
@@ -134,12 +135,16 @@ export class Coach {
         });
         $('#coach-report').on('click', () => this.#sendReport());
         $('#coach-mic').on('click', () => this.#toggleMic());
-        $('#coach-send').on('click', () => this.#sendTyped());
+        // Options stay open: reopen if anything tries to close them
+        const opts = document.querySelector('details.coach-options');
+        if (opts) opts.addEventListener('toggle', () => { if (!opts.open) opts.open = true; });
         $('#coach-text').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); this.#sendTyped(); } });
         $('#coach-stop').on('click', () => { this.#cancelAll(); this.#status('Stopped.'); });
+        // Stepping to another move clears the last answer, so the bubble never talks about the wrong move
+        document.addEventListener('centichess:movechange', () => { if (!this.#busy && !this.#speaker.synth?.speaking) this.#clearStageText(); });
         $('#coach-prev').on('click', () => this.#page(-1));
         $('#coach-next').on('click', () => this.#page(1));
-        $('#coach-reset').on('click', () => { this.#cancelAll(); this.#messages = []; this.#transcript = []; $('#coach-log').empty(); $('#coach-stage').prop('hidden', true); this.#status('New conversation.'); });
+        $('#coach-reset').on('click', () => { this.#cancelAll(); this.#messages = []; this.#transcript = []; $('#coach-log').empty(); this.#clearStageText(); this.#status('New conversation.'); });
         const fillVoices = (list, cur) => {
             const sel = $('#coach-voice').empty();
             list.forEach(v => sel.append($('<option>').val(v.name).text(`${v.name} (${v.lang})`)));
@@ -177,7 +182,13 @@ export class Coach {
 
     // The coach's text sits in a speech bubble next to an avatar; while it is still
     // thinking it is a dotted thought bubble instead.
-    #setText(b, text) { b.text(text).toggleClass('thinking', text === '…'); }
+    #setText(b, text) {
+        if (b.is('#coach-stage-bubble')) {
+            $('#coach-stage-text').text(text);
+            b.toggleClass('thinking', text === '…');
+            StageHeader.refresh();
+        } else b.text(text);
+    }
 
     // The bubble shows ONE short page (about 3 to 4 lines) at a time. While the coach speaks it
     // follows the voice; otherwise it shows the newest page. The arrows let you browse.
@@ -205,6 +216,13 @@ export class Coach {
         this.#showReply(this.#replyText);
     }
 
+    #clearStageText() {
+        $('#coach-stage-text').text(''); $('#coach-stage-bubble').removeClass('thinking');
+        $('#coach-pager').prop('hidden', true); $('#coach-stage').removeClass('paged');
+        this.#replyText = ''; this.#pages = [];
+        StageHeader.refresh();
+    }
+
     #bubble(role, text) {
         // Coach replies appear at the top, above the board, like chess.com's review: a big
         // avatar with a speech bubble. Your own words are not echoed. Notes go in the log.
@@ -212,7 +230,6 @@ export class Coach {
             const b = $('#coach-stage-bubble');
             $('#coach-pager').prop('hidden', true); $('#coach-stage').removeClass('paged');
             $('#coach-stage-avatar').attr('src', this.#avatarSrc());
-            $('#coach-stage').prop('hidden', false);
             this.#setText(b, text);
             b.scrollTop(0);
             return b;
