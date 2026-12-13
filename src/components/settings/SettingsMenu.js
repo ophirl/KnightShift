@@ -354,6 +354,14 @@ export class SettingsMenu {
                                 ],
                             },
                             {
+                                key: 'onlineEngine',
+                                type: 'toggle',
+                                label: 'Online engine (faster)',
+                                description: 'Ask the Lichess cloud for positions it already analysed (deep and instant); your phone only works on the rest. Only the board position is sent.',
+                                defaultValue: true,
+                                path: 'onlineEngine'
+                            },
+                            {
                                 key: 'engineDepth',
                                 type: 'slider',
                                 label: 'Engine Depth',

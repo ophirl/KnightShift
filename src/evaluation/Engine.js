@@ -1,3 +1,5 @@
+import { onlineEval } from './OnlineEval.js';
+
 const engines = {
     'stockfish-17-lite': {
         name: "Stockfish 17 Lite",
@@ -160,6 +162,16 @@ export class Engine {
 
     async evaluate(fen, targetDepth, verbose = false, progressCallback = null, fallen = 0) {
         this.busy = true;
+
+        // Ask the online cache first (fast); fall through to the local engine when it has nothing.
+        if (fallen === 0) {
+            const online = await onlineEval.lines(fen, targetDepth, this.multiPV);
+            if (online) {
+                if (progressCallback && typeof progressCallback === 'function') progressCallback({ depth: targetDepth, targetDepth, percent: 100 });
+                this.busy = false;
+                return online;
+            }
+        }
         
         // Reset current depth
         this.currentDepth = 0;
