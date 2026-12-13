@@ -36,7 +36,9 @@ outcomes in your report so nothing is lost.
    (paginate if there are more than 100) and state the total found.
 2. **Find the new ones**: every report whose path is not in the ledger. If none, say so and stop.
 3. **For each new report, oldest first**:
-   - Read it (it holds a summary, the coach conversation and the game).
+   - Read it. Newer files are the full, verbatim transcript (PERSON / COACH lines, with a
+     board note after each coach reply) with no summary: work out for yourself where the coach
+     went wrong, was unclear or was misheard. Older files also hold a coach-written summary.
    - Pull out concrete problems or requests about the app: coach behaviour, wrong claims,
      board commands that failed, UI trouble. Ignore chess content that is not about the app.
    - Check whether the problem is already fixed on `main` before changing anything.
