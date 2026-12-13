@@ -141,6 +141,13 @@ export class Coach {
             if (cur) sel.val(cur.name);
             $('#coach-voice-row').prop('hidden', list.length < 1);
         };
+        const avSel = $('#coach-avatar');
+        Coach.AVATARS.forEach(a => avSel.append($('<option>').val(a).text(a[0].toUpperCase() + a.slice(1))));
+        avSel.val(this.#avatarSrc().match(/avatars\/(\w+)\.svg/)[1]);
+        avSel.on('change', () => {
+            try { localStorage.setItem('centichess.coachAvatar', avSel.val()); } catch (e) { /* storage blocked */ }
+            $('.coach-avatar').attr('src', this.#avatarSrc());
+        });
         this.#speaker.onVoices = fillVoices; fillVoices(this.#speaker.voices, this.#speaker.voice);
         $('#coach-voice').on('change', e => this.#speaker.setVoice(e.target.value));
         $('#coach-voice-test').on('click', () => { this.#speaker.cancel(); this.#speaker.speak('Knight to f3, a calm developing move. How does this voice sound?'); });
@@ -157,9 +164,27 @@ export class Coach {
 
     #status(text, isError = false) { $('#coach-status').text(text).toggleClass('error', !!isError); }
 
+    static AVATARS = ['maestro', 'bishop', 'knight', 'coach'];
+    #avatarSrc() {
+        let a = 'maestro';
+        try { a = localStorage.getItem('centichess.coachAvatar') || a; } catch (e) { /* storage blocked */ }
+        return `assets/avatars/${Coach.AVATARS.includes(a) ? a : 'maestro'}.svg`;
+    }
+
+    // The coach's text sits in a speech bubble next to an avatar; while it is still
+    // thinking it is a dotted thought bubble instead.
+    #setText(b, text) { b.text(text).toggleClass('thinking', text === '…'); }
+
     #bubble(role, text) {
-        const b = $('<div>').addClass('coach-msg ' + role).text(text);
-        $('#coach-log').append(b);
+        const b = $('<div>').addClass('coach-msg ' + role);
+        let row = b;
+        if (role === 'coach') {
+            row = $('<div>').addClass('coach-row')
+                .append($('<img>').addClass('coach-avatar').attr({ src: this.#avatarSrc(), alt: '', width: 44, height: 44 }))
+                .append(b);
+        }
+        this.#setText(b, text);
+        $('#coach-log').append(row);
         const log = document.getElementById('coach-log');
         log.scrollTop = log.scrollHeight;
         return b;
@@ -330,7 +355,7 @@ export class Coach {
                     apiKey: this.#key, body, signal: ac.signal,
                     onText: d => {
                         shown += d;
-                        bubble.text(splitReply(shown).text || '…');
+                        this.#setText(bubble, splitReply(shown).text || '…');
                         if (speakOn()) filter.push(d).forEach(s => this.#speaker.speak(s));
                     },
                 });
@@ -353,11 +378,11 @@ export class Coach {
 
                 if (speakOn()) filter.flush().forEach(s => this.#speaker.speak(s));
                 if (res.stopReason === 'refusal') {
-                    bubble.text('The model declined to answer that. Try rephrasing.');
+                    this.#setText(bubble, 'The model declined to answer that. Try rephrasing.');
                     this.#status('Declined.', true);
                 } else {
                     const { text, commands } = splitReply(shown);
-                    bubble.text(text || '(no reply)');
+                    this.#setText(bubble, text || '(no reply)');
                     this.#messages = [...msgs, assistantMsg];
                     let note = '';
                     if (commands) {
@@ -372,7 +397,7 @@ export class Coach {
             }
         } catch (e) {
             if (e && e.name === 'AbortError') { /* user stopped */ }
-            else { bubble.text('Could not get an answer.'); this.#status(e.message || 'Something went wrong.', true); }
+            else { this.#setText(bubble, 'Could not get an answer.'); this.#status(e.message || 'Something went wrong.', true); }
         } finally {
             this.#busy = false;
             this.#abort = null;
