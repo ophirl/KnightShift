@@ -238,3 +238,31 @@ console.log(`assistant tests passed: ${n}`);
     if (!/same depth/.test(buildSystem('D')[0].text) || !/ask ONE short question/.test(buildSystem('D')[0].text)) throw new Error('prompt rules missing');
     console.log('clarity prompt ok');
 }
+
+// conversation report
+{
+    const { transcriptText, reportFileName, reportMarkdown, scrub, reportRequestBody } = await import('../src/assistant/report.js');
+    const { Memory } = await import('../src/assistant/memory.js');
+    const msgs = [
+        { role: 'user', content: '[Board now: ply 3]\nwhy pond b5 key sk-ant-SECRET123456' },
+        { role: 'assistant', content: [{ type: 'thinking', thinking: 'hidden', signature: 'x' }, { type: 'text', text: 'Black had b5.' }, { type: 'tool_use', id: 't', name: 'evaluate_position', input: { moves: 'b5' } }] },
+        { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't', content: '-0.7' }] },
+    ];
+    const t = transcriptText(msgs);
+    if (/hidden|SECRET|sk-ant/.test(t)) throw new Error('transcript leaked: ' + t);
+    if (!/PERSON: .*why pond b5/.test(t) || !/COACH: Black had b5\. \[tool evaluate_position/.test(t) || !/tool result: -0\.7/.test(t)) throw new Error('transcript wrong: ' + t);
+    if (!/^reports\/2026-12-13T1745\.md$/.test(reportFileName(new Date('2026-12-13T17:45:10Z')))) throw new Error('file name ' + reportFileName(new Date('2026-12-13T17:45:10Z')));
+    if (scrub('x github_pat_AAA111 y') !== 'x [removed] y') throw new Error('scrub');
+    const body = reportRequestBody(t, 'm');
+    if (body.system.length < 20 || body.messages.length !== 1 || body.tools) throw new Error('report body');
+    if (!/Coach summary/.test(reportMarkdown({ summary: 's', transcript: t }))) throw new Error('markdown');
+    const calls = [];
+    const gh = async (url, init = {}) => { calls.push({ url, init }); return { ok: true, status: 201, json: async () => ({}) }; };
+    const m = new Memory({ fetchImpl: gh, repo: { owner: 'o', repo: 'r' } });
+    if ((await m.saveReport('reports/2026-12-13T1745.md', 'x')).ok) throw new Error('should need token');
+    m.setToken('github_pat_T');
+    if (!(await m.saveReport('reports/2026-12-13T1745.md', 'x')).ok) throw new Error('save failed');
+    if (!calls[0].url.endsWith('/repos/o/centichess-notes/contents/reports/2026-12-13T1745.md') || calls[0].init.method !== 'PUT') throw new Error('url ' + calls[0].url);
+    if ((await m.saveReport('../evil.md', 'x')).ok) throw new Error('path not validated');
+    console.log('report tests ok');
+}

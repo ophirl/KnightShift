@@ -98,6 +98,23 @@ export class Memory {
         } catch { return { ok: false, error: 'Could not reach GitHub.' }; }
     }
 
+    /** Creates a new file under reports/ in the notes repository. Returns { ok, path } or { ok:false, error }. */
+    async saveReport(path, markdown) {
+        if (!this.#token) return { ok: false, error: 'Connect the notebook first (a GitHub token for the private notes repository).' };
+        if (!/^reports\/[0-9TZ:-]+\.md$/.test(path)) return { ok: false, error: 'Bad report name.' };
+        if (markdown.length > 100000) return { ok: false, error: 'The report is too large.' };
+        const url = `${API}/repos/${this.#repo.owner}/${this.#repo.repo}/contents/${path}`;
+        let r;
+        try {
+            r = await this.#fetch(url, { method: 'PUT', headers: { ...this.#headers(), 'content-type': 'application/json' }, body: JSON.stringify({ message: 'Coach report', content: b64(markdown) }) });
+        } catch { return { ok: false, error: 'Could not reach GitHub.' }; }
+        if (r.status === 401 || r.status === 403) return { ok: false, error: 'GitHub rejected the token (needs Contents: read and write for the notes repository).' };
+        if (r.status === 404) return { ok: false, error: `The private repository ${this.notesRepoName} was not found.` };
+        if (r.status === 422) return { ok: false, error: 'A report with that name already exists. Wait a minute and try again.' };
+        if (!r.ok) return { ok: false, error: `GitHub answered ${r.status}.` };
+        return { ok: true, path };
+    }
+
     /** Appends one note and commits it. Returns { ok } or { ok:false, error }. */
     async save(rawNote) {
         if (!this.#token) return { ok: false, error: 'Memory is not connected. The person must add a GitHub token in the Coach tab.' };
