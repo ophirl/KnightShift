@@ -22,8 +22,11 @@ ledger so it always knows which is which.
 ```
 
 If the file does not exist, treat the list as empty and create it at the end.
-Read and write it with `gh api repos/ophirl/centichess-notes/contents/processed.json`
-(PUT needs the current `sha` when the file exists; content is base64).
+Read it with `gh api repos/ophirl/centichess-notes/contents/processed.json`. Writing through
+the API is blocked by the proxy, so update it by cloning the notes repo
+(`git clone https://github.com/ophirl/centichess-notes`), editing the file, committing and
+`git push`. If that push is refused, tell the user instead of working around it, and list the
+outcomes in your report so nothing is lost.
 
 ## Steps
 
@@ -35,8 +38,11 @@ Read and write it with `gh api repos/ophirl/centichess-notes/contents/processed.
    - Pull out concrete problems or requests about the app: coach behaviour, wrong claims,
      board commands that failed, UI trouble. Ignore chess content that is not about the app.
    - Check whether the problem is already fixed on `main` before changing anything.
-   - Implement the fixes on a branch named `claude/<topic>`, run `for t in tests/*.mjs; do node $t; done`,
-     commit with the usual trailers, push, and open a PR (a PR from a `noreply@anthropic.com`
+   - Review it, then make the code changes it calls for on a branch named `claude/<topic>`.
+   - Test every change before it ships: `for t in tests/*.mjs; do node $t; done` must all pass,
+     and for anything visible run the page in headless Chromium (Playwright) and check it. Add a
+     test for each bug you fix when practical. If a test fails, fix it or drop that change.
+   - Commit with the usual trailers, push, and open a PR (a PR from a `noreply@anthropic.com`
      commit auto-merges, so it goes live: say so).
    - Record the report in the ledger straight away with its outcome and PR numbers, even when
      the outcome is "no-action", so it is not looked at again.
