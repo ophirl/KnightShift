@@ -1,9 +1,11 @@
 ---
 name: process-reports
-description: Work through the coach reports saved in the private notes repo (ophirl/centichess-notes, reports/ folder) that have not been implemented yet, turn them into code fixes in this repo, and record which reports are done so none is handled twice. Use when the user says to process, implement or catch up on the coach reports.
+description: Work through the coach reports saved in the private notes repo (ophirl/centichess-notes, reports/ folder) that have not been implemented yet, turn them into code fixes in this repo, and record which reports are done so none is handled twice. Use when the user says "process reports" or "implement reports" (or similar: catch up on the coach reports).
 ---
 
 # Process coach reports
+
+Triggered by the user saying "process reports" or "implement reports".
 
 The coach's "Send report" button saves reports to the private repo `ophirl/centichess-notes`
 as `reports/YYYY-MM-DDTHHMM.md`. This skill implements the ones not yet handled and keeps a
