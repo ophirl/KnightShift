@@ -2506,9 +2506,12 @@ select {
         padding-top: 44px;
     }
 
-    /* The evaluation bar sits in the move card, where Key moments used to be */
-    .eval-bar-container,
     .key-moments-btn {
+        display: none;
+    }
+
+    /* the move's name, verdict and evaluation now live in the speech bubble */
+    .move-info {
         display: none;
     }
 
@@ -2552,9 +2555,14 @@ select {
         font-variant-numeric: tabular-nums;
     }
 
-    /* Edge-to-edge board with a slim horizontal evaluation bar under it */
+    /* Like chess.com's review: a slim vertical evaluation bar at the board's left edge and a
+       board that is a little narrower than the screen */
+    body {
+        --board-size: calc(100vw - 16px);
+    }
+
     .chess-box {
-        flex-direction: column-reverse;
+        flex-direction: row;
         align-items: stretch;
         gap: 0;
         padding: 0;
@@ -2562,30 +2570,38 @@ select {
 
     #chessboard {
         border-radius: 0;
+        width: var(--board-size);
+        height: var(--board-size);
     }
 
     .eval-bar-container {
+        display: block;
         position: relative;
-        width: 100vw;
-        height: 8px;
+        flex: none;
+        width: 16px;
+        height: var(--board-size);
+        padding: 0;
         overflow: hidden;
     }
 
     .eval-bar,
     .eval-bar.flipped {
         position: absolute;
-        left: calc(50vw - 4px);
-        top: calc(4px - 50vw);
-        width: 8px;
-        height: 100vw;
+        inset: 0;
+        width: 16px;
+        height: 100%;
+        max-height: none;
         border: 0;
         border-radius: 0;
-        transform: rotate(-90deg);
+        transform: rotate(180deg);
     }
 
     .eval-bar.flipped {
-        transform: rotate(90deg);
+        transform: none;
     }
+
+    .eval-text { display: none; }
+    .card-eval-track { display: none; }
 
     #coach-tab.active {
         display: flex;
@@ -2596,13 +2612,6 @@ select {
         flex: none;
     }
 
-    #coach-tab .move-strip:not([hidden]) {
-        display: flex;
-        gap: 4px;
-        margin: 6px 12px 0;
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
 
     /* compact, so the question box is on the first screen */
     .nameplate,
@@ -2622,19 +2631,52 @@ select {
         background: none;
     }
 
+    /* Moves under the board: arrows at the ends, the current move underlined */
+    .move-strip:not([hidden]) {
+        display: flex;
+        align-items: center;
+        margin: 6px 4px 0;
+    }
+
+    .move-strip-moves {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        gap: 2px;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .move-strip-arrow {
+        flex: none;
+        width: 44px;
+        min-height: 44px;
+        border: 0;
+        background: none;
+        color: var(--m-muted);
+        font-size: 30px;
+        line-height: 1;
+    }
+
+    .move-strip-arrow:disabled {
+        opacity: 0.25;
+    }
+
     .move-strip-item {
-        flex: 1 0 auto;
+        flex: 0 1 auto;
         min-height: 44px;
         padding: 0 8px;
-        border-radius: 8px;
+        border-radius: 0;
         color: var(--m-muted);
-        font-size: 14px;
+        font-size: 17px;
+        white-space: nowrap;
     }
 
     .move-strip-item[aria-current="step"] {
-        background-color: var(--accent);
-        color: var(--accent-ink);
+        background: none;
+        color: var(--m-text);
         font-weight: 700;
+        box-shadow: inset 0 -3px 0 var(--m-text);
     }
 }
 
@@ -4092,14 +4134,23 @@ select {
 .coach-msg { padding: 8px 10px; border-radius: 8px; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
 .coach-msg.user { background: rgba(255,255,255,0.08); align-self: flex-end; }
 .coach-msg.user { font-size: 12px; opacity: 0.75; border-radius: 14px; }
-.coach-stage { position: relative; display: flex; align-items: flex-end; gap: 14px; padding: 10px 12px 12px; box-sizing: border-box; width: 100%; }
+.coach-stage { position: relative; display: flex; align-items: flex-end; gap: 14px; padding: 8px 12px 0; box-sizing: border-box; width: 100%; }
 .coach-stage[hidden] { display: none; }
-.coach-avatar { flex: none; width: 76px; height: 76px; border-radius: 50%; background: #fff; }
-.coach-stage-main { position: relative; flex: 1; min-width: 0; }
-.coach-stage::before { content: ''; position: absolute; left: 95px; bottom: 28px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 2px; }
+.coach-avatar { flex: none; width: 84px; height: 84px; border-radius: 50%; background: #fff; }
+.coach-stage-main { position: relative; flex: 1; min-width: 0; margin-bottom: 12px; }
+.coach-stage::before { content: ''; position: absolute; left: 103px; bottom: 30px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 2px; }
 .coach-stage:has(.thinking)::before { display: none; }
 .coach-stage .coach-msg.coach:not(.thinking)::before { display: none; }
 .coach-stage .coach-msg.coach { font-size: 16px; font-weight: 500; }
+.stage-head { margin-bottom: 4px; }
+.stage-head-row { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; }
+.stage-icon { flex: none; width: 28px; height: 28px; }
+.stage-title { flex: 1; min-width: 0; }
+.stage-chip { flex: none; padding: 3px 9px; border-radius: 6px; background: #3a3f52; color: #fff; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stage-best { margin-top: 2px; color: #6b7089; font-size: 14px; font-weight: 500; }
+.stage-text:empty { display: none; }
+.coach-msg.coach.thinking .stage-head { display: none; }
+.coach-msg.coach.thinking .stage-text { display: none; }
 .coach-stage.paged .coach-msg.coach { padding-bottom: 28px; }
 .coach-pager { position: absolute; right: 10px; bottom: 5px; display: flex; align-items: center; gap: 4px; color: #6b7089; font-size: 12px; }
 .coach-pager[hidden] { display: none; }

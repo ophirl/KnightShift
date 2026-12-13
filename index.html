@@ -105,9 +105,9 @@
 			<div class="main-panel">
 				<div class="chess-container">
 					<div id="coach-stage" class="coach-stage" hidden>
-						<img id="coach-stage-avatar" class="coach-avatar" alt="" width="76" height="76">
+						<img id="coach-stage-avatar" class="coach-avatar" alt="" width="84" height="84">
 						<div class="coach-stage-main">
-							<div id="coach-stage-bubble" class="coach-msg coach"></div>
+							<div id="coach-stage-bubble" class="coach-msg coach"><div id="coach-stage-head" class="stage-head" hidden></div><div id="coach-stage-text" class="stage-text"></div></div>
 							<div id="coach-pager" class="coach-pager" hidden><button id="coach-prev" type="button" aria-label="Earlier">‹</button><span id="coach-pageno"></span><button id="coach-next" type="button" aria-label="Later">›</button></div>
 						</div>
 					</div>
@@ -142,6 +142,7 @@
 							<span class="clock-time">--:--</span>
 						</div>
 					</div>
+					<div id="move-strip" class="move-strip" aria-label="Nearby moves" hidden></div>
 				</div>
 
 				<div class="sidebar">
@@ -170,13 +171,12 @@
 								</details>
 								<div id="coach-controls" class="coach-typed" hidden>
 									<button id="coach-mic" class="coach-mic" type="button" aria-label="Tap to talk" title="Tap to talk">🎤</button>
-									<input id="coach-text" type="text" autocomplete="off" placeholder="Ask the coach">
-									<button id="coach-send" type="button" aria-label="Send" title="Send">➤</button>
-									<button id="coach-stop" type="button" aria-label="Stop" title="Stop">■</button>
+									<input id="coach-text" type="text" autocomplete="off" aria-label="Ask the coach">
+																		<button id="coach-stop" type="button" aria-label="Stop" title="Stop">■</button>
 								</div>
 								<div id="coach-status" class="dossier-status"></div>
 								<div id="coach-log" class="coach-log"></div>
-								<details class="coach-options">
+								<details class="coach-options" open>
 									<summary>Options</summary>
 									<div class="coach-voice-row"><label for="coach-avatar">Avatar</label><select id="coach-avatar" aria-label="Avatar"></select></div>
 									<div class="coach-voice-row" id="coach-voice-row" hidden><label for="coach-voice">Voice</label><select id="coach-voice" aria-label="Voice"></select><button id="coach-voice-test" type="button">Test</button></div>
@@ -204,7 +204,6 @@
 								<canvas id="game-analysis-graph"></canvas>
 							</div>
 							
-							<div id="move-strip" class="move-strip" aria-label="Nearby moves" hidden></div>
 							<div class="top-content user-side-picker">
 								<label for="user-side">I played:</label>
 								<select id="user-side">

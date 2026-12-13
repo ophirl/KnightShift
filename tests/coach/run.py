@@ -46,7 +46,7 @@ def expose_runner(route):
 def ask(page, case):
     before = page.locator('#coach-log .coach-msg.coach').count()
     page.fill('#coach-text', case['say'])
-    page.click('#coach-send')
+    page.press('#coach-text', 'Enter')
     deadline = time.time() + 240
     while time.time() < deadline:
         page.wait_for_timeout(1000)

@@ -25,9 +25,20 @@ export class MoveProgress {
         let line = mainline.slice(1);
         if (index === -1) line = moveTree.getPathToNode(node.id).filter(n => n.id !== 'root');
         const at = line.findIndex(n => n.id === node.id);
-        const start = Math.max(0, Math.min(at - 2, line.length - 5));
+        const start = Math.max(0, Math.min(at - 1, line.length - 4));
 
-        line.slice(start, start + 5).forEach((item, i) => {
+        // Arrows at both ends step one move back or forward, like chess.com's review
+        const arrow = (label, text, target) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'move-strip-arrow'; b.textContent = text; b.setAttribute('aria-label', label);
+            if (!target) b.disabled = true; else b.addEventListener('click', () => onSelect(target));
+            return b;
+        };
+        const prevNode = at > 0 ? line[at - 1] : (at === 0 ? mainline[0] : null);
+        strip.appendChild(arrow('Previous move', '‹', prevNode));
+        const mid = document.createElement('div'); mid.className = 'move-strip-moves'; strip.appendChild(mid);
+
+        line.slice(start, start + 4).forEach((item, i) => {
             const white = Number.isInteger(item.moveNumber);
             const number = Math.floor(item.moveNumber);
             const button = document.createElement('button');
@@ -37,7 +48,8 @@ export class MoveProgress {
             else button.textContent = i === 0 ? `${number}… ${item.san}` : item.san;
             if (item.id === node.id) button.setAttribute('aria-current', 'step');
             button.addEventListener('click', () => onSelect(item));
-            strip.appendChild(button);
+            mid.appendChild(button);
         });
+        strip.appendChild(arrow('Next move', '›', at >= 0 && at < line.length - 1 ? line[at + 1] : (at === -1 ? line[0] : null)));
     }
 }

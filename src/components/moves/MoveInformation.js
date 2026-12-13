@@ -2,6 +2,7 @@ import { Chess } from "../../../libs/chess.js";
 import { Classification } from "../../classification/MoveClassifier.js";
 import { KeyMoments } from "./KeyMoments.js";
 import { EvaluationBar } from "../board/EvaluationBar.js";
+import { StageHeader } from "./StageHeader.js";
 
 export const IgnoredSuggestionTypes = [
     Classification.BRILLIANT.type,
@@ -59,6 +60,9 @@ export class MoveInformation {
      */
     static updateMoveInfo(node, prevNode, moveTree = null) {
         const $moveInfo = $(".move-info").empty();
+        StageHeader.render(null);
+        // Tell the coach the board moved (it clears its last answer when you step on)
+        document.dispatchEvent(new CustomEvent('centichess:movechange'));
 
         // No move selected: no classification text
         if (!node || node.id === 'root' || !node.move) {
@@ -67,6 +71,7 @@ export class MoveInformation {
             return;
         }
 
+        let bestSan = "";
         // Create container for move classification info
         const $moveInfoContainer = $("<div>").addClass("move-classification-info");
 
@@ -109,6 +114,7 @@ export class MoveInformation {
 
                         if (bestMoveUci) {
                             const san = MoveInformation.convertUCIToSAN(bestMoveUci, prevNode.fen);
+                            bestSan = san;
                             $("<div>").addClass("perfect-move-alternative")
                                 .text("Best was " + san)
                                 .appendTo($moveInfoLine);
@@ -120,6 +126,7 @@ export class MoveInformation {
             $moveInfoContainer.append($moveInfoLine);
         }
 
+        StageHeader.render(node, bestSan);
         // Add the container to the move-info div
         $moveInfo.append($moveInfoContainer);
         KeyMoments.appendButton($moveInfo, moveTree);
