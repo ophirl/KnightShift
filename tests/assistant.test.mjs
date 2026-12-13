@@ -266,3 +266,13 @@ console.log(`assistant tests passed: ${n}`);
     if ((await m.saveReport('../evil.md', 'x')).ok) throw new Error('path not validated');
     console.log('report tests ok');
 }
+
+// board hygiene rules in the prompt
+{
+    const { buildSystem } = await import('../src/assistant/prompt.js');
+    const t = buildSystem('D')[0].text;
+    for (const needle of [/Keep the board clean/, /single command "clear"/, /Never claim you drew, cleared/, /Never mention the dossier/]) {
+        if (!needle.test(t)) throw new Error('prompt rule missing: ' + needle);
+    }
+    console.log('board hygiene prompt ok');
+}

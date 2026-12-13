@@ -68,8 +68,9 @@ export class CommandRunner {
 
     async apply(c) {
         switch (c.cmd) {
-            case 'show': return this._show(c.move ? this._plyOf(c.move) : c.ply);
-            case 'show_fen': return this._showFen(c.fen);
+            // "show" always starts from a clean board, even when the position is already on screen
+            case 'show': { const ply = c.move ? this._plyOf(c.move) : c.ply; this.ui.board.clearBoardElements(); return this._show(ply); }
+            case 'show_fen': this.ui.board.clearBoardElements(); return this._showFen(c.fen);
             case 'arrows': return this._arrows(c.arrows);
             case 'highlight': return this._highlight(c.squares);
             case 'ghost': return this._ghost(c.ghosts);
