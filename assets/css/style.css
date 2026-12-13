@@ -2351,13 +2351,13 @@ select {
         padding: 0 12px 6px;
         border-top: 0;
         border-radius: 0 0 12px 12px;
-        height: 64px;
+        height: 116px;
         box-sizing: border-box;
         min-height: 0;
     }
 
     #game-analysis-graph {
-        height: 58px;
+        height: 110px;
     }
 
     /* Move card: classification + key moments */
