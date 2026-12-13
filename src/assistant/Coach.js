@@ -184,6 +184,8 @@ export class Coach {
                 .append(b);
         }
         this.#setText(b, text);
+        // The bubbles are the coach's voice transcript only: your own words are not echoed back.
+        if (role === 'user') return b;
         $('#coach-log').append(row);
         const log = document.getElementById('coach-log');
         log.scrollTop = log.scrollHeight;
