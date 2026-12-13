@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildSystem, boardContext, userMessage, trimHistory, buildRequestBody, splitReply, MODEL } from '../src/assistant/prompt.js';
 import { SseParser, streamMessage, friendlyError } from '../src/assistant/anthropicClient.js';
-import { sanToSpeech, SpokenTextFilter } from '../src/assistant/speech.js';
+import { sanToSpeech, speakMoves, SpokenTextFilter } from '../src/assistant/speech.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; };
 const ta = async (name, fn) => { await fn(); n++; };
@@ -75,6 +75,23 @@ await ta('errors never contain key', async () => {
   assert.equal(friendlyError(400, 'Your credit balance is too low')[1], 'credit');
   try { await streamMessage({ apiKey: 'k', body: {}, fetchImpl: async () => { throw new TypeError('x'); } }); assert.fail(); }
   catch (e) { assert.equal(e.kind, 'network'); }
+});
+
+t('speakMoves reads written moves aloud', () => {
+  assert.equal(speakMoves('Black took with Nxd4 and then Qd6+.'), 'Black took with knight takes d4 and then queen to d6, check.');
+  assert.equal(speakMoves('13...Ne6 or O-O, then exd5'), '13...knight to e6 or castles kingside, then e takes d5');
+  assert.equal(speakMoves('Rae1 is checkmate: Qh7#'), 'rook a to e1 is checkmate: queen to h7, checkmate');
+  assert.equal(speakMoves('The Bad idea and a pawn on e6'), 'The Bad idea and a pawn on e6');
+  const f = new SpokenTextFilter();
+  assert.deepEqual(f.push('You played Nxf3. '), ['You played knight takes f3.']);
+});
+
+t('notebook status reaches the coach only when it is not connected', () => {
+  const on = buildSystem('D', '', true).map(b => b.text).join('\n');
+  const off = buildSystem('D', '', false).map(b => b.text).join('\n');
+  assert.ok(!on.includes('notebook_status'));
+  assert.match(off, /NOT connected[\s\S]*do not call save_note/);
+  assert.ok(JSON.stringify(buildRequestBody({ dossierMarkdown: 'D', messages: [], memoryConnected: false }).system).includes('notebook_status'));
 });
 
 t('sanToSpeech', () => {

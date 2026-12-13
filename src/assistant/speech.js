@@ -68,8 +68,15 @@ export class SpokenTextFilter {
         return res;
     }
 }
+/** Make written moves in a reply read aloud like a person says them (Nxd4 -> "knight takes d4"). */
+export function speakMoves(text) {
+    return String(text).replace(
+        /(?<![\w-])(O-O-O|O-O|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8](?:=[NBRQ])?)[+#]?(?![\w])/g,
+        m => sanToSpeech(m));
+}
+
 function clean(s) {
-    return s.replace(/[*_#>~`]+/g, '').replace(/\s+/g, ' ').trim();
+    return speakMoves(s.replace(/[*_#>~`]+/g, '')).replace(/\s+/g, ' ').trim();
 }
 
 /** Score a voice: higher sounds more natural. Pure, so it can be unit-tested. */
