@@ -29,6 +29,24 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+// When a game cannot be read or analysed, say so instead of showing "Analyzing" forever.
+function showLoadError(err) {
+    console.error(err);
+    const msg = String((err && err.message) || err || 'unknown error').slice(0, 200);
+    const box = $('.analysis-overlay .analysis-content');
+    box.find('h2').text('This game could not be analysed');
+    box.find('p').first().text(`${msg}. Check the game (PGN) and load it again.`);
+    box.find('.analysis-progress, .fun-fact').hide();
+    $('.analysis-overlay').addClass('active');
+}
+
+function resetLoadError() {
+    const box = $('.analysis-overlay .analysis-content');
+    box.find('h2').text('Analyzing Game');
+    box.find('p').first().text('Stockfish is analyzing your game...');
+    box.find('.analysis-progress, .fun-fact').show();
+}
+
 // Initialize the application when the document is ready
 $(document).ready(async () => {
     const chessUI = new ChessUI();
@@ -52,7 +70,9 @@ $(document).ready(async () => {
 
     // Debug handle only on request (?debug=1), so page scripts cannot reach app internals by default
     if (urlParams.get('debug') === '1') window.centichessApp = chessUI;
+    resetLoadError();
     const loaded = chessUI.load(game);
+    loaded.catch(showLoadError);
     loadPlayerData(game.white, game.black);
 
     // ?cmd=show%2024 runs viewer commands once the game has been analysed
@@ -68,7 +88,8 @@ $(document).ready(async () => {
         //GameLoader.matchGameURL()
 
         console.log(gameData)
-        chessUI.load(gameData);
+        resetLoadError();
+        chessUI.load(gameData).catch(showLoadError);
         loadPlayerData(gameData.white, gameData.black);
     });
 
