@@ -1,0 +1,5 @@
+Coach avatars generated with DiceBear (https://www.dicebear.com).
+maestro.svg  - style "Notionists" by Zoish, CC0 1.0
+bishop.svg, knight.svg - style "Lorelei" by Lisa Wischofsky, CC0 1.0
+coach.svg    - style "Open Peeps" by Pablo Stanley, CC0 1.0
+All CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/

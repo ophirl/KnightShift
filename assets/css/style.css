@@ -4092,7 +4092,17 @@ select {
 .coach-log { max-height: 40vh; overflow-y: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .coach-msg { padding: 8px 10px; border-radius: 8px; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
 .coach-msg.user { background: rgba(255,255,255,0.08); align-self: flex-end; }
-.coach-msg.coach { background: rgba(120,180,255,0.12); align-self: flex-start; }
+.coach-msg.user { font-size: 12px; opacity: 0.75; border-radius: 14px; }
+.coach-row { display: flex; align-items: flex-end; gap: 10px; align-self: stretch; }
+.coach-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #fff; }
+/* chess.com-style speech bubble: white, dark text, tail pointing at the avatar */
+.coach-msg.coach { position: relative; flex: 1; min-width: 0; background: #fff; color: #1f2430; border-radius: 16px; padding: 10px 14px; font-size: 15px; line-height: 1.4; }
+.coach-msg.coach::before { content: ''; position: absolute; left: -7px; bottom: 14px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 2px; }
+/* thought bubble while the coach is thinking: soft, dotted, trailing circles */
+.coach-msg.coach.thinking { flex: none; min-width: 64px; background: #e9e6fb; border: 2px dashed #a79bd9; border-radius: 28px; color: transparent; font-size: 0; padding: 10px 18px; margin-left: 12px; }
+.coach-msg.coach.thinking::before { left: -16px; bottom: 2px; width: 9px; height: 9px; transform: none; border-radius: 50%; background: #e9e6fb; border: 2px solid #a79bd9; }
+.coach-msg.coach.thinking::after { content: '● ● ●'; font-size: 12px; letter-spacing: 2px; color: #7b6cc4; animation: coach-think 1.2s ease-in-out infinite; }
+@keyframes coach-think { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 .coach-panel [hidden] { display: none !important; }
 .coach-memory { font-size: 14px; }
 .coach-notes-view { white-space: pre-wrap; word-break: break-word; font-size: 12px; max-height: 30vh; overflow-y: auto; background: rgba(255,255,255,0.05); padding: 8px; border-radius: 6px; }
