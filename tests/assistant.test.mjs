@@ -77,6 +77,13 @@ await ta('errors never contain key', async () => {
   catch (e) { assert.equal(e.kind, 'network'); }
 });
 
+t('answers are kept short', () => {
+  const rules = buildSystem('D')[0].text;
+  assert.match(rules, /at most two short paragraphs, each of two or three sentences/);
+  assert.match(rules, /answer the question that was asked/);
+  assert.ok(buildRequestBody({ dossierMarkdown: 'D', messages: [] }).max_tokens <= 2000);
+});
+
 t('speakMoves reads written moves aloud', () => {
   assert.equal(speakMoves('Black took with Nxd4 and then Qd6+.'), 'Black took with knight takes d4 and then queen to d6, check.');
   assert.equal(speakMoves('13...Ne6 or O-O, then exd5'), '13...knight to e6 or castles kingside, then e takes d5');
