@@ -356,7 +356,7 @@ export class Coach {
 
         try {
             for (let round = 0; ; round++) {
-                const body = buildRequestBody({ dossierMarkdown: md, messages: msgs, tools: TOOLS, memoryText: this.#memory.text });
+                const body = buildRequestBody({ dossierMarkdown: md, messages: msgs, tools: TOOLS, memoryText: this.#memory.text, memoryConnected: this.#memory.connected });
                 const res = await streamMessage({
                     apiKey: this.#key, body, signal: ac.signal,
                     onText: d => {
