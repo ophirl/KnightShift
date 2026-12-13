@@ -435,9 +435,11 @@ select {
 }
 
 /* Flipped Board Styles */
-.chess-container.flipped { 
-    flex-direction: column-reverse; 
-}
+/* The players swap places, but the coach bubble stays on top and the moves strip below */
+.chess-container.flipped .nameplate.bottom { order: 1; }
+.chess-container.flipped .chess-box { order: 2; }
+.chess-container.flipped .nameplate.top { order: 3; }
+.chess-container.flipped .move-strip { order: 4; }
 
 .chess-container.flipped .top { 
     border-radius: 0px 0px 10px 10px; 
