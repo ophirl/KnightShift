@@ -274,8 +274,8 @@ export class MoveEvaluator {
         // Calculate accuracy
         const whiteMoves = moves.filter(move => move.fen.includes(' b '));
         const blackMoves = moves.filter(move => move.fen.includes(' w '));
-        const whiteAccuracy = whiteMoves.reduce((sum, move) => sum + move.classification.accuracy, 0) / whiteMoves.length;
-        const blackAccuracy = blackMoves.reduce((sum, move) => sum + move.classification.accuracy, 0) / blackMoves.length;
+        const whiteAccuracy = whiteMoves.reduce((sum, move) => sum + (move.moveAccuracy ?? move.classification.accuracy), 0) / whiteMoves.length;
+        const blackAccuracy = blackMoves.reduce((sum, move) => sum + (move.moveAccuracy ?? move.classification.accuracy), 0) / blackMoves.length;
 
         // Calculate counts of each classification type
         const whiteCounts = whiteMoves.reduce((counts, move) => {
@@ -322,7 +322,7 @@ export class MoveEvaluator {
         // Helper function to calculate accuracy for a set of moves
         const calculateAccuracy = (movesArray) => {
             if (movesArray.length === 0) return 0;
-            return movesArray.reduce((sum, move) => sum + move.classification.accuracy, 0) / movesArray.length;
+            return movesArray.reduce((sum, move) => sum + (move.moveAccuracy ?? move.classification.accuracy), 0) / movesArray.length;
         };
         
         // Helper function to determine classification based on accuracy and special moves

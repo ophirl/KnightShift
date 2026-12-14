@@ -2,6 +2,7 @@ import { Chess } from '../../libs/chess.js';
 import { EvaluationBar } from '../components/board/EvaluationBar.js';
 import { chessOpeningTree } from '../data/openings.js';
 import { MoveAnnotator } from './MoveAnnotator.js';
+import { expectedPointsLoss, labelForLoss, moveAccuracy } from './winChance.js';
 
 export const ClasifCss = {
 	MOVE_THEORY: "theory-move",
@@ -573,6 +574,8 @@ export class MoveClassifier {
             return classification;
         }
 
+        move.winLoss = undefined; move.moveAccuracy = undefined;
+
         // Helper function to calculate the evaluation loss difference
         const diff = (prevScore, currentScore) => isBlack ? prevScore - currentScore : currentScore - prevScore;
 
@@ -595,7 +598,12 @@ export class MoveClassifier {
         } else {
             if (noMate) {
                 // Standard move evaluation
-                classification = this.centipawnClassifications.find(classif => evalLoss <= this.evalLossThresholds[classif.type](0)) || classification;
+                // judged by lost chance of winning (expected points), like chess.com
+                const bestAlt = matchingTopLine ? matchingTopLine.score : bestLine.score;
+                const loss = Math.min(expectedPointsLoss(prevBestLine.score, bestLine.score, isBlack), expectedPointsLoss(prevBestLine.score, bestAlt, isBlack));
+                move.winLoss = loss;
+                const type = labelForLoss(loss);
+                classification = this.centipawnClassifications.find(c => c.type === type) || classification;
             }
 
             // If no mate last move but you blundered a mate
@@ -751,6 +759,11 @@ export class MoveClassifier {
         if (classification == Classification.BLUNDER && (prevOppositeWin > 80 || prevOppositeWin < 20) && (win > 80 || win < 20)) {
             classification = Classification.INACCURACY;
             move.commentType = CommentType.STILL_WINNING;
+        }
+
+        // Accuracy of this move from the chance of winning it gave up (centipawn moves only)
+        if (noMate && move.winLoss !== undefined && [Classification.PERFECT, Classification.EXCELLENT, Classification.GOOD, Classification.INACCURACY, Classification.MISTAKE, Classification.BLUNDER].includes(classification)) {
+            move.moveAccuracy = moveAccuracy(move.winLoss);
         }
 
         // Store the classification on the move object for reference
