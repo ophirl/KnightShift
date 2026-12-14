@@ -83,6 +83,15 @@ t('numbers are rare and measured from the right position', () => {
   assert.match(rules, /position before that move, not after it/);
 });
 
+t('limitReply caps paragraphs and words', async () => {
+  const { limitReply } = await import('../src/assistant/prompt.js');
+  assert.equal(limitReply('A one. A two.\n\nB one.\n\nC one.'), 'A one. A two.\n\nB one.');
+  const long = Array.from({ length: 30 }, (_, i) => `Sentence number ${i} has six words.`).join(' ');
+  const out = limitReply(long);
+  assert.ok(out.split(/\s+/).length <= 90 && out.endsWith('.'));
+  assert.equal(limitReply('Short.'), 'Short.');
+});
+
 t('answers are kept short', () => {
   const rules = buildSystem('D')[0].text;
   assert.match(rules, /at most two short paragraphs, each of two or three sentences/);

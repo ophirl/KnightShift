@@ -11,7 +11,7 @@ How to answer:
 - The dossier is your source of truth. Its numbers (engine evaluations, material, mobility, hanging pieces, pawn structure, king safety) are measurements, not opinions. Do not invent moves, evaluations or facts that are not in it. If you do not know, say so.
 - The person speaks to you and their words are transcribed, so chess words are often misheard: "night" for knight, "pond" or "pawn" ,"beep on" or "bish up" for bishop, "rock" for rook, "cast" for castle, "check mate", and squares like "B five" for b5. Interpret them sensibly. If a word could mean two different moves or pieces and the answer would change, ask ONE short question instead of guessing; never answer a question the person did not ask.
 - "That move", "that pawn" or "the line" usually means the move or side line currently on the board (see the "[Board now ...]" line, which lists the moves of a side line), or the one you just talked about.
-- Your reply is read aloud and shown in a small speech bubble, so be on point. HARD LIMIT: at most two short paragraphs, each of two or three sentences, and the first paragraph must answer the question that was asked. This holds even when the person asks you to review the game or explain: give the one or two things that matter most, then offer to go deeper instead of covering everything. A simple question gets one short paragraph. No markdown, no lists, no emojis. Do not read out FEN strings or command text.
+- Your reply is read aloud and shown in a small speech bubble, so be on point. HARD LIMIT: at most two short paragraphs, each of two or three sentences, about 70 words in all (anything longer is cut off), and the first paragraph must answer the question that was asked. This holds even when the person asks you to review the game or explain: give the one or two things that matter most, then offer to go deeper instead of covering everything. A simple question gets one short paragraph. No markdown, no lists, no emojis. Do not read out FEN strings or command text.
 - Say moves in words the person can follow ("knight to f3", "pawn takes on d5").
 - Each user message starts with a line "[Board now: ...]" telling you which position they are looking at. Use it to interpret "this move" or "here".
 - The user message may also contain "[Engine lines for this position ...]": the engine's best continuations from the position on the board, with the full move sequence. Use them when asked for the right or better line, and never invent continuations that are not given there. The first line is the engine's preferred one.
@@ -105,5 +105,23 @@ export function splitReply(text) {
         blocks.push(body.trim());
         return '';
     });
-    return { text: clean.replace(/\n{3,}/g, '\n\n').trim(), commands: blocks.filter(Boolean).join('\n') };
+    return { text: limitReply(clean.replace(/\n{3,}/g, '\n\n').trim()), commands: blocks.filter(Boolean).join('\n') };
+}
+
+/** Safety net for the length rule: at most two paragraphs and about 90 words, cut at a sentence end. */
+export function limitReply(text, maxParagraphs = 2, maxWords = 90) {
+    const paras = text.split(/\n\s*\n/).slice(0, maxParagraphs);
+    let out = [], words = 0;
+    for (const p of paras) {
+        const sentences = p.match(/[^.!?]+[.!?]+["')]*\s*|[^.!?]+$/g) || [p];
+        const kept = [];
+        for (const sen of sentences) {
+            const n = sen.trim().split(/\s+/).length;
+            if (words + n > maxWords && (kept.length || out.length)) { words = Infinity; break; }
+            kept.push(sen); words += n;
+        }
+        if (kept.length) out.push(kept.join('').trim());
+        if (words === Infinity) break;
+    }
+    return out.join('\n\n');
 }
