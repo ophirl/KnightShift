@@ -600,7 +600,8 @@ export class MoveClassifier {
                 // Standard move evaluation
                 // judged by lost chance of winning (expected points), like chess.com
                 const bestAlt = matchingTopLine ? matchingTopLine.score : bestLine.score;
-                const loss = Math.min(expectedPointsLoss(prevBestLine.score, bestLine.score, isBlack), expectedPointsLoss(prevBestLine.score, bestAlt, isBlack));
+                // note: in this file `isBlack` means Black is to move after the move, i.e. the mover is White
+                const loss = Math.min(expectedPointsLoss(prevBestLine.score, bestLine.score, !isBlack), expectedPointsLoss(prevBestLine.score, bestAlt, !isBlack));
                 move.winLoss = loss;
                 const type = labelForLoss(loss);
                 classification = this.centipawnClassifications.find(c => c.type === type) || classification;
