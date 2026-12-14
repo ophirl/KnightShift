@@ -77,6 +77,12 @@ await ta('errors never contain key', async () => {
   catch (e) { assert.equal(e.kind, 'network'); }
 });
 
+t('numbers are rare and measured from the right position', () => {
+  const rules = buildSystem('D')[0].text;
+  assert.match(rules, /Do not quote evaluation numbers unless one is crucial/);
+  assert.match(rules, /position before that move, not after it/);
+});
+
 t('answers are kept short', () => {
   const rules = buildSystem('D')[0].text;
   assert.match(rules, /at most two short paragraphs, each of two or three sentences/);
