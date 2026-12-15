@@ -14,6 +14,8 @@
 //                                   UPPERCASE white, lowercase black, e.g. ghost f5N
 //   variation [red|blue] <moves>    draw SAN moves from the current position as
 //                                   arrows, e.g. variation blue 12. Nf3 d5 13. c4
+//   play <moves>                    step through the moves on the board, one every
+//                                   ~1.5 s, starting from the shown position
 //   clear                           remove arrows, highlights and ghosts
 //
 // If the text contains ``` fences, only the lines inside the fences are read,
@@ -159,6 +161,13 @@ export function parseCommands(input) {
                 const moves = snippetToSan(c ? rest.slice(c[0].length) : rest);
                 if (!moves.length) fail('no moves given, e.g. variation Nf3 d5 c4');
                 else commands.push({ cmd: 'variation', moves, ...(c ? { color: c[1].toLowerCase() } : {}), line, text });
+                break;
+            }
+            case 'play': {
+                if (/[()]/.test(rest)) { fail('nested variations in parentheses are not supported'); break; }
+                const moves = snippetToSan(rest);
+                if (!moves.length) fail('no moves given, e.g. play Nf3 d5 c4');
+                else commands.push({ cmd: 'play', moves, line, text });
                 break;
             }
             case 'clear':

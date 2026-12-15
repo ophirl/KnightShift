@@ -43,6 +43,7 @@ export class CommandRunner {
 
     /** Parses and applies commands. Returns { applied, errors }. */
     async run(text) {
+        this._stopPlay();
         const { commands, errors } = parseCommands(text);
         const problems = errors.map(e => `line ${e.line}: ${e.message} ("${e.text}")`);
         let applied = 0;
@@ -75,7 +76,8 @@ export class CommandRunner {
             case 'highlight': return this._highlight(c.squares);
             case 'ghost': return this._ghost(c.ghosts);
             case 'variation': return this._variation(c.moves, c.color);
-            case 'clear': return this.ui.board.clearBoardElements();
+            case 'play': return this._play(c.moves);
+            case 'clear': this._stopPlay(); return this.ui.board.clearBoardElements();
             default: throw new Error(`unknown command ${c.cmd}`);
         }
     }
@@ -120,6 +122,37 @@ export class CommandRunner {
         return this.detached ? this.shownFen : this.ui.moveTree.currentNode.fen;
     }
 
+    _stopPlay() { this.playToken = (this.playToken || 0) + 1; }
+
+    /**
+     * Steps through moves one at a time (about every 1.5 s) from the shown position.
+     * Checks every move first, then returns at once; the steps run in the background
+     * until finished or until any other command or navigation stops them.
+     */
+    _play(moves) {
+        const start = this._fen();
+        const chess = new Chess(start);
+        const steps = moves.map(san => {
+            let mv;
+            try { mv = chess.move(san); } catch (e) { mv = null; }
+            if (!mv) throw new Error(`"${san}" is not a legal move here`);
+            return { from: mv.from, to: mv.to, fen: chess.fen(), san: mv.san };
+        });
+        this._stopPlay();
+        const token = this.playToken;
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        (async () => {
+            for (let i = 0; i < steps.length; i++) {
+                await wait(i === 0 ? 700 : (this.playDelay ?? 1500));
+                if (token !== this.playToken) return;
+                this.ui.board.clearBoardElements();
+                this._showFen(steps[i].fen);
+                this._drawArrows([{ from: steps[i].from, to: steps[i].to }]);
+                this.status(`Playing the line: ${i + 1} of ${steps.length} (${steps[i].san}). Tap "Back to game" to stop.`);
+            }
+        })();
+    }
+
     _showFen(fen) {
         this.shownFen = fen;
         this.ui.board.fen(fen);
@@ -139,6 +172,7 @@ export class CommandRunner {
 
     /** If a custom position is showing, put the board back on the current game position. */
     resyncIfDetached() {
+        this._stopPlay();
         if (!this.detached) return;
         this.ui.board.fen(this.ui.moveTree.currentNode.fen);
         this._setDetached(false);
