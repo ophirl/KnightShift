@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildSystem, boardContext, userMessage, trimHistory, buildRequestBody, splitReply, MODEL } from '../src/assistant/prompt.js';
 import { SseParser, streamMessage, friendlyError } from '../src/assistant/anthropicClient.js';
-import { sanToSpeech, speakMoves, splitSentences, pageSentences, SpokenTextFilter } from '../src/assistant/speech.js';
+import { sanToSpeech, speakMoves, splitSentences, pageSentences, SpokenTextFilter, isEcho } from '../src/assistant/speech.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; };
 const ta = async (name, fn) => { await fn(); n++; };
@@ -342,3 +342,8 @@ console.log(`assistant tests passed: ${n}`);
     }
     console.log('board hygiene prompt ok');
 }
+
+assert.equal(isEcho('knight takes f3', 'Black could have played knight takes f3 here'), true);
+assert.equal(isEcho('wait why not rook', 'Black could have played knight takes f3 here'), false);
+assert.equal(isEcho('yes', 'anything'), true);
+console.log('echo ok');
