@@ -26,6 +26,9 @@ export class Coach {
     #speaker = new Speaker();
     #listener = new Listener();
     #listening = false;
+    #converse = false;       // conversation mode: keep listening after each answer
+    #converseSince = 0;      // last time something was heard (ms)
+    #resumeTimer = null;
     #memory = new Memory();
     #pendingRemember = null;
     #boardReport = '';
@@ -127,6 +130,7 @@ export class Coach {
             this.#status('Key is held in memory for this tab only.');
         });
         $('#coach-forget-key').on('click', () => {
+            this.#endConverse();
             this.#cancelAll();
             this.#key = null;
             $('#coach-key').val('');
@@ -182,7 +186,7 @@ export class Coach {
     // The bubble shows ONE short page (about 3 to 4 lines) at a time. While the coach speaks it
     // follows the voice; otherwise it shows the newest page. The arrows let you browse.
     #showReply(text) {
-        const pages = this.#pages = pageSentences(splitSentences(text));
+        const pages = this.#pages = pageSentences(splitSentences(text), window.innerWidth <= 655 ? 84 : 130);
         const bubble = $('#coach-stage-bubble');
         if (!pages.length) { this.#setText(bubble, text || '…'); $('#coach-pager').prop('hidden', true); $('#coach-stage').removeClass('paged'); return; }
         let i;
@@ -244,20 +248,58 @@ export class Coach {
         $('#coach-mic').removeClass('active');
     }
 
+    // Conversation mode: tap the mic once and the coach keeps listening after every answer
+    // (it waits until it has finished speaking, so it never hears itself). Tap again to end it.
+    // It also ends by itself after 3 minutes without hearing anything.
     #toggleMic() {
-        if (this.#listening) { this.#listener.stop(); return; }
+        if (this.#converse) { this.#endConverse(); this.#status('Conversation ended. Tap the mic to talk again.'); return; }
+        this.#converse = true;
+        this.#converseSince = Date.now();
+        $('#coach-mic').addClass('live');
         // barge-in: stop speaking / stop an in-flight reply
         this.#speaker.cancel();
         if (this.#abort) { this.#abort.abort(); this.#abort = null; this.#busy = false; }
+        this.#startListening();
+    }
+
+    #endConverse() {
+        this.#converse = false;
+        clearTimeout(this.#resumeTimer);
+        $('#coach-mic').removeClass('live active');
+        if (this.#listening) this.#listener.abort();
+    }
+
+    #startListening() {
+        if (!this.#converse || this.#listening) return;
         this.#listening = true;
         $('#coach-mic').addClass('active');
         this.#status('Listening…');
         this.#listener.start({
-            onInterim: () => this.#status('Listening…'),
-            onResult: t => this.ask(t),
-            onError: m => this.#status(m, true),
-            onEnd: () => { this.#listening = false; $('#coach-mic').removeClass('active'); },
+            onInterim: t => { if (t) this.#converseSince = Date.now(); this.#status('Listening…'); },
+            onResult: t => { this.#converseSince = Date.now(); this.ask(t); },
+            onError: m => {
+                if (/blocked|No microphone|not available|Could not start/.test(m)) { this.#endConverse(); this.#status(m, true); }
+                else if (!/didn't hear/.test(m)) this.#status(m, true);
+            },
+            onEnd: () => { this.#listening = false; $('#coach-mic').removeClass('active'); this.#resumeListening(); },
         });
+    }
+
+    /** Listen again once the coach is idle and silent. */
+    #resumeListening() {
+        clearTimeout(this.#resumeTimer);
+        if (!this.#converse) return;
+        if (Date.now() - this.#converseSince > 180000) {
+            this.#endConverse();
+            this.#status('Stopped listening after a quiet while. Tap the mic to continue.');
+            return;
+        }
+        const speaking = () => this.#speaker.synth && (this.#speaker.synth.speaking || this.#speaker.synth.pending);
+        this.#resumeTimer = setTimeout(() => {
+            if (!this.#converse || this.#listening) return;
+            if (this.#busy || speaking()) this.#resumeListening();
+            else this.#startListening();
+        }, 500);
     }
 
     #sendTyped() {
@@ -450,6 +492,7 @@ export class Coach {
         } finally {
             this.#busy = false;
             this.#abort = null;
+            this.#resumeListening();
         }
     }
 }
