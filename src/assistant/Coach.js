@@ -167,7 +167,7 @@ export class Coach {
     #status(text, isError = false) { $('#coach-status').text(text).toggleClass('error', !!isError); }
 
     // One fixed avatar; there is no picker.
-    #avatarSrc() { return 'assets/avatars/funny.svg'; }
+    #avatarSrc() { return 'assets/avatars/rooster.png'; }
 
     // The coach's text sits in a speech bubble next to an avatar; while it is still
     // thinking it is a dotted thought bubble instead.
