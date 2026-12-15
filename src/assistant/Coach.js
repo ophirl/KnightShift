@@ -29,6 +29,7 @@ export class Coach {
     #converse = false;       // conversation mode: keep listening after each answer
     #converseSince = 0;      // last time something was heard (ms)
     #resumeTimer = null;
+    #probe = null;
     #emptyRuns = 0;          // listening sessions in a row that heard nothing (slows the restarts)
     #heard = false;
     #memory = new Memory();
@@ -188,7 +189,7 @@ export class Coach {
     // The bubble shows ONE short page (about 3 to 4 lines) at a time. While the coach speaks it
     // follows the voice; otherwise it shows the newest page. The arrows let you browse.
     #showReply(text) {
-        const pages = this.#pages = pageSentences(splitSentences(text), window.innerWidth <= 655 ? 78 : 130);
+        const pages = this.#pages = pageSentences(splitSentences(text), window.innerWidth <= 655 ? 78 : 130, this.#fitsBubble());
         const bubble = $('#coach-stage-bubble');
         if (!pages.length) { this.#setText(bubble, text || '…'); $('#coach-pager').prop('hidden', true); $('#coach-stage').removeClass('paged'); return; }
         let i;
@@ -203,6 +204,19 @@ export class Coach {
         $('#coach-stage').toggleClass('paged', many);
         $('#coach-pager').prop('hidden', !many);
         $('#coach-pageno').text(`${i + 1}/${pages.length}`).data('i', i);
+    }
+
+    /** A test for "does this text fit in three lines of the bubble", measured with the real font; null if it cannot be measured. */
+    #fitsBubble() {
+        const el = document.getElementById('coach-stage-text');
+        if (!el || !el.offsetWidth) return undefined;
+        const probe = this.#probe || (this.#probe = document.createElement('div'));
+        probe.className = el.className;
+        const cs = getComputedStyle(el);
+        probe.style.cssText = `position:absolute;visibility:hidden;left:-9999px;top:0;width:${el.clientWidth}px;display:block;-webkit-line-clamp:unset;overflow:visible;font-size:${cs.fontSize};font-family:${cs.fontFamily};font-weight:${cs.fontWeight};line-height:${cs.lineHeight}`;
+        if (!probe.isConnected) document.body.appendChild(probe);
+        const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
+        return t => { probe.textContent = t; return probe.scrollHeight <= line * 3 + 2; };
     }
 
     #page(delta) {

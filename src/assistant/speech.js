@@ -42,21 +42,25 @@ export function splitSentences(text) {
  * A sentence longer than maxChars is cut at a comma or space. Each page records the
  * first and last sentence index it holds, so the bubble can follow the voice.
  */
-export function pageSentences(sentences, maxChars = 130) {
+export function pageSentences(sentences, maxChars = 130, fits = t => t.length <= maxChars) {
     const pieces = [];
     sentences.forEach((s, idx) => {
         let rest = s;
-        while (rest.length > maxChars) {
-            let cut = rest.lastIndexOf(', ', maxChars); if (cut < maxChars / 2) cut = rest.lastIndexOf(' ', maxChars);
-            if (cut < 1) cut = maxChars;
-            pieces.push({ text: rest.slice(0, cut + 1).trim(), idx }); rest = rest.slice(cut + 1).trim();
+        while (!fits(rest)) {
+            // longest run of words that still fits (at least one word)
+            const words = rest.split(' ');
+            let n = 1;
+            while (n < words.length && fits(words.slice(0, n + 1).join(' '))) n++;
+            if (n >= words.length) break;
+            pieces.push({ text: words.slice(0, n).join(' '), idx });
+            rest = words.slice(n).join(' ');
         }
         if (rest) pieces.push({ text: rest, idx });
     });
     const pages = [];
     for (const pc of pieces) {
         const cur = pages[pages.length - 1];
-        if (cur && (cur.text + ' ' + pc.text).length <= maxChars) { cur.text += ' ' + pc.text; cur.last = pc.idx; }
+        if (cur && fits(cur.text + ' ' + pc.text)) { cur.text += ' ' + pc.text; cur.last = pc.idx; }
         else pages.push({ text: pc.text, first: pc.idx, last: pc.idx });
     }
     return pages;

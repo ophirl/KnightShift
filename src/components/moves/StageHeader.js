@@ -38,7 +38,7 @@ export class StageHeader {
             const title = document.createElement("span");
             title.className = "stage-title";
             const dots = Number.isInteger(node.moveNumber) ? "." : "…";
-            title.textContent = `${Math.floor(node.moveNumber)}${dots} ${node.move.san} ${c.comment.replace(/^is /, "is ").replace(/[.!]$/, "")}`;
+            title.textContent = `${node.move.san} ${c.comment.replace(/[.!]$/, "")}`;
             const chip = document.createElement("span");
             chip.className = "stage-chip";
             chip.textContent = StageHeader.evalLabel(node);
