@@ -124,6 +124,10 @@ export class ChessUI {
         if (userIsBlack) {
             this.moveNavigator.handleFlipBoard();
         }
+        // The app knows which player is the user, so set "I played" by itself (the coach had to ask)
+        const me = String(this.game.username || '').toLowerCase();
+        if (me && userIsBlack) $('#user-side').val('black');
+        else if (me && me === String(this.game.white?.name || '').toLowerCase()) $('#user-side').val('white');
 
         $('.analysis-overlay').addClass('active');
         $('.tab-content, .bottom-content').addClass('blur-content');
