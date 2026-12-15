@@ -139,21 +139,28 @@ export class GameStats {
     static createMovesSection(analysis) {
         const movesSection = $('<div class="stats-moves"></div>');
 
+        // Every kind of move is listed, in chess.com's order, so each column adds up to the number of moves.
+        // Forced moves only appear when there are some.
         const displayedClassifications = [
-            Classification.BRILLIANT, 
-            Classification.GREAT, 
-            Classification.PERFECT, 
-            Classification.EXCELLENT, 
-            Classification.GOOD, 
-            Classification.MISTAKE, 
+            Classification.BRILLIANT,
+            Classification.GREAT,
+            Classification.PERFECT,
+            Classification.EXCELLENT,
+            Classification.GOOD,
+            Classification.THEORY,
+            Classification.INACCURACY,
+            Classification.MISTAKE,
+            Classification.MISS,
             Classification.BLUNDER
         ];
+        if ((analysis.white.counts.forced || 0) + (analysis.black.counts.forced || 0) > 0) displayedClassifications.push(Classification.FORCED);
+        const LABELS = { perfect: 'Best', theory: 'Book' };
 
         displayedClassifications.forEach(classif => {
             const whiteCount = analysis.white.counts[classif.type] || 0;
             const blackCount = analysis.black.counts[classif.type] || 0;
             
-            const label = classif.type.charAt(0).toUpperCase() + classif.type.slice(1);
+            const label = LABELS[classif.type] || classif.type.charAt(0).toUpperCase() + classif.type.slice(1);
             const row = $(`<div class="stats-row">
                 <div class="stats-label">${label}</div>
                 <div class="stats-count ${classif.class}">${whiteCount}</div>
