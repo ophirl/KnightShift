@@ -4240,3 +4240,6 @@ select {
     .coach-stage { align-items: flex-end; }
     .coach-stage::before { top: auto; margin-top: 0; bottom: 49px; }
 }
+
+/* no little diamond between the avatar circle and the bubble */
+.coach-stage::before, .coach-msg.coach::before { display: none !important; }
