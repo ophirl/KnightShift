@@ -31,6 +31,7 @@ export class Coach {
     #converseSince = 0;      // last time something was heard (ms)
     #resumeTimer = null;
     #probe = null;
+    #spokenText = '';
     #emptyRuns = 0;          // listening sessions in a row that heard nothing (slows the restarts)
     #heard = false;
     #memory = new Memory();
@@ -300,13 +301,13 @@ export class Coach {
             onInterim: t => {
                 if (t) { this.#converseSince = Date.now(); this.#heard = true; }
                 // the person talks over the coach: stop the coach as soon as real words are heard
-                if (t && this.#coachTalking() && !isEcho(t, this.#replyText)) this.#interrupt();
+                if (t && this.#coachTalking() && !isEcho(t, this.#echoReference())) this.#interrupt();
                 else if (!this.#coachTalking()) this.#status('Listening…');
             },
             onResult: t => {
                 this.#converseSince = Date.now();
                 this.#heard = true;
-                if (this.#coachTalking() && isEcho(t, this.#replyText)) return;   // the coach hearing itself
+                if (this.#coachTalking() && isEcho(t, this.#echoReference())) return;   // the coach hearing itself
                 this.#interrupt();
                 this.ask(t);
                 // one question per listening session; the mic reopens once the coach is done (or at once with talk-over)
@@ -322,7 +323,14 @@ export class Coach {
 
     #bargeIn() { return $('#coach-barge').prop('checked'); }
 
-    #coachTalking() { const sy = this.#speaker.synth; return this.#busy || !!(sy && (sy.speaking || sy.pending)); }
+    // true while the coach is answering or speaking, and for 2.5 s after (its voice still echoing in the room)
+    #coachTalking() {
+        const sy = this.#speaker.synth;
+        return this.#busy || !!(sy && (sy.speaking || sy.pending)) || Date.now() - (this.#speaker.lastEnd || 0) < 2500;
+    }
+
+    /** Everything the coach has said or is saying, as spoken (for telling its echo from you). */
+    #echoReference() { return `${this.#spokenText} ${this.#replyText}`; }
 
     /** Stop the coach (speech and any reply still arriving) so the person can speak. */
     #interrupt() {
@@ -476,9 +484,9 @@ export class Coach {
         const ac = this.#abort = new AbortController();
         const speakOn = () => this.#speaker.supported; // replies are always spoken
         const filter = new SpokenTextFilter();
-        this.#following = speakOn(); this.#spoken = 0; this.#manualPage = null; this.#replyText = '';
+        this.#following = speakOn(); this.#spokenText = ''; this.#spoken = 0; this.#manualPage = null; this.#replyText = '';
         let issued = 0;
-        const say = sentence => { const idx = issued++; this.#speaker.speak(sentence, () => { this.#spoken = idx + 1; if (this.#manualPage == null) this.#showReply(this.#replyText); }); };
+        const say = sentence => { this.#spokenText += ' ' + sentence; const idx = issued++; this.#speaker.speak(sentence, () => { this.#spoken = idx + 1; if (this.#manualPage == null) this.#showReply(this.#replyText); }); };
         let shown = '';
         const usage = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
         this.#status('Thinking…');

@@ -346,6 +346,11 @@ console.log(`assistant tests passed: ${n}`);
 assert.equal(isEcho('knight takes f3', 'Black could have played knight takes f3 here'), true);
 assert.equal(isEcho('wait why not rook', 'Black could have played knight takes f3 here'), false);
 assert.equal(isEcho('yes', 'anything'), true);
+// garbled / partial echo of the coach's own words is still echo; a short command is not
+assert.equal(isEcho('knight takes d four the pawn', 'The knight takes d4 and the pawn falls'), true);
+assert.equal(isEcho('stop', 'Black could have played knight takes f3'), false);
+assert.equal(isEcho('stop', 'You should stop and check'), true);
+assert.equal(isEcho('what about the bishop instead', 'Black could have played knight takes f3'), false);
 console.log('echo ok');
 
 // beeps: restarts must slow down while nothing is heard, and be capped
