@@ -96,6 +96,12 @@ t('follow-ups stay on the move being discussed', () => {
   assert.match(buildSystem('D')[0].text, /never jump to a different move of the game/);
 });
 
+t('coach ties mistakes to the four-step routine', () => {
+  const rules = buildSystem('D')[0].text;
+  for (const q of ['Opponent scan', 'Tactical scan', 'Strategic scan', 'Blunder check']) assert.ok(rules.includes(q), q);
+  assert.match(rules, /Do not recite all four steps/);
+});
+
 t('answers are kept short', () => {
   const rules = buildSystem('D')[0].text;
   assert.match(rules, /at most two short paragraphs, each of two or three sentences/);
