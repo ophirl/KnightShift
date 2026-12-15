@@ -70,7 +70,7 @@ export class EvaluationQueue {
             if (!lines || lines.length < 2) {
                 const engineType = this.settingsMenu?.getSettingValue('engineType') || 'stockfish-17-lite';
                 engine = new Engine({ engineType: engineType });
-                const depth = this.settingsMenu?.getSettingValue('variationEngineDepth') || 18;
+                const depth = this.settingsMenu?.getSettingValue('variationEngineDepth') || 14;
                 lines = await this.evaluateWithEngine(item.fen, depth, 0, 100, engine);
             }
             

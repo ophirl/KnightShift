@@ -2,7 +2,7 @@ import { Chess } from '../../libs/chess.js';
 import { EvaluationBar } from '../components/board/EvaluationBar.js';
 import { chessOpeningTree } from '../data/openings.js';
 import { MoveAnnotator } from './MoveAnnotator.js';
-import { expectedPointsLoss, labelForLoss, moveAccuracy } from './winChance.js';
+import { expectedPointsLoss, labelForLoss, moveAccuracy, stableLoss } from './winChance.js';
 
 export const ClasifCss = {
 	MOVE_THEORY: "theory-move",
@@ -574,7 +574,7 @@ export class MoveClassifier {
             return classification;
         }
 
-        move.winLoss = undefined; move.moveAccuracy = undefined;
+        move.winLoss = undefined; move.moveAccuracy = undefined; move.stable = undefined;
 
         // Helper function to calculate the evaluation loss difference
         const diff = (prevScore, currentScore) => isBlack ? prevScore - currentScore : currentScore - prevScore;
@@ -601,7 +601,10 @@ export class MoveClassifier {
                 // judged by lost chance of winning (expected points), like chess.com
                 const bestAlt = matchingTopLine ? matchingTopLine.score : bestLine.score;
                 // note: in this file `isBlack` means Black is to move after the move, i.e. the mover is White
-                const loss = Math.min(expectedPointsLoss(prevBestLine.score, bestLine.score, !isBlack), expectedPointsLoss(prevBestLine.score, bestAlt, !isBlack));
+                let loss = Math.min(expectedPointsLoss(prevBestLine.score, bestLine.score, !isBlack), expectedPointsLoss(prevBestLine.score, bestAlt, !isBlack));
+                // Stability rule: the verdict must hold at the last three search depths, or the mildest one is used.
+                const st = stableLoss(prevBestLine, bestLine, matchingTopLine, !isBlack);
+                if (st) { loss = st.loss; move.stable = st.stable; }
                 move.winLoss = loss;
                 const type = labelForLoss(loss);
                 classification = this.centipawnClassifications.find(c => c.type === type) || classification;
