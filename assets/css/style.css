@@ -4247,3 +4247,10 @@ select {
 /* Simplified coach panel: no "Options" heading, voice picker, New conversation or Forget key
    (the key is wiped when the page closes; the voice is chosen automatically). */
 .coach-options > summary, #coach-voice-row, #coach-reset, #coach-forget-key { display: none !important; }
+
+/* No "1/3" page counter or arrows in the bubble: the space goes to larger text. */
+.coach-pager { display: none !important; }
+@media (max-width: 655px) {
+    .coach-stage .coach-msg.coach, .coach-stage .coach-msg.coach.thinking, .coach-stage.paged .coach-msg.coach { padding-bottom: 0.7em; }
+    .stage-text { font-size: 1.2em; }
+}
