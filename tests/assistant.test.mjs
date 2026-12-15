@@ -88,7 +88,7 @@ t('limitReply caps paragraphs and words', async () => {
   assert.equal(limitReply('A one. A two.\n\nB one.\n\nC one.'), 'A one. A two.\n\nB one.');
   const long = Array.from({ length: 30 }, (_, i) => `Sentence number ${i} has six words.`).join(' ');
   const out = limitReply(long);
-  assert.ok(out.split(/\s+/).length <= 90 && out.endsWith('.'));
+  assert.ok(out.split(/\s+/).length <= 55 && out.endsWith('.'));
   assert.equal(limitReply('Short.'), 'Short.');
 });
 
