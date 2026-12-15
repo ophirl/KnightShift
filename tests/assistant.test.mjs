@@ -92,6 +92,10 @@ t('limitReply caps paragraphs and words', async () => {
   assert.equal(limitReply('Short.'), 'Short.');
 });
 
+t('follow-ups stay on the move being discussed', () => {
+  assert.match(buildSystem('D')[0].text, /never jump to a different move of the game/);
+});
+
 t('answers are kept short', () => {
   const rules = buildSystem('D')[0].text;
   assert.match(rules, /at most two short paragraphs, each of two or three sentences/);
