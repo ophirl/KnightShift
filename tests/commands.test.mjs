@@ -44,5 +44,7 @@ eq('coloured variation', p('variation blue 9... Qc7').commands[0], { cmd: 'varia
 eq('show needs argument', p('show').errors.length, 1);
 eq('show text rejected', p('show me').errors.length, 1);
 eq('empty input', p(''), { commands: [], errors: [] });
+eq('play parses moves', p('play 12. Nf3 d5 13. c4').commands[0], { cmd: 'play', moves: ['Nf3', 'd5', 'c4'] });
+eq('play needs moves', p('play').errors.length, 1);
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
