@@ -163,6 +163,18 @@ export class Speaker {
     cancel() { if (this.synth) this.synth.cancel(); }
 }
 
+/**
+ * True when what the microphone heard is (mostly) the coach's own voice coming back out of the
+ * speaker: too short to be a real interruption, or nearly all its words are in the coach's reply.
+ */
+export function isEcho(heard, reply) {
+    const words = t => String(t || '').toLowerCase().match(/[a-z0-9']+/g) || [];
+    const h = words(heard);
+    if (h.length < 2) return true;
+    const r = new Set(words(reply));
+    return h.filter(w => r.has(w)).length / h.length >= 0.6;
+}
+
 export function listenErrorMessage(code) {
     switch (code) {
         case 'not-allowed': case 'service-not-allowed': return 'Microphone is blocked. Allow it for this site in the browser settings.';

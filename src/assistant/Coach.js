@@ -12,7 +12,7 @@ import { Memory } from './memory.js';
 import { transcriptMarkdown, reportFileName } from './report.js';
 import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
-import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences } from './speech.js';
+import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho } from './speech.js';
 
 export class Coach {
     #key = null;
@@ -143,7 +143,7 @@ export class Coach {
         const opts = document.querySelector('details.coach-options');
         if (opts) opts.addEventListener('toggle', () => { if (!opts.open) opts.open = true; });
         $('#coach-text').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); this.#sendTyped(); } });
-        $('#coach-stop').on('click', () => { this.#cancelAll(); this.#status('Stopped.'); });
+        $('#coach-stop').on('click', () => { this.#endConverse(); this.#cancelAll(); this.#status('Stopped. Tap the mic to talk again.'); });
         // Stepping to another move clears the last answer, so the bubble never talks about the wrong move
         document.addEventListener('centichess:movechange', () => { if (!this.#busy && !this.#speaker.synth?.speaking) this.#clearStageText(); });
         $('#coach-prev').on('click', () => this.#page(-1));
@@ -275,14 +275,36 @@ export class Coach {
         $('#coach-mic').addClass('active');
         this.#status('Listening…');
         this.#listener.start({
-            onInterim: t => { if (t) this.#converseSince = Date.now(); this.#status('Listening…'); },
-            onResult: t => { this.#converseSince = Date.now(); this.ask(t); },
+            onInterim: t => {
+                if (t) this.#converseSince = Date.now();
+                // the person talks over the coach: stop the coach as soon as real words are heard
+                if (t && this.#coachTalking() && !isEcho(t, this.#replyText)) this.#interrupt();
+                else if (!this.#coachTalking()) this.#status('Listening…');
+            },
+            onResult: t => {
+                this.#converseSince = Date.now();
+                if (this.#coachTalking() && isEcho(t, this.#replyText)) return;   // the coach hearing itself
+                this.#interrupt();
+                this.ask(t);
+            },
             onError: m => {
                 if (/blocked|No microphone|not available|Could not start/.test(m)) { this.#endConverse(); this.#status(m, true); }
                 else if (!/didn't hear/.test(m)) this.#status(m, true);
             },
             onEnd: () => { this.#listening = false; $('#coach-mic').removeClass('active'); this.#resumeListening(); },
         });
+    }
+
+    #bargeIn() { return $('#coach-barge').prop('checked'); }
+
+    #coachTalking() { const sy = this.#speaker.synth; return this.#busy || !!(sy && (sy.speaking || sy.pending)); }
+
+    /** Stop the coach (speech and any reply still arriving) so the person can speak. */
+    #interrupt() {
+        if (!this.#coachTalking()) return;
+        this.#speaker.cancel();
+        if (this.#abort) { this.#abort.abort(); this.#abort = null; }
+        this.#busy = false;
     }
 
     /** Listen again once the coach is idle and silent. */
@@ -297,7 +319,7 @@ export class Coach {
         const speaking = () => this.#speaker.synth && (this.#speaker.synth.speaking || this.#speaker.synth.pending);
         this.#resumeTimer = setTimeout(() => {
             if (!this.#converse || this.#listening) return;
-            if (this.#busy || speaking()) this.#resumeListening();
+            if ((this.#busy || speaking()) && !this.#bargeIn()) this.#resumeListening();
             else this.#startListening();
         }, 500);
     }
@@ -490,8 +512,7 @@ export class Coach {
             }
             else { this.#replyText = 'Could not get an answer.'; this.#showReply(this.#replyText); this.#status(e.message || 'Something went wrong.', true); }
         } finally {
-            this.#busy = false;
-            this.#abort = null;
+            if (this.#abort === ac || this.#abort === null) { this.#busy = false; this.#abort = null; }
             this.#resumeListening();
         }
     }
