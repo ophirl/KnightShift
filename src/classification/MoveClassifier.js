@@ -610,25 +610,20 @@ export class MoveClassifier {
                 classification = this.centipawnClassifications.find(c => c.type === type) || classification;
             }
 
-            // If no mate last move but you blundered a mate
+            // If no mate last move but you allowed a mate
             else if (prevBestLine.type == "cp" && bestLine.type == "mate") {
                 move.commentData = { mateIn: absEval }
+                move.commentType = CommentType.GOT_MATED;
                 if (absEval > 0) {
                     // Comment: Nothing you can do about it.
                     classification = Classification.PERFECT;
-                    move.commentType = CommentType.GOT_MATED;
-                } else if (absEval >= -2) {
-                    // Comment: Missing mate in 2 is a blunder.
-                    move.commentType = CommentType.GOT_MATED;
-                    classification = Classification.BLUNDER;
-                } else if (absEval >= -5) {
-                    move.commentType = CommentType.GOT_MATED;
-                    // Comment: Missing mate in 5 is a mistake.
-                    classification = Classification.MISTAKE;
                 } else {
-                    move.commentType = CommentType.GOT_MATED;
-                    // Comment: Missing mate in x is a inaccuracy. (did opponent catch it)
-                    classification = Classification.INACCURACY;
+                    // Judged by the winning chances thrown away (a won game lost to a forced mate is a blunder,
+                    // an already lost game barely matters)
+                    const lost = expectedPointsLoss(prevBestLine.score, isBlack ? -100000 : 100000, !isBlack);
+                    const type = labelForLoss(lost);
+                    classification = this.centipawnClassifications.find(c => c.type === type) || Classification.BLUNDER;
+                    move.winLoss = lost;
                 }
             }
 

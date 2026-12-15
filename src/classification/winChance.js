@@ -1,10 +1,14 @@
 // Win chances ("expected points") like chess.com's move review: each move is judged by how much
 // it lowers the mover's chance of winning, not by raw centipawns. Pure functions, no browser APIs.
 
+// Lichess uses 0.00368208. chess.com judges club players on a flatter curve (a pawn matters less to them);
+// 0.0031 reproduces chess.com's inaccuracy/mistake split on a reviewed 700-rated game (fitted on one game).
+export const WIN_STEEPNESS = 0.0031;
+
 /** Mover's chance to win, 0 to 100, from a White-view centipawn score. */
 export function winPercent(scoreCp, moverIsBlack) {
     const cp = scoreCp * (moverIsBlack ? -1 : 1);
-    return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+    return 50 + 50 * (2 / (1 + Math.exp(-WIN_STEEPNESS * cp)) - 1);
 }
 
 /** Chance of winning lost by a move, as expected points (0 to 1). Never negative. */
