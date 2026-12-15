@@ -4226,3 +4226,11 @@ select {
     .coach-stage::before { left: 99px; bottom: 34px; }
     .stage-head-row { font-size: 1.1em; }
 }
+
+/* Avatar: smaller figure inside a white circle with a gap around it, centred on the bubble. */
+@media (max-width: 655px) {
+    .coach-stage { align-items: center; padding: 10px 12px 12px; }
+    .coach-stage-main { margin-bottom: 0; }
+    .coach-avatar { width: 92px; height: 92px; padding: 12px; box-sizing: border-box; object-fit: contain; }
+    .coach-stage::before { bottom: auto; top: 50%; left: 104px; margin-top: -9px; }
+}
