@@ -84,17 +84,16 @@ export class Coach {
             this.#pendingRemember = null;
             $('#coach-remember-anyway').prop('hidden', true);
             if ($('#coach-remember-token').prop('checked')) {
-                if (await this.#memory.tokenCanWriteApp()) {
-                    // GitHub may report write access for the repository owner even when the token itself is limited,
-                    // so the person can confirm instead of being blocked.
-                    refused = ' Not remembered yet: GitHub says this token may also be able to change the app itself. If you limited it to centichess-notes only, tap "Remember anyway". Otherwise make a new token for the notes repository only.';
-                    this.#pendingRemember = v;
-                    $('#coach-remember-anyway').prop('hidden', false);
-                } else remembered = tokenStore.set(v);
+                // GitHub may report write access for the repository owner even when the token itself is limited.
+                // Remembered anyway (the person's choice), with a warning so they can swap it for a notes-only token.
+                remembered = tokenStore.set(v);
+                if (remembered && await this.#memory.tokenCanWriteApp()) {
+                    refused = ' Warning: GitHub says this token may also be able to change the app itself. For safety use a token limited to centichess-notes only.';
+                }
             }
             $('#coach-token-row').prop('hidden', true);
             $('#coach-forget-token').prop('hidden', false);
-            this.#memStatus(this.#memSummary() + (remembered ? ' Token remembered on this phone.' : '') + refused, !!refused);
+            this.#memStatus(this.#memSummary() + (remembered ? ' Token remembered on this phone.' : '') + refused, false);
         });
         $('#coach-remember-anyway').on('click', () => {
             const ok = this.#pendingRemember && tokenStore.set(this.#pendingRemember);
