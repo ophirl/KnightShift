@@ -14,11 +14,13 @@ export function reportFileName(date = new Date()) {
  * entries: [{ role: 'person' | 'coach', text, board? }] in order. "board" is an optional note of
  * what the coach put on the board with that reply. Returns the whole conversation, verbatim.
  */
-export function transcriptMarkdown(entries, { game = '', date = new Date() } = {}) {
+export function transcriptMarkdown(entries, { game = '', date = new Date(), pgn = '', version = '' } = {}) {
     const body = entries.map(e => {
         const who = e.role === 'person' ? 'PERSON' : 'COACH';
         const board = e.board ? `\n(board: ${scrub(e.board).replace(/\s+/g, ' ').trim()})` : '';
         return `**${who}:** ${scrub(e.text).trim()}${board}`;
     }).join('\n\n');
-    return `# Coach transcript ${date.toISOString()}\n\n${game ? `Game: ${game}\n\n` : ''}${body}\n`;
+    const head = `${game ? `Game: ${game}\n` : ''}${version ? `App version: ${scrub(version)}\n` : ''}`;
+    const pgnBlock = pgn && String(pgn).trim() ? `\n\n## Game PGN\n\n\`\`\`\n${scrub(pgn).trim()}\n\`\`\`` : '';
+    return `# Coach transcript ${date.toISOString()}\n\n${head ? head + '\n' : ''}${body}${pgnBlock}\n`;
 }

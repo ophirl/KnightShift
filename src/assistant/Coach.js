@@ -355,7 +355,7 @@ export class Coach {
         if (!this.#transcript.some(e => e.role === 'coach')) return this.#status('Nothing to save yet. Talk to the coach first.', true);
         this.#status('Saving the transcript…');
         const game = (() => { try { const g = this.#chessUI.game; return g ? `${g.white?.name || '?'} vs ${g.black?.name || '?'}, ${g.result || ''}` : ''; } catch { return ''; } })();
-        const r = await this.#memory.saveReport(reportFileName(), transcriptMarkdown(this.#transcript, { game }));
+        const r = await this.#memory.saveReport(reportFileName(), transcriptMarkdown(this.#transcript, { game, pgn: (() => { try { return this.#chessUI.game?.pgn || ''; } catch { return ''; } })(), version: `page last updated ${document.lastModified}` }));
         this.#status(r.ok ? `Transcript saved (${r.path}). Claude Code can read it from the notes repository.` : r.error, !r.ok);
     }
 
