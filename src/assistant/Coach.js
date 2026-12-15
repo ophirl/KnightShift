@@ -186,7 +186,7 @@ export class Coach {
     // The bubble shows ONE short page (about 3 to 4 lines) at a time. While the coach speaks it
     // follows the voice; otherwise it shows the newest page. The arrows let you browse.
     #showReply(text) {
-        const pages = this.#pages = pageSentences(splitSentences(text), window.innerWidth <= 655 ? 84 : 130);
+        const pages = this.#pages = pageSentences(splitSentences(text), window.innerWidth <= 655 ? 78 : 130);
         const bubble = $('#coach-stage-bubble');
         if (!pages.length) { this.#setText(bubble, text || '…'); $('#coach-pager').prop('hidden', true); $('#coach-stage').removeClass('paged'); return; }
         let i;
