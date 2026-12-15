@@ -404,4 +404,4 @@ export function buildGameFacts({ sans, lines = [], threshold = 100 }) {
     };
 }
 
-export { START_FEN };
+export { START_FEN, modelBoard, attackersOf, seeOnSquare, VALUE };

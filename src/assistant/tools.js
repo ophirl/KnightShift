@@ -4,6 +4,7 @@
 import { Chess } from '../../libs/chess.js';
 import { linesRows } from './engineLines.js';
 import { positionFacts } from '../analysis/facts.js';
+import { tacticFacts } from '../analysis/tactics.js';
 
 export const MAX_TOOL_ROUNDS = 5;
 export const DEFAULT_DEPTH = 12;
@@ -31,7 +32,7 @@ TOOLS.push(SAVE_NOTE_TOOL);
 
 export const FACTS_TOOL = {
     name: 'position_facts',
-    description: "Returns measured facts (not opinions) about a position: material, mobility, hanging pieces, pawn structure (isolated, doubled, passed, backward pawns) and king safety for both sides. Instant, no engine. Use it to explain WHY a position is good or bad with concrete things, instead of guessing. Moves are played from the position on the user's board unless fen is given.",
+    description: "Returns measured facts (not opinions) about a position: material, mobility, hanging pieces, pawn structure (isolated, doubled, passed, backward pawns), king safety for both sides, and tactical patterns (pins, skewers, forks on the board and available to the side to move, discovered attacks, back-rank weakness, open files). Instant, no engine. Use it to explain WHY a position is good or bad with concrete things, instead of guessing. Moves are played from the position on the user's board unless fen is given.",
     input_schema: {
         type: 'object',
         properties: {
@@ -44,7 +45,7 @@ TOOLS.push(FACTS_TOOL);
 
 export function formatFactsResult({ fen, played }) {
     const c = new Chess(fen);
-    const f = positionFacts(c);
+    const f = { ...positionFacts(c), tactics: tacticFacts(c) };
     const head = `${played.length ? 'After ' + played.join(' ') + ': ' : ''}${c.turn() === 'w' ? 'White' : 'Black'} to move. Measured facts (counts, not judgements):`;
     return `${head}\n${JSON.stringify(f)}`;
 }
