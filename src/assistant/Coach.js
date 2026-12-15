@@ -151,13 +151,6 @@ export class Coach {
             if (cur) sel.val(cur.name);
             $('#coach-voice-row').prop('hidden', list.length < 1);
         };
-        const avSel = $('#coach-avatar');
-        Coach.AVATARS.forEach((a, i) => avSel.append($('<option>').val(a).text(`Avatar ${i + 1}`)));
-        avSel.val(this.#avatarSrc().match(/avatars\/(\w+)\.svg/)[1]);
-        avSel.on('change', () => {
-            try { localStorage.setItem('centichess.coachAvatar', avSel.val()); } catch (e) { /* storage blocked */ }
-            $('.coach-avatar').attr('src', this.#avatarSrc());
-        });
         this.#speaker.onVoices = fillVoices; fillVoices(this.#speaker.voices, this.#speaker.voice);
         $('#coach-voice').on('change', e => this.#speaker.setVoice(e.target.value));
         $('#coach-voice-test').on('click', () => { this.#speaker.cancel(); this.#speaker.speak('Knight to f3, a calm developing move. How does this voice sound?'); });
@@ -173,12 +166,8 @@ export class Coach {
 
     #status(text, isError = false) { $('#coach-status').text(text).toggleClass('error', !!isError); }
 
-    static AVATARS = ['maestro', 'bishop', 'knight', 'coach'];
-    #avatarSrc() {
-        let a = 'maestro';
-        try { a = localStorage.getItem('centichess.coachAvatar') || a; } catch (e) { /* storage blocked */ }
-        return `assets/avatars/${Coach.AVATARS.includes(a) ? a : 'maestro'}.svg`;
-    }
+    // One fixed avatar; there is no picker.
+    #avatarSrc() { return 'assets/avatars/funny.svg'; }
 
     // The coach's text sits in a speech bubble next to an avatar; while it is still
     // thinking it is a dotted thought bubble instead.
