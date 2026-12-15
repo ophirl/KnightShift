@@ -4234,3 +4234,9 @@ select {
     .coach-avatar { width: 92px; height: 92px; padding: 12px; box-sizing: border-box; object-fit: contain; }
     .coach-stage::before { bottom: auto; top: 50%; left: 104px; margin-top: -9px; }
 }
+
+/* bubble and avatar circle share the same bottom line */
+@media (max-width: 655px) {
+    .coach-stage { align-items: flex-end; }
+    .coach-stage::before { top: auto; margin-top: 0; bottom: 49px; }
+}
