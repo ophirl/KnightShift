@@ -175,6 +175,11 @@ export function isEcho(heard, reply) {
     return h.filter(w => r.has(w)).length / h.length >= 0.6;
 }
 
+/** Wait (ms) before reopening the mic after `emptyRuns` listening sessions in a row that heard nothing. */
+export function restartDelay(emptyRuns) {
+    return Math.min(500 * 2 ** Math.max(0, emptyRuns), 30000);
+}
+
 export function listenErrorMessage(code) {
     switch (code) {
         case 'not-allowed': case 'service-not-allowed': return 'Microphone is blocked. Allow it for this site in the browser settings.';
@@ -194,19 +199,20 @@ export class Listener {
     }
     get supported() { return !!this.SR; }
     /** onResult(finalText), onEnd(), onError(message), onInterim(text) */
-    start({ onResult, onInterim, onEnd, onError }) {
+    start({ onResult, onInterim, onEnd, onError, continuous = false }) {
         if (!this.SR) { onError && onError('Speech recognition is not available in this browser. Type your question instead.'); onEnd && onEnd(); return; }
         const rec = this.rec = new this.SR();
         rec.lang = navigator.language || 'en-US';
         rec.interimResults = true;
-        rec.continuous = false;
+        rec.continuous = !!continuous;   // continuous: stays open through pauses, so no restart beeps
         rec.maxAlternatives = 1;
         let finalText = '';
         rec.onresult = e => {
             let interim = '';
             for (let i = e.resultIndex; i < e.results.length; i++) {
                 const r = e.results[i];
-                if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
+                if (r.isFinal && continuous) { const t = r[0].transcript.trim(); if (t && onResult) onResult(t); }
+                else if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
             }
             onInterim && onInterim(finalText + interim);
         };
