@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildSystem, boardContext, userMessage, trimHistory, buildRequestBody, splitReply, MODEL } from '../src/assistant/prompt.js';
 import { SseParser, streamMessage, friendlyError } from '../src/assistant/anthropicClient.js';
-import { sanToSpeech, speakMoves, splitSentences, pageSentences, SpokenTextFilter, isEcho } from '../src/assistant/speech.js';
+import { sanToSpeech, speakMoves, splitSentences, pageSentences, SpokenTextFilter, isEcho, restartDelay } from '../src/assistant/speech.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; };
 const ta = async (name, fn) => { await fn(); n++; };
@@ -347,3 +347,10 @@ assert.equal(isEcho('knight takes f3', 'Black could have played knight takes f3 
 assert.equal(isEcho('wait why not rook', 'Black could have played knight takes f3 here'), false);
 assert.equal(isEcho('yes', 'anything'), true);
 console.log('echo ok');
+
+// beeps: restarts must slow down while nothing is heard, and be capped
+assert.equal(restartDelay(0), 500);
+assert.ok(restartDelay(3) > restartDelay(1));
+assert.equal(restartDelay(20), 30000);
+// worst case: one restart per 30 s => at most 2 beeps a minute once settled
+console.log('restart delay ok');

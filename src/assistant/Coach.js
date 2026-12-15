@@ -12,7 +12,7 @@ import { Memory } from './memory.js';
 import { transcriptMarkdown, reportFileName } from './report.js';
 import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
-import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho } from './speech.js';
+import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, restartDelay } from './speech.js';
 
 export class Coach {
     #key = null;
@@ -29,6 +29,8 @@ export class Coach {
     #converse = false;       // conversation mode: keep listening after each answer
     #converseSince = 0;      // last time something was heard (ms)
     #resumeTimer = null;
+    #emptyRuns = 0;          // listening sessions in a row that heard nothing (slows the restarts)
+    #heard = false;
     #memory = new Memory();
     #pendingRemember = null;
     #boardReport = '';
@@ -274,24 +276,29 @@ export class Coach {
         this.#listening = true;
         $('#coach-mic').addClass('active');
         this.#status('Listening…');
+        this.#heard = false;
         this.#listener.start({
+            continuous: true,
             onInterim: t => {
-                if (t) this.#converseSince = Date.now();
+                if (t) { this.#converseSince = Date.now(); this.#heard = true; }
                 // the person talks over the coach: stop the coach as soon as real words are heard
                 if (t && this.#coachTalking() && !isEcho(t, this.#replyText)) this.#interrupt();
                 else if (!this.#coachTalking()) this.#status('Listening…');
             },
             onResult: t => {
                 this.#converseSince = Date.now();
+                this.#heard = true;
                 if (this.#coachTalking() && isEcho(t, this.#replyText)) return;   // the coach hearing itself
                 this.#interrupt();
                 this.ask(t);
+                // one question per listening session; the mic reopens once the coach is done (or at once with talk-over)
+                if (!this.#bargeIn()) this.#listener.abort();
             },
             onError: m => {
                 if (/blocked|No microphone|not available|Could not start/.test(m)) { this.#endConverse(); this.#status(m, true); }
                 else if (!/didn't hear/.test(m)) this.#status(m, true);
             },
-            onEnd: () => { this.#listening = false; $('#coach-mic').removeClass('active'); this.#resumeListening(); },
+            onEnd: () => { this.#listening = false; $('#coach-mic').removeClass('active'); this.#emptyRuns = this.#heard ? 0 : this.#emptyRuns + 1; this.#resumeListening(); },
         });
     }
 
@@ -321,7 +328,7 @@ export class Coach {
             if (!this.#converse || this.#listening) return;
             if ((this.#busy || speaking()) && !this.#bargeIn()) this.#resumeListening();
             else this.#startListening();
-        }, 500);
+        }, restartDelay(this.#emptyRuns));   // back off while nothing is heard: fewer beeps
     }
 
     #sendTyped() {
