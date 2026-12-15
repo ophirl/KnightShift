@@ -4243,3 +4243,7 @@ select {
 
 /* no little diamond between the avatar circle and the bubble */
 .coach-stage::before, .coach-msg.coach::before { display: none !important; }
+
+/* Simplified coach panel: no "Options" heading, voice picker, New conversation or Forget key
+   (the key is wiped when the page closes; the voice is chosen automatically). */
+.coach-options > summary, #coach-voice-row, #coach-reset, #coach-forget-key { display: none !important; }
