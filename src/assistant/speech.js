@@ -159,6 +159,7 @@ export class Speaker {
         try {
             const u = new SpeechSynthesisUtterance(text);
             if (onStart) u.onstart = () => { try { onStart(); } catch { /* ignore */ } };
+            u.onend = u.onerror = () => { this.lastEnd = Date.now(); };
             if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; }
             u.rate = 1.0; u.pitch = 1.0;
             this.synth.speak(u);
@@ -174,9 +175,25 @@ export class Speaker {
 export function isEcho(heard, reply) {
     const words = t => String(t || '').toLowerCase().match(/[a-z0-9']+/g) || [];
     const h = words(heard);
-    if (h.length < 2) return true;
-    const r = new Set(words(reply));
-    return h.filter(w => r.has(w)).length / h.length >= 0.6;
+    const ref = words(reply);
+    const refSet = new Set(ref);
+    // a one-word command like "stop" is a real interruption unless the coach is saying that word itself
+    if (h.length < 2) return !(h.length === 1 && STOP_WORDS.has(h[0]) && !refSet.has(h[0]));
+    const near = (a, b) => a === b
+        || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)))
+        || (a.length >= 5 && b.length >= 5 && editDistance(a, b) <= 1);
+    const hit = w => refSet.has(w) || ref.some(r => near(w, r));
+    return h.filter(hit).length / h.length >= 0.5;
+}
+
+const STOP_WORDS = new Set(['stop', 'wait', 'pause', 'hold', 'no', 'quiet', 'enough']);
+
+function editDistance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
 }
 
 /** Wait (ms) before reopening the mic after `emptyRuns` listening sessions in a row that heard nothing. */
