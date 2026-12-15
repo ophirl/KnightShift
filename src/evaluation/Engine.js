@@ -157,6 +157,19 @@ export class Engine {
             lines.push({ id, uciMove, depth, score, type, pv });
         }
 
+        // Scores of each line at the last few depths, for the stability rule (newest output comes first)
+        for (const line of lines) {
+            const seen = new Map();
+            for (const output of outputs) {
+                if (parseInt(output.match(/(?:multipv )(\d+)/)?.[1]) !== line.id) continue;
+                const d = parseInt(output.match(/(?:depth )(\d+)/)?.[1]);
+                if (!d || d > targetDepth || d < targetDepth - 4 || seen.has(d)) continue;
+                const neg = parseInt(output.match(/(?:(?:cp )|(?:mate ))([\d-]+)/)?.[1] || "0");
+                seen.set(d, { depth: d, score: fen.includes(" b ") ? -neg : neg, type: output.includes(" cp ") ? "cp" : "mate" });
+            }
+            line.history = [...seen.values()].sort((a, b) => b.depth - a.depth);
+        }
+
         return lines;
     }
 
