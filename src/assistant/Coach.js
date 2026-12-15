@@ -56,7 +56,8 @@ export class Coach {
             $('#coach-forget-token').prop('hidden', false);
         }
         const r = await this.#memory.load();
-        if (saved && !r.ok) { // token expired or revoked: drop it
+        if (saved && !r.ok && r.fatal) { // GitHub says the token is expired, revoked or cannot see the repository: drop it.
+            // A network blip or a GitHub hiccup keeps the saved token, so it is not lost on a bad connection.
             this.#memory.forgetToken(); tokenStore.clear();
             $('#coach-token-row').prop('hidden', false);
             $('#coach-forget-token').prop('hidden', true);
@@ -351,7 +352,13 @@ export class Coach {
     /** Asks the coach to summarise its difficulties, then stores summary + transcript in the private notes repo. */
     // Saves the whole conversation exactly as it happened (no summary, no model call).
     async #sendReport() {
-        if (!this.#memory.connected) return this.#status('Connect the notebook first: open Options, then Coach notebook, and add the GitHub token.', true);
+        if (!this.#memory.connected) {
+            // Open the notebook section and put the cursor in the token box so the person can paste it right away
+            const det = document.querySelector('details.coach-memory'); if (det) det.open = true;
+            $('#coach-token-row').prop('hidden', false);
+            setTimeout(() => $('#coach-token').trigger('focus'), 50);
+            return this.#status('Connect the notebook first: paste the GitHub token in the box that just opened (Options, Coach notebook), then tap Use token.', true);
+        }
         if (!this.#transcript.some(e => e.role === 'coach')) return this.#status('Nothing to save yet. Talk to the coach first.', true);
         this.#status('Saving the transcript…');
         const game = (() => { try { const g = this.#chessUI.game; return g ? `${g.white?.name || '?'} vs ${g.black?.name || '?'}, ${g.result || ''}` : ''; } catch { return ''; } })();

@@ -82,10 +82,10 @@ export class Memory {
                 if (r.status === 404) {
                     // the file may just not exist yet, or the whole repository may be missing
                     const repoR = await this.#fetch(`${API}/repos/${this.#repo.owner}/${this.#repo.repo}`, { headers: this.#headers() });
-                    if (repoR.status === 404) return { ok: false, error: `The private repository ${this.notesRepoName} was not found (or the token cannot see it). Create it on GitHub and give the token access to it.` };
+                    if (repoR.status === 404) return { ok: false, fatal: true, error: `The private repository ${this.notesRepoName} was not found (or the token cannot see it). Create it on GitHub and give the token access to it.` };
                     this.text = ''; this.sha = null; return { ok: true };
                 }
-                if (r.status === 401 || r.status === 403) return { ok: false, error: 'GitHub rejected the token (needs Contents: read and write for this repository).' };
+                if (r.status === 401 || r.status === 403) return { ok: false, fatal: true, error: 'GitHub rejected the token (needs Contents: read and write for this repository).' };
                 if (!r.ok) return { ok: false, error: `GitHub answered ${r.status}.` };
                 const j = await r.json();
                 this.text = unb64(j.content || ''); this.sha = j.sha || null;
