@@ -365,7 +365,7 @@ export class SettingsMenu {
                                 key: 'engineDepth',
                                 type: 'slider',
                                 label: 'Engine Depth',
-                                defaultValue: 18,
+                                defaultValue: 14,
                                 min: 2,
                                 max: 24,
                             },
@@ -373,7 +373,7 @@ export class SettingsMenu {
                                 key: 'variationEngineDepth',
                                 type: 'slider',
                                 label: 'Variation Engine Depth',
-                                defaultValue: 18,
+                                defaultValue: 14,
                                 min: 2,
                                 max: 24,
                             }
@@ -1202,6 +1202,13 @@ export class SettingsMenu {
      * Load all settings from cookies and apply them
      */
     loadSettingsFromCookies() {
+        // One-time: the old default depth (18) saved on a phone must not hide the new default (14).
+        try {
+            if (localStorage.getItem('centichess.depthDefault') !== '14') {
+                ['engineDepth', 'variationEngineDepth'].forEach(k => { if (Number(this._getCookie(k)) === 18) this._setCookie(k, 14); });
+                localStorage.setItem('centichess.depthDefault', '14');
+            }
+        } catch (e) { /* storage blocked */ }
         this._traverseSettings((settingKey, config) => {
             const savedValue = this._getCookie(settingKey);
             if (savedValue !== null) {
