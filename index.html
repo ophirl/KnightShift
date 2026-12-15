@@ -187,8 +187,8 @@
 									<details class="coach-memory">
 									<summary>Coach notebook (saved in the repo)</summary>
 									<div id="coach-token-row">
-										<p class="coach-note">Optional, lets the coach keep notes between visits in a PRIVATE GitHub repository named <code>centichess-notes</code> (create it first). Paste a GitHub fine-grained token limited to that one repository with Contents: read and write. Tick the box below to keep the token on this phone so you do not have to paste it again; it is off by default, and the app refuses to remember a token that could also change this app's code. Your Anthropic key is never saved.</p>
-										<label class="dossier-verbose"><input type="checkbox" id="coach-remember-token"> Remember token on this phone</label>
+										<p class="coach-note">Optional, lets the coach keep notes between visits in a PRIVATE GitHub repository named <code>centichess-notes</code> (create it first). Paste a GitHub fine-grained token limited to that one repository with Contents: read and write. Tick the box below to keep the token on this phone so you do not have to paste it again; it is ticked by default (untick it to keep the token only until you close the page). If GitHub says the token may also change the app, it is still remembered but you get a warning. Your Anthropic key is never saved.</p>
+										<label class="dossier-verbose"><input type="checkbox" id="coach-remember-token" checked> Remember token on this phone</label>
 										<input id="coach-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="GitHub token">
 										<div class="dossier-buttons"><button id="coach-use-token" type="button">Use token</button></div>
 									</div>
