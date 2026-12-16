@@ -19,3 +19,8 @@ Where things live and what each part does. Update this file when a module is add
 3. The reply streams in; tool calls (`tools.js`) run the engine in the browser; text is split into spoken sentences (`speech.js`) and shown in the bubble.
 4. A trailing fenced `viewer` block is parsed (`commands/parser.js`) and applied (`CommandRunner.js`).
 5. Everything said is kept in the in-memory transcript and, on request, saved to the private notes repo (`report.js`, `memory.js`).
+
+## Sources for the analysis layers
+- Chess Programming Wiki (chessprogramming.org): Evaluation, Evaluation of Pieces, Outposts. Its standard terms: material, pawn structure, mobility, centre control, king safety, space, outposts, bishop pair, rook on open file / seventh. Definitions used in `positional.js` follow its Outposts page.
+- Chess K-MAPS (lichess blog "open-sourced-k-maps"): five factor scores, no outposts or holes.
+- Stockfish 17 has no classical evaluation trace, so Layer 3 is computed here.
