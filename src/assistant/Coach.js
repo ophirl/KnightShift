@@ -16,7 +16,7 @@ import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
 import { MicLog, runMicTest, UtteranceBuffer } from './micDiag.js';
 import { parseCommands } from '../commands/parser.js';
-import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, isEchoLoose, restartDelay } from './speech.js';
+import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, isEchoLoose, stripEchoPrefix, restartDelay } from './speech.js';
 
 export class Coach {
     #key = null;
@@ -37,7 +37,14 @@ export class Coach {
     #probe = null;
     #spokenText = '';
     #spokenHistory = [];     // [{ at, text }] what the coach said aloud recently, to recognise its echo
-    #utterance = new UtteranceBuffer(t => { this.#micLog.add(`SUBMIT: ${t}`); this.ask(t); });
+    #utterance = new UtteranceBuffer(t => {
+        // the recogniser can glue the coach's last words onto the front of what the person said
+        const clean = stripEchoPrefix(t, this.#echoReference());
+        if (clean !== t) this.#micLog.add(`trimmed the coach's own words from the front: ${t}`);
+        if (!clean) return;
+        this.#micLog.add(`SUBMIT: ${clean}`);
+        this.ask(clean);
+    });
     #emptyRuns = 0;          // listening sessions in a row that heard nothing (slows the restarts)
     #heard = false;
     #memory = new Memory();

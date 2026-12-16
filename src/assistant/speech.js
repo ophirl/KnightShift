@@ -190,6 +190,21 @@ export function echoSimilarity(heard, reference) {
     }
     return 1 - Math.min(...prev) / h.length;
 }
+/**
+ * Drops the coach's own words from the FRONT of a heard utterance (the recogniser sometimes hears the
+ * end of the coach's sentence and the person's reply as one piece). Returns what is left ('' if all of it
+ * was the coach).
+ */
+export function stripEchoPrefix(text, reference) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const letters = t => t.toLowerCase().replace(/[^a-z0-9]/g, '').length;
+    for (let k = words.length; k >= 1; k--) {
+        const head = words.slice(0, k).join(' ');
+        if (letters(head) >= MIN_LETTERS && echoSimilarity(head, reference) >= 0.8) return words.slice(k).join(' ');
+    }
+    return words.join(' ');
+}
+
 const SIMILAR_ECHO = 0.6, MIN_LETTERS = 14;
 const longEnough = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').length >= MIN_LETTERS;
 
