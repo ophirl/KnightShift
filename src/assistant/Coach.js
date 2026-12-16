@@ -12,9 +12,9 @@ import { Memory } from './memory.js';
 import { transcriptMarkdown, reportFileName } from './report.js';
 import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
-import { MicLog, runMicTest } from './micDiag.js';
+import { MicLog, runMicTest, UtteranceBuffer } from './micDiag.js';
 import { parseCommands } from '../commands/parser.js';
-import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, restartDelay } from './speech.js';
+import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, isEchoLoose, restartDelay } from './speech.js';
 
 export class Coach {
     #key = null;
@@ -34,6 +34,8 @@ export class Coach {
     #micLog = new MicLog();
     #probe = null;
     #spokenText = '';
+    #spokenHistory = [];     // [{ at, text }] what the coach said aloud recently, to recognise its echo
+    #utterance = new UtteranceBuffer(t => { this.#micLog.add(`SUBMIT: ${t}`); this.ask(t); });
     #emptyRuns = 0;          // listening sessions in a row that heard nothing (slows the restarts)
     #heard = false;
     #memory = new Memory();
@@ -296,6 +298,7 @@ export class Coach {
 
     #endConverse() {
         this.#converse = false;
+        this.#utterance.cancel();
         clearTimeout(this.#resumeTimer);
         $('#coach-mic').removeClass('live active');
         if (this.#listening) this.#listener.abort();
@@ -313,20 +316,19 @@ export class Coach {
             continuous: true,
             onInterim: t => {
                 if (t) { this.#converseSince = Date.now(); this.#heard = true; }
-                if (t && t !== lastLogged) { lastLogged = t; this.#micLog.add(`heard interim [${this.#coachTalking() ? (isEcho(t, this.#echoReference()) ? 'echo' : 'REAL') : 'idle'}]: ${t}`); }
+                if (t && t !== lastLogged) { lastLogged = t; this.#micLog.add(`heard interim [${this.#spokeRecently() ? (this.#echoNow(t) ? 'echo' : 'REAL') : 'idle'}]: ${t}`); }
                 // the person talks over the coach: stop the coach as soon as real words are heard
-                if (t && this.#coachTalking() && !isEcho(t, this.#echoReference())) this.#interrupt();
+                if (t && this.#spokeRecently() && !this.#echoNow(t)) { this.#interrupt(); this.#utterance.touch(); }
+                else if (t && !this.#spokeRecently()) this.#utterance.touch();
                 else if (!this.#coachTalking()) this.#status('Listening…');
             },
             onResult: t => {
                 this.#converseSince = Date.now();
                 this.#heard = true;
-                this.#micLog.add(`heard final [${this.#coachTalking() ? (isEcho(t, this.#echoReference()) ? 'echo' : 'REAL') : 'idle'}]: ${t}`);
-                if (this.#coachTalking() && isEcho(t, this.#echoReference())) return;   // the coach hearing itself
+                this.#micLog.add(`heard final [${this.#spokeRecently() ? (this.#echoNow(t) ? 'echo' : 'REAL') : 'idle'}]: ${t}`);
+                if (this.#echoNow(t)) return;   // the coach hearing itself
                 this.#interrupt();
-                this.ask(t);
-                // one question per listening session; the mic reopens once the coach is done (or at once with talk-over)
-                if (!this.#bargeIn()) this.#listener.abort();
+                this.#utterance.add(t);   // sent to the coach after a pause, as one question
             },
             onError: m => {
                 this.#micLog.add(`mic error: ${m}`);
@@ -342,15 +344,29 @@ export class Coach {
     // true while the coach is answering or speaking, and for 2.5 s after (its voice still echoing in the room)
     #coachTalking() {
         const sy = this.#speaker.synth;
-        return this.#busy || !!(sy && (sy.speaking || sy.pending)) || Date.now() - (this.#speaker.lastEnd || 0) < 2500;
+        return this.#busy || !!(sy && (sy.speaking || sy.pending)) || Date.now() - (this.#speaker.lastEnd || 0) < 4000;
     }
 
     /** Everything the coach has said or is saying, as spoken (for telling its echo from you). */
-    #echoReference() { return `${this.#spokenText} ${this.#replyText}`; }
+    #echoReference() {
+        const cutoff = Date.now() - 90000;
+        this.#spokenHistory = this.#spokenHistory.filter(h => h.at > cutoff);
+        return `${this.#spokenHistory.map(h => h.text).join(' ')} ${this.#spokenText} ${this.#replyText}`;
+    }
+
+    /** Is this heard text the coach's own voice? Strict while it talks, gentle in the seconds after. */
+    #echoNow(t) {
+        if (this.#coachTalking()) return isEcho(t, this.#echoReference());
+        return this.#spokeRecently() && isEchoLoose(t, this.#echoReference());
+    }
+
+    /** The coach is talking now, or spoke within the last 20 s (the recogniser reports echo late). */
+    #spokeRecently() { return this.#coachTalking() || Date.now() - (this.#speaker.lastEnd || 0) < 20000; }
 
     /** Stop the coach (speech and any reply still arriving) so the person can speak. */
     #interrupt() {
         if (!this.#coachTalking()) return;
+        this.#micLog.add('INTERRUPT: stopping the coach');
         this.#speaker.cancel();
         if (this.#abort) { this.#abort.abort(); this.#abort = null; }
         this.#busy = false;
@@ -520,6 +536,7 @@ export class Coach {
         const ac = this.#abort = new AbortController();
         const speakOn = () => this.#speaker.supported; // replies are always spoken
         const filter = new SpokenTextFilter();
+        if (this.#spokenText) this.#spokenHistory.push({ at: Date.now(), text: this.#spokenText });
         this.#following = speakOn(); this.#spokenText = ''; this.#spoken = 0; this.#manualPage = null; this.#replyText = '';
         let issued = 0;
         const say = sentence => { this.#spokenText += ' ' + sentence; const idx = issued++; this.#speaker.speak(sentence, () => { this.#spoken = idx + 1; if (this.#manualPage == null) this.#showReply(this.#replyText); }); };

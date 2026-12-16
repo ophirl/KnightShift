@@ -4278,3 +4278,7 @@ details.coach-memory:not([open]) { display: none !important; }
 #coach-log, label:has(#coach-barge) { display: none !important; }
 
 #coach-status { white-space: pre-line; }
+
+/* Bubble without the "Best was ..." line, so it is one row shorter (the coach can still say the best move). */
+.stage-best { display: none !important; }
+@media (max-width: 655px) { .coach-stage-main { height: 8.2em; } }

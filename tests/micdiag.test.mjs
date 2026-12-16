@@ -33,3 +33,25 @@ const md = transcriptMarkdown([], { micLog: log.text() + ' sk-ant-abcdef123' });
 assert.match(md, /## Mic log/);
 assert.ok(!md.includes('sk-ant-abcdef123'));
 console.log('micdiag tests passed');
+
+// utterances: pieces split by short pauses are handed over together, once
+import { UtteranceBuffer } from '../src/assistant/micDiag.js';
+import { isEchoLoose } from '../src/assistant/speech.js';
+{
+  let now = 0, queue = [];
+  const timers = { set: (fn, ms) => { const t = { fn, at: now + ms }; queue.push(t); return t; }, clear: t => { queue = queue.filter(x => x !== t); } };
+  const adv = ms => { now += ms; for (const t of queue.filter(x => x.at <= now)) { queue = queue.filter(x => x !== t); t.fn(); } };
+  const got = [];
+  const buf = new UtteranceBuffer(t => got.push(t), 1400, timers);
+  buf.add('what was my'); adv(800); buf.add('main mistake'); adv(1000);
+  assert.deepEqual(got, []);              // still inside the pause window
+  adv(500);
+  assert.deepEqual(got, ['what was my main mistake']);
+  buf.add('okay'); buf.cancel(); adv(5000);
+  assert.equal(got.length, 1);            // cancelled
+}
+// short replies right after the coach spoke are never treated as echo
+assert.equal(isEchoLoose('okay', 'Knight takes e5 would keep the game close'), false);
+assert.equal(isEchoLoose('yes please', 'Do you want to see that line'), false);
+assert.equal(isEchoLoose('knight takes e5 would keep the game close', 'Knight takes e5 would keep the game close'), true);
+console.log('utterance tests passed');

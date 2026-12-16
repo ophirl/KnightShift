@@ -103,3 +103,29 @@ export async function runMicTest(env) {
     findings.forEach(f => log(`RESULT ${f}`));
     return { findings, results: { quiet, echo, voice } };
 }
+
+/**
+ * Gathers the pieces the microphone returns while a person speaks and hands them over as ONE
+ * utterance after a pause (the recogniser splits at every short pause, which used to turn one
+ * question into several fragments). Timer functions are injectable for tests.
+ */
+export class UtteranceBuffer {
+    constructor(onUtterance, pauseMs = 1400, timers = { set: setTimeout, clear: clearTimeout }) {
+        this.onUtterance = onUtterance; this.pauseMs = pauseMs; this.timers = timers;
+        this.parts = []; this.timer = null;
+    }
+    get pending() { return this.parts.length > 0; }
+    /** A finished piece of speech. */
+    add(text) { this.parts.push(String(text).trim()); this.#restart(); }
+    /** Still talking (interim words): hold the hand-over. */
+    touch() { if (this.pending) this.#restart(); }
+    cancel() { this.timers.clear(this.timer); this.timer = null; this.parts = []; }
+    #restart() {
+        this.timers.clear(this.timer);
+        this.timer = this.timers.set(() => {
+            const text = this.parts.join(' ').replace(/\s+/g, ' ').trim();
+            this.parts = []; this.timer = null;
+            if (text) this.onUtterance(text);
+        }, this.pauseMs);
+    }
+}
