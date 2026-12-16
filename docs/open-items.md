@@ -6,3 +6,4 @@ Things known to be unfinished or unverified. Remove an item when done.
 - Calibrate accuracy / Elo / Great moves with more chess.com-reviewed games.
 - The rooster image's licence is unknown (supplied by the owner); swap if that matters.
 - Layers 3 and 4 are new and untested with the real coach: check later transcripts for wrong or useless positional claims and plans, and tune the rules.
+- Classic engine mode is new: try it on a phone (speed of the asm/wasm build, whether the coach uses the breakdown sensibly). The facts panel does not show the breakdown yet.

@@ -350,6 +350,10 @@ export class SettingsMenu {
                                     {
                                         value: 'stockfish-11',
                                         label: 'Stockfish 11'
+                                    },
+                                    {
+                                        value: 'stockfish-11-classic',
+                                        label: 'Stockfish 11 classic (local, with breakdown)'
                                     }
                                 ],
                             },

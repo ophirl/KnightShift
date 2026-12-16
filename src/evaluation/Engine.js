@@ -19,6 +19,13 @@ const engines = {
         name: "Stockfish 16 Lite",
         path: "./src/engines/stockfish/fallback-stockfish.js",
     },
+    // Older hand-written evaluation, run locally only. Selecting it is the "classic" switch: no online
+    // lookup (that cloud is newer), and the coach can read this engine's evaluation breakdown.
+    'stockfish-11-classic': {
+        name: "Stockfish 11 classic (local, with breakdown)",
+        path: "./src/engines/stockfish/stockfish-11-classic.js#stockfish-11-classic.wasm",
+        classic: true,
+    },
     'stockfish-11': {
         name: "Stockfish 11",
         path: "./src/engines/stockfish/stockfish-11.js",
@@ -177,7 +184,7 @@ export class Engine {
         this.busy = true;
 
         // Ask the online cache first (fast); fall through to the local engine when it has nothing.
-        if (fallen === 0) {
+        if (fallen === 0 && !this.engine.classic) {
             const online = await onlineEval.lines(fen, targetDepth, this.multiPV);
             if (online) {
                 if (progressCallback && typeof progressCallback === 'function') progressCallback({ depth: targetDepth, targetDepth, percent: 100 });
