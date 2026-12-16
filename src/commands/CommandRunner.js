@@ -124,6 +124,9 @@ export class CommandRunner {
 
     _stopPlay() { this.playToken = (this.playToken || 0) + 1; }
 
+    /** Stops a line that is being played step by step (the board stays where it is). */
+    stopPlay() { this._stopPlay(); }
+
     /**
      * Steps through moves one at a time (about every 1.5 s) from the shown position.
      * Checks every move first, then returns at once; the steps run in the background
@@ -136,15 +139,25 @@ export class CommandRunner {
             let mv;
             try { mv = chess.move(san); } catch (e) { mv = null; }
             if (!mv) throw new Error(`"${san}" is not a legal move here`);
-            return { from: mv.from, to: mv.to, fen: chess.fen(), san: mv.san };
+            return { from: mv.from, to: mv.to, fen: chess.fen(), san: mv.san, castle: /^O-O/.test(mv.san) };
         });
         this._stopPlay();
         const token = this.playToken;
         const wait = ms => new Promise(r => setTimeout(r, ms));
+        // The coach can tie the steps to its voice: { at: [spoken sentence per step], wait(idx, cancelled) }
+        const sync = this.playSync ? this.playSync(steps) : null;
         (async () => {
+            let last = 0;
             for (let i = 0; i < steps.length; i++) {
-                await wait(i === 0 ? 700 : (this.playDelay ?? 1500));
+                if (sync) {
+                    await sync.wait(sync.at[i], () => token !== this.playToken);
+                    if (token !== this.playToken) return;
+                    if (i > 0) await wait(Math.max(0, 900 - (Date.now() - last)));   // never faster than about one move a second
+                } else {
+                    await wait(i === 0 ? 700 : (this.playDelay ?? 1500));
+                }
                 if (token !== this.playToken) return;
+                last = Date.now();
                 this.ui.board.clearBoardElements();
                 this._showFen(steps[i].fen);
                 this._drawArrows([{ from: steps[i].from, to: steps[i].to }]);
