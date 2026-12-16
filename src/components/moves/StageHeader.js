@@ -38,7 +38,9 @@ export class StageHeader {
             const title = document.createElement("span");
             title.className = "stage-title";
             const dots = Number.isInteger(node.moveNumber) ? "." : "…";
-            title.textContent = `${node.move.san} ${c.comment.replace(/[.!]$/, "")}`;
+            const comment = c.comment.replace(/[.!]$/, "");
+            // on a phone the long form ("is an inaccuracy") gets cut off, so drop the filler words
+            title.textContent = `${node.move.san} ${window.innerWidth <= 655 ? comment.replace(/^(is|was)\s+(an?\s+)?/, "").replace(/\s+move$/, "") : comment}`;
             const chip = document.createElement("span");
             chip.className = "stage-chip";
             chip.textContent = StageHeader.evalLabel(node);
