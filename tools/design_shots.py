@@ -37,6 +37,17 @@ try:
                         page.wait_for_timeout(1200)
                         page.evaluate('window.scrollTo(0,0)')
                         page.screenshot(path=str(OUT / f'{name}-{size}-{state}-{tab}.png'))
+                        if state == 'game' and tab == 'coach':
+                            # The rooster and its bubble only show once the coach talks (needs a key), so show a sample line
+                            page.evaluate('''() => {
+                                const st = document.getElementById('coach-stage'); if (!st) return;
+                                st.hidden = false;
+                                document.getElementById('coach-stage-avatar').src = 'assets/avatars/rooster.png';
+                                document.getElementById('coach-stage-text').textContent = 'Sample line: Knight to f3 develops a piece and keeps an eye on e5.';
+                                window.scrollTo(0, 0);
+                            }''')
+                            page.wait_for_timeout(800)
+                            page.screenshot(path=str(OUT / f'{name}-{size}-{state}-coach-rooster.png'))
                     ctx.close()
         b.close()
 finally:
