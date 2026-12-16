@@ -83,7 +83,7 @@
 					</li> -->
 
 					<li>
-						<a href="https://github.com/cooper-ross/centichess" class="navbar-link" target="_blank" rel="noopener noreferrer">
+						<a href="https://github.com/ophirl/centichess" class="navbar-link" target="_blank" rel="noopener noreferrer">
 							<svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512" width="20"
 								height="20">
 								<path
@@ -161,6 +161,11 @@
 					</div>
 					<div class="tab-content blur-content">
 						<div id="coach-tab" class="tab-panel active">
+							<div class="top-content coach-empty-state">
+								<p class="coach-empty-title">Load a game to start</p>
+								<p class="coach-empty-text">Pick one of your games, or paste a PGN, and the coach and the evaluation graph will appear here.</p>
+								<button type="button" class="coach-empty-btn" data-goto-tab="games">Find a game</button>
+							</div>
 							<div class="top-content move-info report-move-card"></div>
 							<div class="top-content coach-panel">
 								<details id="coach-key-row" open>
@@ -252,7 +257,7 @@
 											d="M215.5 224c29.2-18.4 48.5-50.9 48.5-88c0-57.4-46.6-104-104-104S56 78.6 56 136c0 37.1 19.4 69.6 48.5 88L96 224c-17.7 0-32 14.3-32 32c0 16.5 12.5 30 28.5 31.8L80 400l160 0L227.5 287.8c16-1.8 28.5-15.3 28.5-31.8c0-17.7-14.3-32-32-32l-8.5 0zM22.6 473.4c-4.2 4.2-6.6 10-6.6 16C16 501.9 26.1 512 38.6 512l242.7 0c12.5 0 22.6-10.1 22.6-22.6c0-6-2.4-11.8-6.6-16L256 432 64 432 22.6 473.4z"
 											fill="currentColor" />
 									</svg>
-									<span>Chess</span>
+									<span>Chess.com</span>
 								</li>
 								<li class="tag">
 									<svg class="icon" xmlns="http://www.w3.org/2000/svg"
@@ -281,7 +286,7 @@
 											class="search-field">
 										<div class="button-actions">
 											<div class="dropdown">
-												<button id="filter" type="idk" class="search-button">
+												<button id="filter" type="button" class="search-button" aria-label="Sort and filter" title="Sort and filter">
 													<svg class="icon" xmlns="http://www.w3.org/2000/svg"
 														viewBox="0 0 576 512"><!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
 														<path
@@ -293,7 +298,7 @@
 
 												</div>
 											</div>
-											<button id="search-btn" type="submit" class="search-button">
+											<button id="search-btn" type="submit" class="search-button" aria-label="Search" title="Search">
 												<svg class="icon" xmlns="http://www.w3.org/2000/svg"
 													viewBox="0 0 512 512"><!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
 													<path
@@ -309,10 +314,12 @@
 									<ul class="games-list">
 
 									</ul>
+									<p class="games-empty-hint">Type a Chess.com or Lichess username and press search, or paste a PGN, to see games here.</p>
 								</div>
 							</div>
 						</div>
 						<div id="settings-tab" class="tab-panel">
+							<div class="settings-engine-line" aria-live="off"></div>
 							<div class="settings-menu-container">
 								<!-- Settings content will be dynamically generated here -->
 							</div>

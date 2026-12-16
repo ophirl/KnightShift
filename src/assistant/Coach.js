@@ -165,8 +165,11 @@ export class Coach {
         $('#coach-report').on('click', () => this.#sendReport());
         $('#coach-mictest').on('click', () => this.#micTest());
         // small print at the top of the page: which engine is analysing (settings can change, so refresh)
-        const badge = $('<div id="engine-badge" aria-hidden="true"></div>').appendTo('body');
-        const refreshBadge = () => { try { const t = this.#engineName(); if (badge.text() !== t) badge.text(t); } catch { /* settings not ready */ } };
+        const header = $('.header .inner');
+        const badge = $('<div id="engine-badge" aria-hidden="true"></div>');
+        const navBtn = header.find('.nav-toggle-btn').first();
+        if (navBtn.length) badge.insertBefore(navBtn); else if (header.length) badge.appendTo(header); else badge.appendTo('body');
+        const refreshBadge = () => { try { const t = this.#engineName(); if (badge.text() !== t) badge.text(t); $('.settings-engine-line').text(t ? 'Engine: ' + t : ''); } catch { /* settings not ready */ } };
         refreshBadge();
         setInterval(refreshBadge, 2000);
         this.#speaker.onEvent = m => this.#micLog.add(m);
@@ -204,6 +207,8 @@ export class Coach {
         $('#coach-key-row').prop('hidden', has);
         $('#coach-forget-key').prop('hidden', !has);
         $('#coach-controls').prop('hidden', !has);
+        // Transcript, mic test and the rest only matter once the coach is set up
+        $('details.coach-options').prop('hidden', !has);
     }
 
     #status(text, isError = false) { $('#coach-status').text(text).toggleClass('error', !!isError); }

@@ -327,7 +327,6 @@ export class SettingsMenu {
                     'engineSettings': {
                         type: 'group',
                         label: 'Engine Settings',
-                        description: 'Engine settings',
                         settings: [
                             {
                                 key: 'engineType',
@@ -386,7 +385,6 @@ export class SettingsMenu {
                     'quickToggles': {
                         type: 'group',
                         label: 'Quick Toggles',
-                        description: 'Quickly toggle settings',
                         settings: [
                             {
                                 key: 'showBoardLabels',
@@ -574,7 +572,7 @@ export class SettingsMenu {
         const container = document.createElement('div');
         container.className = 'color-input-container';
         
-        const currentValue = this.getSettingValue(settingKey) || config.defaultValue;
+        const currentValue = this.getSettingValue(settingKey) || this._themeColorFor(config.path) || config.defaultValue;
         
         const colorBox = document.createElement('div');
         colorBox.className = 'color-preview-box';
@@ -650,6 +648,22 @@ export class SettingsMenu {
     }
 
     /**
+     * The colour the chosen theme gives a path (so the custom colour pickers start from the board you see)
+     */
+    _themeColorFor(path) {
+        let found = null;
+        try {
+            this._traverseSettings((key, cfg) => {
+                if (found || cfg.type !== 'visual-list' || !cfg.options) return;
+                const chosen = this._findOptionByValue(cfg, this.getSettingValue(key) || cfg.defaultValue);
+                const action = chosen?.actions?.find(a => a.path === path);
+                if (action) found = action.value;
+            });
+        } catch { /* settings not ready */ }
+        return found;
+    }
+
+    /**
      * Create visual list input - completely data-driven preview generation
      */
     _createVisualListInput(settingKey, config) {
@@ -664,6 +678,10 @@ export class SettingsMenu {
             optionDiv.setAttribute('data-value', option.value);
             optionDiv.setAttribute('data-path', config.path);
             optionDiv.setAttribute('data-setting-key', settingKey);
+            // Tiles work from the keyboard and read as buttons to screen readers
+            optionDiv.setAttribute('role', 'button');
+            optionDiv.setAttribute('tabindex', '0');
+            optionDiv.setAttribute('aria-pressed', option.value === currentValue ? 'true' : 'false');
             
             if (option.value === currentValue) {
                 optionDiv.classList.add('selected');
@@ -773,6 +791,16 @@ export class SettingsMenu {
         this.container.addEventListener('click', containerHandler);
         this.container.addEventListener('change', containerHandler);
         this.container.addEventListener('input', containerHandler);
+        // Enter or Space picks a theme tile, as a click would
+        const keyHandler = (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const tile = e.target.closest?.('.visual-list-option');
+            if (!tile) return;
+            e.preventDefault();
+            this._handleVisualListSelection(tile);
+        };
+        this.container.addEventListener('keydown', keyHandler);
+        this.eventListeners.push({ element: this.container, event: 'keydown', handler: keyHandler });
         
         this.eventListeners.push({ 
             element: this.container, 
@@ -995,8 +1023,9 @@ export class SettingsMenu {
         requestAnimationFrame(() => {
             // Update selection
             const options = container.querySelectorAll('.visual-list-option');
-            options.forEach(opt => opt.classList.remove('selected'));
+            options.forEach(opt => { opt.classList.remove('selected'); opt.setAttribute('aria-pressed', 'false'); });
             option.classList.add('selected');
+            option.setAttribute('aria-pressed', 'true');
         });
         
         this._handleValueChange(settingKey, path, value, option);
@@ -1043,9 +1072,10 @@ export class SettingsMenu {
                             if (visualContainer) {
                                 // Batch DOM updates
                                 requestAnimationFrame(() => {
-                                    visualContainer.querySelectorAll('.visual-list-option').forEach(opt => 
-                                        opt.classList.remove('selected')
-                                    );
+                                    visualContainer.querySelectorAll('.visual-list-option').forEach(opt => {
+                                        opt.classList.remove('selected');
+                                        opt.setAttribute('aria-pressed', 'false');
+                                    });
                                 });
                                 // Clear the saved value for the visual list setting
                                 this._deleteCookie(settingKey);

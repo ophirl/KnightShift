@@ -13,31 +13,9 @@ export class GameStats {
      */
     static render(container = '.game-stats', analysis, whiteName = 'White', blackName = 'Black') {
         if (!analysis) {
-            // Empty analysis
-            analysis = {
-                white: {
-                    accuracy: 0,
-                    counts: {},
-                    elo: 0
-                },
-                black: {
-                    accuracy: 0,
-                    counts: {},
-                    elo: 0
-                },
-                phaseClassifications: {
-                    white: {
-                        opening: Classification.GOOD,
-                        middlegame: Classification.GOOD,
-                        endgame: Classification.GOOD
-                    },
-                    black: {
-                        opening: Classification.GOOD,
-                        middlegame: Classification.GOOD,
-                        endgame: Classification.GOOD
-                    }
-                }
-            }
+            // No analysis yet: say so instead of showing zeros and a made-up 1400 rating
+            $(container).empty().append('<div class="stats-empty"><p class="stats-empty-title">No summary yet</p><p class="stats-empty-text">Load a game and the accuracy, move counts and estimated rating for both players will show here once it has been analysed.</p></div>');
+            return;
         }
 
         const $container = $(container);

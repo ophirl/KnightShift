@@ -65,6 +65,7 @@ $(document).ready(async () => {
         game = await GameLoader.loadGameFromURL();
         if (!game) {
             game = GameLoader.loadEmptyGame();
+            document.body.classList.add('no-game');
         }
     }
 
@@ -89,7 +90,10 @@ $(document).ready(async () => {
 
         console.log(gameData)
         resetLoadError();
+        document.body.classList.remove('no-game');
         chessUI.load(gameData).catch(showLoadError);
+        // On a phone the games list covers the board, so go back to the coach once a game is picked
+        if (window.matchMedia('(max-width: 655px)').matches) $('.tab-button[data-tab="coach"]').trigger('click');
         loadPlayerData(gameData.white, gameData.black);
     });
 
@@ -103,8 +107,15 @@ $(document).ready(async () => {
         // Coach: go to the top so the board and the conversation are both on screen
         if (tabName === 'coach' && window.matchMedia('(max-width: 655px)').matches) window.scrollTo({ top: 0 });
         $('#' + tabName + '-tab').addClass('active');
+        document.body.dataset.tab = tabName;
 
         GameGraph.render();
+    });
+
+    document.body.dataset.tab = $('.tab-button.active').data('tab') || 'coach';
+    // "Find a game" and similar buttons switch tabs
+    $(document).on('click', '[data-goto-tab]', function () {
+        $('.tab-button[data-tab="' + $(this).data('goto-tab') + '"]').trigger('click');
     });
 
     // Navigation toggle

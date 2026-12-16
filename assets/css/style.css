@@ -4285,3 +4285,113 @@ details.coach-memory:not([open]) { display: none !important; }
 
 /* Which engine is analysing, in small print at the very top of the page */
 #engine-badge { position: fixed; top: 0; left: 0; right: 0; z-index: 99999; text-align: center; font-size: 10px; line-height: 12px; padding: 1px 4px; color: #8a8a8a; background: rgba(0,0,0,.35); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/*===================================*\
+ * #DESIGN REVIEW FIXES (Dec 16)
+ * One palette for phone and desktop (neutral greys), one green accent that
+ * matches the board, the name back on phones, and empty states.
+\*===================================*/
+
+/* One accent: board green instead of blue on desktop */
+body,
+body.dark_theme {
+    --light-btn: #467d4f;
+    --light-btn-hover: #3f7047;
+    --selected-blue: rgba(110, 161, 118, 0.35);
+    --light-btn-shadow: rgba(110, 161, 118, 0.2);
+    --light-btn-bg-alpha: rgba(110, 161, 118, 0.12);
+    --light-btn-border-alpha: rgba(110, 161, 118, 0.5);
+    --engine-progress: #6ea176;
+}
+.visual-list-option.selected { background-color: var(--light-btn-bg-alpha); }
+.toggle-label:hover .toggle-slider { border-color: var(--light-btn-border-alpha); }
+.visual-list-option:focus-visible { outline: 2px solid var(--light-btn); outline-offset: 2px; }
+
+/* Engine name: small print in the header, not laid over it */
+#engine-badge {
+    position: static;
+    z-index: auto;
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-secondary, #a8a8a8);
+    background: none;
+    padding: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 40%;
+}
+.settings-engine-line { display: none; }
+
+/* Coach tab before any game is loaded */
+.coach-empty-state { display: none; }
+body.no-game .coach-empty-state {
+    display: block;
+    text-align: center;
+    padding: 20px 16px;
+}
+.coach-empty-title { font-size: 17px; font-weight: 600; margin: 0 0 6px; color: var(--text-primary); }
+.coach-empty-text { font-size: 14px; margin: 0 0 14px; color: var(--text-secondary); }
+.coach-empty-btn {
+    font: inherit; font-size: 15px; font-weight: 600;
+    min-height: 44px; padding: 10px 20px; border: 0; border-radius: 8px;
+    background: var(--light-btn); color: #fff; cursor: pointer;
+}
+body.no-game #coach-tab .move-info,
+body.no-game #coach-tab .eval-card-head,
+body.no-game #coach-tab .game-graph,
+body.no-game #coach-tab .user-side-picker { display: none; }
+
+/* Coach buttons: easier to see */
+.coach-panel button {
+    outline: 1px solid rgba(255, 255, 255, 0.28);
+    color: var(--text-primary);
+}
+
+/* Summary before any analysis */
+.stats-empty { text-align: center; padding: 24px 16px; }
+.stats-empty-title { font-size: 17px; font-weight: 600; margin: 0 0 6px; color: var(--text-primary); }
+.stats-empty-text { font-size: 14px; margin: 0; color: var(--text-secondary); }
+
+/* Games: say what to do when the list is empty */
+.games-empty-hint { font-size: 14px; color: var(--text-secondary); text-align: center; margin: 12px 0 4px; }
+.recent-games:has(.games-list li) .games-empty-hint { display: none; }
+
+/* Settings: one scroll, not a scroll inside a scroll */
+.visual-list-container { max-height: none; }
+
+@media (max-width: 655px) {
+    /* Same greys and green as desktop, instead of navy and mint */
+    body {
+        --accent: #8fc496;
+        --accent-ink: #10200f;
+        --m-bg: #1a1a1a;
+        --m-card: #262626;
+        --m-line: #333333;
+        --m-line-strong: #444444;
+        --m-text: #ececec;
+        --m-muted: #a8a8a8;
+        --m-nav: #1f1f1f;
+    }
+    .stage-chip { background: #3a3a3a; }
+
+    /* The name is back on phones, with the move counter on the right */
+    .header .logo { display: flex; align-items: center; }
+    .header .logo a { font-size: 18px; }
+    .header .logo svg { width: 18px; height: 18px; }
+    .header .inner { justify-content: space-between; padding-inline: 12px; }
+    #engine-badge { display: none; }
+
+    /* Engine name lives at the top of Settings on phones */
+    .settings-engine-line {
+        display: block;
+        font-size: 12px;
+        color: var(--m-muted, #a8a8a8);
+        padding: 10px 16px 0;
+    }
+
+    /* Games: the list gets the screen; the board comes back once a game is picked */
+    body[data-tab="games"] .chess-container,
+    body[data-tab="games"] .bottom-content { display: none; }
+    body[data-tab="games"] .recent-games { min-height: 55vh; }
+}
