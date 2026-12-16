@@ -171,6 +171,29 @@ export class Speaker {
 }
 
 /**
+ * How closely `heard` matches SOME stretch of `reference`, comparing letters only (0..1).
+ * The recogniser garbles the coach's own voice ("Caro-Kann" -> "Car O'Conn", "castling" ->
+ * "castle in"), which word matching mistakes for a person. A person talking over the coach
+ * does not follow the coach's sentence letter by letter. Approximate substring match (Sellers).
+ */
+export function echoSimilarity(heard, reference) {
+    const letters = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const h = letters(heard), r = letters(reference);
+    if (!h.length || !r.length) return 0;
+    let prev = new Array(r.length + 1).fill(0);   // free start anywhere in the reference
+    for (let i = 1; i <= h.length; i++) {
+        const cur = [i];
+        for (let j = 1; j <= r.length; j++) {
+            cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (h[i - 1] === r[j - 1] ? 0 : 1));
+        }
+        prev = cur;
+    }
+    return 1 - Math.min(...prev) / h.length;
+}
+const SIMILAR_ECHO = 0.6, MIN_LETTERS = 14;
+const longEnough = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').length >= MIN_LETTERS;
+
+/**
  * True when what the microphone heard is (mostly) the coach's own voice coming back out of the
  * speaker: too short to be a real interruption, or nearly all its words are in the coach's reply.
  */
@@ -190,7 +213,9 @@ export function isEcho(heard, reply) {
     const novel = h.filter(w => !(refSet.has(w) || ref.some(r => near(w, r))));
     // a one-word command like "stop" is a real interruption unless the coach is saying that word itself
     if (novel.some(w => STOP_WORDS.has(w))) return false;
-    return novel.length < 2;
+    if (novel.length < 2) return true;
+    // new-looking words can be the coach's own voice misheard: judge the whole sentence
+    return longEnough(heard) && echoSimilarity(heard, reply) >= SIMILAR_ECHO;
 }
 
 /**
@@ -201,6 +226,7 @@ export function isEchoLoose(heard, reply) {
     const words = t => String(t || '').toLowerCase().match(/[a-z0-9']+/g) || [];
     const h = words(heard);
     if (h.length < 4) return false;
+    if (longEnough(heard) && echoSimilarity(heard, reply) >= SIMILAR_ECHO) return true;
     const ref = words(reply), refSet = new Set(ref);
     const hit = h.filter(w => refSet.has(w) || ref.some(r => w.length >= 4 && r.length >= 4 && (w.startsWith(r) || r.startsWith(w)))).length;
     return hit / h.length >= 0.6;
