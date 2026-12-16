@@ -1,6 +1,6 @@
 name: Design screenshots
 
-# Takes before (main) and after (claude/night-shift-logo) pictures of the header.
+# Takes before (main) and after (claude/night-shift-logo) pictures of the header (rerun: original rooster).
 # Runs only on a push to this branch; publishes the pictures on logo-shots-results.
 on:
   push:
