@@ -55,3 +55,19 @@ assert.equal(isEchoLoose('okay', 'Knight takes e5 would keep the game close'), f
 assert.equal(isEchoLoose('yes please', 'Do you want to see that line'), false);
 assert.equal(isEchoLoose('knight takes e5 would keep the game close', 'Knight takes e5 would keep the game close'), true);
 console.log('utterance tests passed');
+
+// Regression: browsers throw "Illegal invocation" when setTimeout is called as a method of another object.
+{
+    const realSet = globalThis.setTimeout, realClear = globalThis.clearTimeout;
+    const strict = fn => function (...a) { if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation'); return fn(...a); };
+    globalThis.setTimeout = strict(realSet); globalThis.clearTimeout = strict(realClear);
+    try {
+        const { UtteranceBuffer } = await import('../src/assistant/micDiag.js');
+        const got = [];
+        const u = new UtteranceBuffer(t => got.push(t), 10);
+        u.add('hello'); u.touch(); u.cancel(); u.add('again');
+        await new Promise(r => realSet(r, 60));
+        assert.deepEqual(got, ['again']);
+    } finally { globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear; }
+    console.log('ok   default timers survive a strict setTimeout');
+}

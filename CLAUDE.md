@@ -14,6 +14,7 @@ Live: GitHub Pages from `main`.
 - Pure logic goes in small exported functions with a unit test in `tests/`; DOM code stays thin.
 - Phone first: check layouts at 412x915 in headless Chromium. Sizes in `em` where text scale matters.
 - Prefer hiding with CSS over deleting when the owner may want a feature back.
+- Never keep a native function (setTimeout, clearTimeout) in an object and call it as a method: browsers throw "Illegal invocation" while Node does not. Wrap it in an arrow function.
 
 ## Workflow
 - One topic per branch `claude/<topic>`; commit with the Co-Authored-By and Claude-Session trailers.
