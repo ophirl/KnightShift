@@ -5,9 +5,9 @@ Where things live and what each part does. Update this file when a module is add
 - `src/components/` UI (board, moves, report, settings); `src/evaluation/` engine + queue (`ClassicalEval.js` reads the old Stockfish 11 `eval` breakdown, classic mode only);
   `src/classification/` move labels (`winChance.js`: labels and accuracy from winning chances,
   with a stability rule over the last 3 search depths; default depth 14).
-- `src/analysis/` the analysis layers: 1 engine evaluations (`evals.js`), 2 tactics (`tactics.js`), 3 positional facts (`positional.js`: outposts, holes, rook files, bishop pair, space, least active piece, development), 4 candidate plans (`plans.js`, rule based, each plan carries its measured evidence); plus `facts.js` (counts) and the dossier. Layers 2-4 reach the coach through the `position_facts` tool.
+- `src/analysis/` the opening book lookup (`openingBook.js`, over `src/data/openings.js`) and the analysis layers: 1 engine evaluations (`evals.js`), 2 tactics (`tactics.js`), 3 positional facts (`positional.js`: outposts, holes, rook files, bishop pair, space, least active piece, development), 4 candidate plans (`plans.js`, rule based, each plan carries its measured evidence); plus `facts.js` (counts) and the dossier. Layers 2-4 reach the coach through the `position_facts` tool.
 - `src/assistant/` the coach: `Coach.js` (UI, speech, conversation), `prompt.js` (all rules and
-  the hard reply-length cap), `tools.js` (evaluate_position, position_facts, save_note),
+  the hard reply-length cap), `tools.js` (evaluate_position, position_facts, opening_book, save_note),
   `speech.js` (voices, listener, echo tests), `micDiag.js` (mic log, Mic test, utterance buffer),
   `playSync.js` (ties a `play` line to the spoken sentences), `report.js` (transcript markdown), `memory.js` (notes repo), `tokenStore.js`.
 - `src/commands/` viewer commands the coach emits (show, arrows, highlight, ghost, variation,
