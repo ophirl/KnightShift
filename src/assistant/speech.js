@@ -190,6 +190,19 @@ export function isEcho(heard, reply) {
     return novel.length < 3;
 }
 
+/**
+ * Gentler test for the seconds AFTER the coach stopped talking: only long, coach-like speech counts
+ * as echo, so short replies from the person ("okay", "yes please") are never thrown away.
+ */
+export function isEchoLoose(heard, reply) {
+    const words = t => String(t || '').toLowerCase().match(/[a-z0-9']+/g) || [];
+    const h = words(heard);
+    if (h.length < 4) return false;
+    const ref = words(reply), refSet = new Set(ref);
+    const hit = h.filter(w => refSet.has(w) || ref.some(r => w.length >= 4 && r.length >= 4 && (w.startsWith(r) || r.startsWith(w)))).length;
+    return hit / h.length >= 0.6;
+}
+
 const STOP_WORDS = new Set(['stop', 'wait', 'pause', 'hold', 'no', 'quiet', 'enough']);
 
 function editDistance(a, b) {

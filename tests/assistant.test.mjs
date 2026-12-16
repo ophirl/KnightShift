@@ -96,10 +96,11 @@ t('follow-ups stay on the move being discussed', () => {
   assert.match(buildSystem('D')[0].text, /never jump to a different move of the game/);
 });
 
-t('coach ties mistakes to the four-step routine', () => {
+t('coach ties mistakes to the three-step routine', () => {
   const rules = buildSystem('D')[0].text;
-  for (const q of ['Opponent scan', 'Tactical scan', 'Strategic scan', 'Blunder check']) assert.ok(rules.includes(q), q);
-  assert.match(rules, /Do not recite all four steps/);
+  for (const q of ['Opponent scan', 'Strategic scan', 'Blunder check']) assert.ok(rules.includes(q), q);
+  assert.ok(!/Tactical scan|checks, captures/i.test(rules), 'checks/captures/threats routine step is gone');
+  assert.match(rules, /Do not recite all three steps/);
 });
 
 t('answers are kept short', () => {
