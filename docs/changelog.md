@@ -1,0 +1,117 @@
+# Changelog
+
+Generated from `git log` (merged pull requests, newest first). Regenerate with:
+
+    git log --pretty="- %ad %s" --date=short
+
+- 2026-12-16 Add CLAUDE.md: project context for future sessions (#89)
+- 2026-12-16 Mic fixes from the first mic log; bubble one row shorter; drop the checks/captures/threats step from the coach routine (#88)
+- 2026-12-16 Microphone diagnostics: guided Mic test and a mic log saved with the transcript (#87)
+- 2026-12-16 Talk-over always on and easier to trigger (mixed transcripts); hide saved-note messages (#86)
+- 2026-12-16 API key applies as soon as it is pasted (#85)
+- 2026-12-16 Hide Coach notebook heading and I-played picker; user's own statement of side overrides (#84)
+- 2026-12-16 Thin rounded beveled frame around the API key field (#83)
+- 2026-12-16 API key field always visible; no tappable heading (#82)
+- 2026-12-16 process-reports skill: regression check means reading the code, not remembering earlier fixes (#81)
+- 2026-12-16 process-reports skill: regression check against earlier fixes, keep all transcripts (#80)
+- 2026-12-16 Shorter bubble (no spare fourth line); hide the API key explanation (#79)
+- 2026-12-16 Short move label on phones (no cut-off); stop the browser restoring an unticked talk-over box (#78)
+- 2026-12-16 Set 'I played' automatically from the app's known player; stop asking sides; no piece claims from memory (#77)
+- 2026-12-16 Stronger echo filter: compare against the spoken text, fuzzy words, 2.5 s tail, stop words (#76)
+- 2026-12-16 Remove page counter and arrows from the bubble; larger text (#75)
+- 2026-12-16 Talk-over on by default and remembered; browser test for interrupting (#74)
+- 2026-12-16 Hide Options heading, voice picker, New conversation and Forget key (#73)
+- 2026-12-16 Remove the diamond between avatar and bubble (#72)
+- 2026-12-16 Avatar circle and bubble share the same bottom line (#71)
+- 2026-12-16 Coach answers shorter: about 45 words, hard cap 55 (#70)
+- 2026-12-16 Coach knows a playback is running (no 'board is back' / replay offers) (#69)
+- 2026-12-16 Avatar: smaller figure in a white circle, centred on the bubble, clear of the board (#68)
+- 2026-12-16 Bubble pages measured to fit three lines at any font size; shorter title (#67)
+- 2026-12-16 Conversation mode: continuous recognition, backing-off restarts, talk-over off by default; beep test (#66)
+- 2026-12-16 Stop button ends conversation mode; optional talk-over (barge-in) with echo filter (#65)
+- 2026-12-16 Coach bubble sized in em so large phone fonts still fit; single-line title (#64)
+- 2026-12-16 Fixed-size coach bubble; conversation mode keeps listening after each answer (#63)
+- 2026-12-16 Phone review screen styled like chess.com Game Review (bigger coach and bubble, no player bars) (#62)
+- 2026-12-15 Coach: timed 'play' command steps through a line move by move; move numbering and no self-correcting answers (#61)
+- 2026-12-15 Keep the saved notes token on a network error; open the token box when saving without a token (#60)
+- 2026-12-15 Calibrate labels on a chess.com-reviewed game: flatter win curve, allowing a forced mate judged by lost winning chances (#59)
+- 2026-12-15 Summary lists every move type (Book, Inaccuracy, Miss added; Perfect shown as Best) (#58)
+- 2026-12-15 Stable verdicts over three depths; default depth 14 (#57)
+- 2026-12-15 Transcript file also holds the game PGN and the app version (#56)
+- 2026-12-15 Remember the notes token by default, even when GitHub says it could change the app (with a warning) (#55)
+- 2026-12-15 Coach: tie mistakes to the four-step routine (opponent, tactical, strategic scan, blunder check) (#54)
+- 2026-12-15 Tactic detectors (pins, skewers, forks, discovered attacks, back rank, open files) in position_facts (#53)
+- 2026-12-15 Coach avatar: the rooster image supplied by the owner (#52)
+- 2026-12-15 Coach: one fixed funny avatar, remove the avatar picker (#51)
+- 2026-12-15 Coach: stay on the move being discussed when a follow-up is unclear (#50)
+- 2026-12-14 Fix inverted side in winning-chances loss (every move looked perfect) (#49)
+- 2026-12-14 Classify moves and accuracy by lost winning chances (chess.com style) (#48)
+- 2026-12-14 Coach: hard length cap (two paragraphs, ~90 words) plus tighter prompt (#47)
+- 2026-12-14 Coach: no evaluation numbers unless crucial; measure from the right position (#46)
+- 2026-12-13 Coach answers: at most two short paragraphs (#45)
+- 2026-12-13 Flipped board: keep the coach bubble on top and the moves strip under the board (#44)
+- 2026-12-13 Match chess.com's review layout: bubble header with move, verdict and eval; eval bar beside a slightly smaller board; moves strip with arrows under the board; simpler question row; options always open (#43)
+- 2026-12-13 Options: replies always spoken (no checkbox); avatar picker labelled Avatar 1 to 4 (#42)
+- 2026-12-13 Move the game stats into their own Summary tab (#41)
+- 2026-12-13 Skill: reports are now full transcripts (#40)
+- 2026-12-13 Save the full transcript instead of a coach-written report; short bubble pages that follow the voice; hide heard words (#39)
+- 2026-12-13 Coach: read moves aloud as words; tell the coach when notes are not connected (#38)
+- 2026-12-13 Coach speech bubble and larger avatar above the board, like chess.com (#37)
+- 2026-12-13 Skill: trigger phrases 'process reports' and 'implement reports' (#36)
+- 2026-12-13 Skill: test every change; ledger written by git push (#35)
+- 2026-12-13 Skill: process unimplemented coach reports and track which are done (#34)
+- 2026-12-13 Coach bubbles show only the coach's words, not the user's (#33)
+- 2026-12-13 Coach: speech bubble with avatar, thought bubble while thinking, avatar picker (#32)
+- 2026-12-13 Eval graph: steeper curve, smoothing, coloured move dots, taller on phone (#31)
+- 2026-12-13 Default engine depth 18 (#30)
+- 2026-12-13 Show a clear message when a game cannot be read, instead of 'Analyzing' forever (#29)
+- 2026-12-13 Fixes from the coach report: 'show' always clears the board first; prompt rules (clean board, never claim undrawn moves, no internal jargon); token 'Remember anyway' instead of a hard refusal (#28)
+- 2026-12-13 Online engine option: ask Lichess cloud-eval first, fall back to the local engine (Settings > Engine > Online engine, on by default) (#27)
+- 2026-12-13 Coach: 'Send report' button saves the coach's own summary of its difficulties plus a transcript to reports/ in the private notes repo (#26)
+- 2026-12-13 Coach: side-line context, misheard-word hints, ask one question when unsure, compare at same depth (#25)
+- 2026-12-12 Coach rule: check before stating anything (#24)
+- 2026-12-12 Coach draws move lines by name without moving the board; reject arrows that are not moves (#23)
+- 2026-12-12 Add coach conversation tests, run on demand with the owner's API key (#22)
+- 2026-12-12 Red/blue arrows; tell the coach what is actually on the board (#21)
+- 2026-12-12 Coach names moves instead of ply numbers; never mark up a wrong position (#20)
+- 2026-12-12 Default engine depth 16 (#19)
+- 2026-12-12 Search deeper by default: engine depth 18 on all devices (#18)
+- 2026-12-12 Coach: draw move sequences as arrows (#17)
+- 2026-12-12 Coach: show every move it mentions on the board (#16)
+- 2026-12-12 One Coach tab with the report in it, no Moves tab, full-screen loading window (#15)
+- 2026-12-12 Report: drop placeholder and game summary text, move dossier into the menu (#14)
+- 2026-12-12 Phones: eval bar takes the Key moments spot in the move card (#13)
+- 2026-12-12 Simpler Coach tab, no header logos on phones (#12)
+- 2026-12-12 Phone layout A: move counter and strip, edge-to-edge board, Staunty pieces by default (#11)
+- 2026-12-12 Private notes repo with optional 'Remember token on this phone' (refuses tokens that can change the app) (#10)
+- 2026-12-12 Coach: drop thinking blocks from earlier turns (fixes 'Invalid signature in thinking block' error after the history window slides) (#9)
+- 2026-12-12 Faster phone analysis (depth 13, max 4 engines), pastel phone palette, ?pgn= fix (#8)
+- 2026-12-12 Merge pull request #7 from ophirl/claude/smarter-coach
+- 2026-12-12 Fix test file after merging branches
+- 2026-12-12 Smarter coach: position_facts tool, coaching method in prompt, medium effort, longer answers when asked to explain
+- 2026-12-12 Add workflow: auto-approve and merge PRs whose head commit is from the automation bot
+- 2026-12-12 Coach: pick the most natural-sounding voice automatically, with a voice picker and test button
+- 2026-12-12 Merge pull request #6 from ophirl/claude/mobile-polish
+- 2026-12-11 Mobile review screen redesign: one-screen layout, vertical eval bar, evaluation + move cards, 4-button controls, green accent
+- 2026-12-11 Nameplates: match review-screen design (name, rating, WON on one line; 'Accuracy N%' below; 32px rounded avatar)
+- 2026-12-11 Mobile polish: bottom nav, quieter board labels, eval bar outline, nameplate accuracy + WON tag, bigger controls with flip/autoplay, stronger last-move highlight, key moments button
+- 2026-12-11 Merge pull request #5 from ophirl/claude/voice-coach
+- 2026-12-11 Service worker: always revalidate site files so updates show without a private tab
+- 2026-12-11 Coach notebook: persistent notes in coach-memory/notes.md (read on start, save_note tool with memory-only GitHub token)
+- 2026-12-11 Coach: wait for board commands and report what was applied/rejected back to the model
+- 2026-12-11 Merge pull request #4 from ophirl/claude/voice-coach
+- 2026-12-11 Coach engine: warm up on key entry, depth 12 default (max 16), 2 lines instead of 3
+- 2026-12-11 Merge pull request #3 from ophirl/claude/voice-coach
+- 2026-12-11 Coach: evaluate_position tool so the model can ask the engine about any line on the fly
+- 2026-12-11 Coach: give the model the engine's full top lines for the viewed position so it can show a better sequence
+- 2026-12-11 Coach: hide Forget key / controls until a key is set (global button style overrode hidden)
+- 2026-12-11 Merge pull request #2 from ophirl/claude/voice-coach
+- 2026-12-11 Add voice coach tab (tap-to-talk, direct Anthropic API, session-only key) and XSS/CSP hardening
+- 2026-12-11 Merge pull request #1 from ophirl/claude/facts-layer
+- 2026-12-11 Document the AI layer, hosting and tests in the README
+- 2026-12-11 Keep command buttons enabled without a game; scope dossier button state to its own panel
+- 2026-12-11 Add viewer command language: parser, board adapter, paste box and ?cmd= URL parameter
+- 2026-12-11 Add dossier exporter (JSON + Markdown), schema file, validator and Report-tab buttons
+- 2026-12-11 Use relative paths for classification icons so the site works from a sub-folder (GitHub Pages)
+- 2026-12-11 Add fact layer (facts.js), facts panel, and 'I played' selector
+- 2025-10-23 Update drag logic for parity

@@ -1,0 +1,22 @@
+# Decision log
+
+Each decision with its reason, so it is not reopened by accident. Add new rows; never delete one,
+mark it superseded instead.
+
+| Area | Decision | Why |
+|---|---|---|
+| Coach model | Claude Sonnet 5.5, streaming, tools: evaluate_position, position_facts, save_note | Good enough for short coaching; engine facts keep it grounded |
+| Answer length | About 45 words, hard cap 55 (`limitReply` in `prompt.js`) | Replies are spoken and shown in a three-line bubble; the owner found longer ones too long |
+| Claims | No numbers unless crucial; fork/pin/skewer, piece ownership and "what it attacks" only from engine facts; one verdict per answer | The coach invented facts and contradicted itself in saved transcripts |
+| Mistake routine | Three steps: opponent scan, strategic scan, blunder check | The owner's own routine; the checks/captures/threats step was removed on request |
+| Player side | "I played" is set from the app's known player; the picker is hidden; the coach follows what the person says | The coach assumed White or asked every time |
+| Labels and accuracy | From winning chances (`winChance.js`), steepness 0.0031, verdict must hold over the last 3 search depths, default depth 14 | Fitted on one chess.com-reviewed game; accuracy and Elo still differ from chess.com |
+| Tactics | Own detectors in `tactics.js` (no Lichess code, no new library) | Licence (AGPL) and size; owner chose the "middle path" |
+| Phone layout | Chess.com-style: avatar circle plus fixed-size bubble (head + three lines, sized in em), no page counter, no "Best was" line, player bars hidden while the coach shows | Owner's request; nothing may jump when text changes |
+| Panel clean-up | Hidden by CSS: Options heading, voice picker, New conversation, Forget key, Coach notebook heading, "I played" picker | Owner's request; the token field still opens when Save transcript needs it |
+| API key | Always-visible box, applied on paste, never stored | Owner's request; security rule in CLAUDE.md |
+| Voice | Tap the mic once for conversation mode; Stop ends it; talk-over always on | Owner's request |
+| Echo | The microphone hears the coach clearly, so its own words are filtered by comparing with the last 90 s of spoken text; pause-split pieces are sent as one utterance after 1.4 s; mic restarts back off to 30 s | Found with the mic log in transcript 2026-12-16T1225 |
+| Diagnostics | "Mic test" button and a "Mic log" section in every saved transcript | To find out what the phone microphone really does instead of guessing |
+| Testing | No replay test set for the coach; read the code before shipping | Owner's decision: too much machinery for the size of the app |
+| Transcripts | Keep all; archive rather than delete if tidying | Future analysis and history |
