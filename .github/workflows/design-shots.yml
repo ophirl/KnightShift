@@ -1,6 +1,6 @@
 name: Design screenshots
 
-# Takes before (main) and after (claude/night-shift-logo) pictures of the header and Coach tab.
+# Takes before (main) and after (claude/night-shift-logo) pictures of the header and Coach tab (rerun: phone name).
 # Runs only on a push to this branch; publishes the pictures on logo-shots-results.
 on:
   push:
