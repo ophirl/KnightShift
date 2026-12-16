@@ -134,6 +134,10 @@ export class Coach {
             this.#refreshUi();
             this.#status('Key is held in memory for this tab only.');
         });
+        // Pasting a key applies it at once (no need to tap "Use key"); the field is cleared as before.
+        $('#coach-key').on('input paste', () => setTimeout(() => {
+            if (/^sk-[\w-]{30,}$/.test(String($('#coach-key').val() || '').trim())) $('#coach-use-key').trigger('click');
+        }, 0));
         $('#coach-forget-key').on('click', () => {
             this.#endConverse();
             this.#cancelAll();
