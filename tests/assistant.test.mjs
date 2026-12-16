@@ -383,3 +383,19 @@ console.log('restart delay ok');
     assert.match(md, /Engine: Stockfish 17 Lite/);
     console.log('engine label ok');
 }
+
+// Real phone log (2026-12-16T1551): the coach's own voice misheard must not interrupt it or be sent as a question
+{
+    const { isEcho, isEchoLoose, echoSimilarity } = await import('../src/assistant/speech.js');
+    const ref = "You had a fine Caro-Kann and were slightly better after White's 12th move. The first turning point was 14...Ne4, which gave the advantage back. The engine preferred b5. Want me to go deeper into either? After White's 12th move, castling queenside, you were clearly better.";
+    assert.equal(isEcho("You had a fine Car O'Conn and we're", ref), true);
+    assert.equal(isEcho('After whites 12 move castle in queen', ref), true);
+    assert.equal(isEcho("You had a fine Car O'", ref), true);
+    assert.equal(isEchoLoose("You had a fine Car O'Conn and we're", ref), true);
+    // a person really talking over the coach still gets through
+    assert.equal(isEcho('yeah of course but what you need to show me is move seven', ref), false);
+    assert.equal(isEcho('wait why was that move a mistake exactly', ref), false);
+    assert.ok(echoSimilarity('the engine preferred b5', ref) > 0.9);
+    assert.ok(echoSimilarity('completely different words about rooks and pawns', ref) < 0.6);
+    console.log('misheard echo ok');
+}
