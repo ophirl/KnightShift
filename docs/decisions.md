@@ -20,3 +20,4 @@ mark it superseded instead.
 | Diagnostics | "Mic test" button and a "Mic log" section in every saved transcript | To find out what the phone microphone really does instead of guessing |
 | Testing | No replay test set for the coach; read the code before shipping | Owner's decision: too much machinery for the size of the app |
 | Transcripts | Keep all; archive rather than delete if tidying | Future analysis and history |
+| Positional + plans | Own `positional.js` and rule-based `plans.js`, no library; plans are offered only with measured evidence and presented as ideas to check | No suitable library exists (Chess K-MAPS scores five factors only; Stockfish 17 has no classical eval trace); the coach must not invent plans |

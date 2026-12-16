@@ -5,3 +5,4 @@ Things known to be unfinished or unverified. Remove an item when done.
 - Confirm on a phone that talking over the coach works (read the next transcript's Mic log).
 - Calibrate accuracy / Elo / Great moves with more chess.com-reviewed games.
 - The rooster image's licence is unknown (supplied by the owner); swap if that matters.
+- Layers 3 and 4 are new and untested with the real coach: check later transcripts for wrong or useless positional claims and plans, and tune the rules.

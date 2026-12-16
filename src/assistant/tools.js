@@ -5,6 +5,8 @@ import { Chess } from '../../libs/chess.js';
 import { linesRows } from './engineLines.js';
 import { positionFacts } from '../analysis/facts.js';
 import { tacticFacts } from '../analysis/tactics.js';
+import { positionalFacts } from '../analysis/positional.js';
+import { planFacts } from '../analysis/plans.js';
 
 export const MAX_TOOL_ROUNDS = 5;
 export const DEFAULT_DEPTH = 12;
@@ -45,7 +47,7 @@ TOOLS.push(FACTS_TOOL);
 
 export function formatFactsResult({ fen, played }) {
     const c = new Chess(fen);
-    const f = { ...positionFacts(c), tactics: tacticFacts(c) };
+    const f = { ...positionFacts(c), tactics: tacticFacts(c), positional: positionalFacts(c), plans: planFacts(c) };
     const head = `${played.length ? 'After ' + played.join(' ') + ': ' : ''}${c.turn() === 'w' ? 'White' : 'Black'} to move. Measured facts (counts, not judgements):`;
     return `${head}\n${JSON.stringify(f)}`;
 }
