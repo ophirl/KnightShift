@@ -12,8 +12,8 @@ export class GameStats {
      * @param {string} blackName - Black player name
      */
     static render(container = '.game-stats', analysis, whiteName = 'White', blackName = 'Black') {
-        if (!analysis) {
-            // No analysis yet: say so instead of showing zeros and a made-up 1400 rating
+        if (!analysis || document.body.classList.contains('no-game')) {
+            // No game or no analysis yet: say so instead of showing zeros and a made-up 1400 rating
             $(container).empty().append('<div class="stats-empty"><p class="stats-empty-title">No summary yet</p><p class="stats-empty-text">Load a game and the accuracy, move counts and estimated rating for both players will show here once it has been analysed.</p></div>');
             return;
         }
