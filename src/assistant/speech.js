@@ -175,7 +175,10 @@ export class Speaker {
  * speaker: too short to be a real interruption, or nearly all its words are in the coach's reply.
  */
 export function isEcho(heard, reply) {
-    const words = t => String(t || '').toLowerCase().match(/[a-z0-9']+/g) || [];
+    // "d four" / "d 4" and "d4" are the same square when heard from a recogniser
+    const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
+    const squares = t => String(t || '').toLowerCase().replace(/\b([a-h])\s+(one|two|three|four|five|six|seven|eight|[1-8])\b/g, (m, f, n) => f + (NUM[n] || n));
+    const words = t => squares(t).match(/[a-z0-9']+/g) || [];
     const h = words(heard);
     const ref = words(reply);
     const refSet = new Set(ref);
@@ -187,7 +190,7 @@ export function isEcho(heard, reply) {
     const novel = h.filter(w => !(refSet.has(w) || ref.some(r => near(w, r))));
     // a one-word command like "stop" is a real interruption unless the coach is saying that word itself
     if (novel.some(w => STOP_WORDS.has(w))) return false;
-    return novel.length < 3;
+    return novel.length < 2;
 }
 
 /**

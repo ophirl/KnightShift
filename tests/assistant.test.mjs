@@ -361,3 +361,13 @@ assert.ok(restartDelay(3) > restartDelay(1));
 assert.equal(restartDelay(20), 30000);
 // worst case: one restart per 30 s => at most 2 beeps a minute once settled
 console.log('restart delay ok');
+
+// Real phone log (2026-12-16T1255): pure echo stays echo, the person's first new words interrupt sooner
+{
+    const ref = 'Black missed it, then walked the king into your attack. Your check ignored the threat, so the engine rated the position as good for black. The first real slip was nine. queen to g4, check.';
+    assert.equal(isEcho('bishop to b3 which stops that', ref + ' bishop to b3, which stops that.'), true);
+    assert.equal(isEcho('ner', ref), true);
+    assert.equal(isEcho('the first real slip was nine', ref), true);
+    assert.equal(isEcho('black mist hit', ref), false);
+    assert.equal(isEcho('queen to g4 check okay so what was', ref), false);
+}
