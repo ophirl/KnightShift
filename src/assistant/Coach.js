@@ -7,6 +7,7 @@ import { buildRequestBody, userMessage, splitReply, trimHistory, stripThinking, 
 import { streamMessage } from './anthropicClient.js';
 import { engineLinesText } from './engineLines.js';
 import { engineLabel } from '../evaluation/Engine.js';
+import { planPlaySync } from './playSync.js';
 import { ClassicalEval, classicalForCoach } from '../evaluation/ClassicalEval.js';
 import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult } from './tools.js';
 import { Analyzer } from './analyzer.js';
@@ -54,6 +55,7 @@ export class Coach {
 
     constructor(chessUI) {
         this.#chessUI = chessUI;
+        this.#chessUI.commands.playSync = this.#playSync;
         this.#bind();
         this.#refreshUi();
         this.#loadMemory();
@@ -289,6 +291,7 @@ export class Coach {
         if (this.#abort) this.#abort.abort();
         this.#abort = null;
         this.#speaker.cancel();
+        this.#chessUI.commands.stopPlay();
         if (this.#analyzer) this.#analyzer.stop();
         if (this.#listening) this.#listener.abort();
         this.#listening = false;
@@ -380,6 +383,7 @@ export class Coach {
     /** Stop the coach (speech and any reply still arriving) so the person can speak. */
     #interrupt() {
         if (!this.#coachTalking()) return;
+        this.#chessUI.commands.stopPlay();
         this.#micLog.add('INTERRUPT: stopping the coach');
         this.#speaker.cancel();
         if (this.#abort) { this.#abort.abort(); this.#abort = null; }
@@ -456,6 +460,29 @@ export class Coach {
     }
 
     #classical = null;
+    #sentences = [];         // sentences of the current reply, as spoken
+    #sentenceStarted = [];   // when each began (the board follows them during a `play` line)
+
+    /** Ties a `play` line to the voice: the board shows each move as the coach begins the sentence naming it. */
+    #playSync = steps => {
+        if (!this.#speaker.supported || !this.#sentences.length) return null;
+        const at = planPlaySync(this.#sentences, steps);
+        if (!at) return null;
+        const wait = (idx, cancelled) => new Promise(res => {
+            const t0 = Date.now();
+            const tick = () => {
+                if (cancelled()) return res(false);
+                if (this.#sentenceStarted[idx]) return res(true);
+                const sy = this.#speaker.synth;
+                const quiet = !(sy && (sy.speaking || sy.pending));
+                // the voice stopped (finished, cut off, interrupted) before reaching it: carry on at a fixed pace
+                if ((quiet && Date.now() - t0 > 800 && Date.now() - (this.#speaker.lastEnd || 0) > 1500) || Date.now() - t0 > 60000) return res(false);
+                setTimeout(tick, 80);
+            };
+            tick();
+        });
+        return { at, wait };
+    };
 
     /** Which engine analyses the game, as one line (also shown on the page). */
     #engineName() {
@@ -566,7 +593,12 @@ export class Coach {
         if (this.#spokenText) this.#spokenHistory.push({ at: Date.now(), text: this.#spokenText });
         this.#following = speakOn(); this.#spokenText = ''; this.#spoken = 0; this.#manualPage = null; this.#replyText = '';
         let issued = 0;
-        const say = sentence => { this.#spokenText += ' ' + sentence; const idx = issued++; this.#speaker.speak(sentence, () => { this.#spoken = idx + 1; if (this.#manualPage == null) this.#showReply(this.#replyText); }); };
+        this.#sentences = []; this.#sentenceStarted = [];
+        this.#chessUI.commands.stopPlay();
+        const say = sentence => {
+            this.#spokenText += ' ' + sentence; const idx = issued++; this.#sentences.push(sentence);
+            this.#speaker.speak(sentence, () => { this.#sentenceStarted[idx] = Date.now(); this.#spoken = idx + 1; if (this.#manualPage == null) this.#showReply(this.#replyText); });
+        };
         let shown = '';
         const usage = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
         this.#status('Thinking…');

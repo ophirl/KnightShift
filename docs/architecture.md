@@ -9,7 +9,7 @@ Where things live and what each part does. Update this file when a module is add
 - `src/assistant/` the coach: `Coach.js` (UI, speech, conversation), `prompt.js` (all rules and
   the hard reply-length cap), `tools.js` (evaluate_position, position_facts, save_note),
   `speech.js` (voices, listener, echo tests), `micDiag.js` (mic log, Mic test, utterance buffer),
-  `report.js` (transcript markdown), `memory.js` (notes repo), `tokenStore.js`.
+  `playSync.js` (ties a `play` line to the spoken sentences), `report.js` (transcript markdown), `memory.js` (notes repo), `tokenStore.js`.
 - `src/commands/` viewer commands the coach emits (show, arrows, highlight, ghost, variation,
   play, clear), parsed in `parser.js`, applied in `CommandRunner.js`.
 
