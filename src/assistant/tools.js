@@ -45,6 +45,17 @@ export const FACTS_TOOL = {
 };
 TOOLS.push(FACTS_TOOL);
 
+export const OPENING_TOOL = {
+    name: 'opening_book',
+    description: "Opening book lookup (bundled ECO line list, names only, no statistics). Returns the opening's name and ECO code, how many plies of the game stayed on a listed line, the first move that left the list, and the moves the book lists at that point. With no input it uses the whole game; pass moves (SAN from the starting position, e.g. '1. d4 d5 2. Nc3') to look up any line. Use it for every question about the opening, theory or where the game left the book; never name an opening from memory.",
+    input_schema: { type: 'object', properties: { moves: { type: 'string', description: "Optional SAN moves from the starting position." } } },
+};
+TOOLS.push(OPENING_TOOL);
+
+export function formatOpeningResult(book) {
+    return `Opening book result (not engine evaluation):\n${JSON.stringify(book)}`;
+}
+
 export function formatFactsResult({ fen, played }, classical = null) {
     const c = new Chess(fen);
     const f = { ...positionFacts(c), tactics: tacticFacts(c), positional: positionalFacts(c), plans: planFacts(c) };

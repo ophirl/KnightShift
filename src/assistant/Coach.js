@@ -9,7 +9,8 @@ import { engineLinesText } from './engineLines.js';
 import { engineLabel } from '../evaluation/Engine.js';
 import { planPlaySync } from './playSync.js';
 import { ClassicalEval, classicalForCoach } from '../evaluation/ClassicalEval.js';
-import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult } from './tools.js';
+import { openingBook, canonicalSans } from '../analysis/openingBook.js';
+import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult, formatOpeningResult } from './tools.js';
 import { Analyzer } from './analyzer.js';
 import { Memory } from './memory.js';
 import { transcriptMarkdown, reportFileName } from './report.js';
@@ -502,6 +503,19 @@ export class Coach {
             this.#bubble('note', `📝 Saved note: ${r.note}`);
             this.#memStatus(this.#memSummary());
             return { type: 'tool_result', tool_use_id: call.id, content: 'Saved.' };
+        }
+        if (call.name === 'opening_book') {
+            try {
+                let sans;
+                if (call.input && call.input.moves) {
+                    const r = canonicalSans(call.input.moves);
+                    if (r.error) return fail(r.error);
+                    sans = r.sans;
+                } else {
+                    sans = (this.#chessUI.moveTree.mainline || []).map(n => n.move && n.move.san).filter(Boolean);
+                }
+                return { type: 'tool_result', tool_use_id: call.id, content: formatOpeningResult(openingBook(sans)) };
+            } catch { return fail('Could not look up the opening.'); }
         }
         if (call.name === 'position_facts') {
             try {
