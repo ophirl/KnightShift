@@ -4395,3 +4395,21 @@ body.no-game #coach-tab .user-side-picker { display: none; }
     body[data-tab="games"] .bottom-content { display: none; }
     body[data-tab="games"] .recent-games { min-height: 55vh; }
 }
+
+/* The rooster coach moves while it talks: a small bob and head tilt, still when idle */
+@keyframes rooster-talk {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-4px) rotate(-4deg); }
+    50% { transform: translateY(0) rotate(0deg); }
+    75% { transform: translateY(-3px) rotate(4deg); }
+}
+.coach-stage.speaking .coach-avatar,
+.coach-stage.talking .coach-avatar {
+    animation: rooster-talk 0.6s ease-in-out infinite;
+    transform-origin: 50% 90%;
+}
+@media (prefers-reduced-motion: reduce) {
+    .coach-stage.speaking .coach-avatar,
+    .coach-stage.talking .coach-avatar { animation: none; }
+}
+.coach-empty-btn { display: block; margin: 0 auto; }

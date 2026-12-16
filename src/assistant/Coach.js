@@ -21,6 +21,7 @@ import { parseCommands } from '../commands/parser.js';
 import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, isEchoLoose, stripEchoPrefix, restartDelay } from './speech.js';
 
 export class Coach {
+    #talkTimer = null;
     #key = null;
     #chessUI;
     #messages = [];
@@ -172,6 +173,8 @@ export class Coach {
         const refreshBadge = () => { try { const t = this.#engineName(); if (badge.text() !== t) badge.text(t); $('.settings-engine-line').text(t ? 'Engine: ' + t : ''); } catch { /* settings not ready */ } };
         refreshBadge();
         setInterval(refreshBadge, 2000);
+        // the rooster moves while its voice is playing, and is still otherwise
+        setInterval(() => { const sy = this.#speaker.synth; $('#coach-stage').toggleClass('speaking', !!(sy && sy.speaking && !sy.paused)); }, 250);
         this.#speaker.onEvent = m => this.#micLog.add(m);
         $('#coach-mic').on('click', () => this.#toggleMic());
         // talk-over choice is remembered on this phone (not secret); on unless switched off
@@ -222,6 +225,8 @@ export class Coach {
         if (b.is('#coach-stage-bubble')) {
             $('#coach-stage-text').text(text);
             b.toggleClass('thinking', text === '…');
+            // the rooster bobs briefly when new words appear (even with the voice off)
+            if (text && text !== '…') { clearTimeout(this.#talkTimer); $('#coach-stage').addClass('talking'); this.#talkTimer = setTimeout(() => $('#coach-stage').removeClass('talking'), 1400); }
             StageHeader.refresh();
         } else b.text(text);
     }
