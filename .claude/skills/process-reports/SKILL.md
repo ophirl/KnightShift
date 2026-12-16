@@ -46,6 +46,15 @@ outcomes in your report so nothing is lost.
    - Test every change before it ships: `for t in tests/*.mjs; do node $t; done` must all pass,
      and for anything visible run the page in headless Chromium (Playwright) and check it. Add a
      test for each bug you fix when practical. If a test fails, fix it or drop that change.
+   - Regression check before shipping: the codebase is small, so read it. Re-read the ledger
+     summaries and the code touched by earlier fixes (the same files and the prompt rules), and
+     judge whether this change could undo or conflict with one of them (for example a new prompt
+     rule that contradicts an old one, or CSS that overrides an earlier layout fix). Say in the PR
+     what you checked. There is deliberately no replay test set: only if a regression slips
+     through, tell the user and propose a small script that replays saved transcripts through the
+     free checks (rules and engine facts, no live coach).
+   - Keep every saved transcript; never delete reports unless the user asks. Prefer an `archive/`
+     folder to deleting if asked to tidy up.
    - Commit with the usual trailers, push, and open a PR (a PR from a `noreply@anthropic.com`
      commit auto-merges, so it goes live: say so).
    - Record the report in the ledger straight away with its outcome and PR numbers, even when
