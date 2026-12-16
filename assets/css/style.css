@@ -4260,3 +4260,6 @@ select {
 @media (max-width: 655px) {
     .coach-stage-main { height: 9.5em; }
 }
+
+/* The API key field is always visible: no tappable heading. */
+#coach-key-row > summary { display: none; }
