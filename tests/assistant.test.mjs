@@ -371,3 +371,15 @@ console.log('restart delay ok');
     assert.equal(isEcho('black mist hit', ref), false);
     assert.equal(isEcho('queen to g4 check okay so what was', ref), false);
 }
+
+// engine label (page badge + transcript header)
+{
+    const { engineLabel } = await import('../src/evaluation/Engine.js');
+    assert.equal(engineLabel({ engineType: 'stockfish-17-lite', online: true, isolated: true }), 'Stockfish 17 Lite · online lookup (Lichess cloud) on');
+    assert.equal(engineLabel({ engineType: 'stockfish-17-lite', online: false, isolated: false }), 'Stockfish 17 Lite (single-thread) · online lookup off');
+    assert.equal(engineLabel({ engineType: 'stockfish-11-classic', online: true }), 'Stockfish 11 classic (local, with breakdown) · online lookup off (classic mode)');
+    const { transcriptMarkdown } = await import('../src/assistant/report.js');
+    const md = transcriptMarkdown([], { game: 'A vs B', engine: 'Stockfish 17 Lite · online lookup on' });
+    assert.match(md, /Engine: Stockfish 17 Lite/);
+    console.log('engine label ok');
+}

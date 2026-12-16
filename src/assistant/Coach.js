@@ -6,6 +6,7 @@ import { dossierToMarkdown } from '../analysis/dossier.js';
 import { buildRequestBody, userMessage, splitReply, trimHistory, stripThinking, MODEL } from './prompt.js';
 import { streamMessage } from './anthropicClient.js';
 import { engineLinesText } from './engineLines.js';
+import { engineLabel } from '../evaluation/Engine.js';
 import { ClassicalEval, classicalForCoach } from '../evaluation/ClassicalEval.js';
 import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult } from './tools.js';
 import { Analyzer } from './analyzer.js';
@@ -153,6 +154,11 @@ export class Coach {
         });
         $('#coach-report').on('click', () => this.#sendReport());
         $('#coach-mictest').on('click', () => this.#micTest());
+        // small print at the top of the page: which engine is analysing (settings can change, so refresh)
+        const badge = $('<div id="engine-badge" aria-hidden="true"></div>').appendTo('body');
+        const refreshBadge = () => { try { const t = this.#engineName(); if (badge.text() !== t) badge.text(t); } catch { /* settings not ready */ } };
+        refreshBadge();
+        setInterval(refreshBadge, 2000);
         this.#speaker.onEvent = m => this.#micLog.add(m);
         $('#coach-mic').on('click', () => this.#toggleMic());
         // talk-over choice is remembered on this phone (not secret); on unless switched off
@@ -444,6 +450,12 @@ export class Coach {
 
     #classical = null;
 
+    /** Which engine analyses the game, as one line (also shown on the page). */
+    #engineName() {
+        const sm = this.#chessUI.settingsMenu;
+        return engineLabel({ engineType: sm.getSettingValue('engineType') || 'stockfish-17-lite', online: sm.getSettingValue('onlineEngine') !== false, isolated: typeof crossOriginIsolated === 'undefined' || crossOriginIsolated });
+    }
+
     #getAnalyzer() {
         return this.#analyzer ||= new Analyzer(() => this.#chessUI.settingsMenu.getSettingValue('engineType') || 'stockfish-17-lite');
     }
@@ -521,7 +533,7 @@ export class Coach {
         if (!this.#transcript.some(e => e.role === 'coach') && !this.#micLog.size) return this.#status('Nothing to save yet. Talk to the coach first.', true);
         this.#status('Saving the transcript…');
         const game = (() => { try { const g = this.#chessUI.game; return g ? `${g.white?.name || '?'} vs ${g.black?.name || '?'}, ${g.result || ''}` : ''; } catch { return ''; } })();
-        const r = await this.#memory.saveReport(reportFileName(), transcriptMarkdown(this.#transcript, { game, pgn: (() => { try { return this.#chessUI.game?.pgn || ''; } catch { return ''; } })(), version: `page last updated ${document.lastModified}`, micLog: this.#micLog.text() }));
+        const r = await this.#memory.saveReport(reportFileName(), transcriptMarkdown(this.#transcript, { game, pgn: (() => { try { return this.#chessUI.game?.pgn || ''; } catch { return ''; } })(), version: `page last updated ${document.lastModified}`, engine: this.#engineName(), micLog: this.#micLog.text() }));
         this.#status(r.ok ? `Transcript saved (${r.path}). Claude Code can read it from the notes repository.` : r.error, !r.ok);
     }
 
