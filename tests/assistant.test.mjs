@@ -351,6 +351,7 @@ assert.equal(isEcho('knight takes d four the pawn', 'The knight takes d4 and the
 assert.equal(isEcho('stop', 'Black could have played knight takes f3'), false);
 assert.equal(isEcho('stop', 'You should stop and check'), true);
 assert.equal(isEcho('what about the bishop instead', 'Black could have played knight takes f3'), false);
+assert.equal(isEcho('knight takes f3 here wait why not rook', 'Black could have played knight takes f3 here'), false);   // person talking over the coach
 console.log('echo ok');
 
 // beeps: restarts must slow down while nothing is heard, and be capped

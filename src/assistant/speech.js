@@ -177,13 +177,15 @@ export function isEcho(heard, reply) {
     const h = words(heard);
     const ref = words(reply);
     const refSet = new Set(ref);
-    // a one-word command like "stop" is a real interruption unless the coach is saying that word itself
-    if (h.length < 2) return !(h.length === 1 && STOP_WORDS.has(h[0]) && !refSet.has(h[0]));
     const near = (a, b) => a === b
         || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)))
         || (a.length >= 5 && b.length >= 5 && editDistance(a, b) <= 1);
-    const hit = w => refSet.has(w) || ref.some(r => near(w, r));
-    return h.filter(hit).length / h.length >= 0.5;
+    // words that are not the coach's own: the microphone hears the coach and the person at the same
+    // time, so a mixed transcript still counts as the person speaking when enough new words are in it
+    const novel = h.filter(w => !(refSet.has(w) || ref.some(r => near(w, r))));
+    // a one-word command like "stop" is a real interruption unless the coach is saying that word itself
+    if (novel.some(w => STOP_WORDS.has(w))) return false;
+    return novel.length < 3;
 }
 
 const STOP_WORDS = new Set(['stop', 'wait', 'pause', 'hold', 'no', 'quiet', 'enough']);
