@@ -1,4 +1,5 @@
 import { Classification } from '../../classification/MoveClassifier.js';
+import { escapeHtml } from '../../utils/escapeHtml.js';
 
 /**
  * GameStats utility class for displaying player statistics comparison
@@ -59,8 +60,8 @@ export class GameStats {
             .append(this.createMovesSection(analysis))
             .append('<hr class="stats-divider">')
             .append(this.createStatsRow('Estimated Elo', 
-                analysis.white.elo ? Math.ceil(analysis.white.elo / 10) * 10 : 1400, 
-                analysis.black.elo ? Math.ceil(analysis.black.elo / 10) * 10 : 1400, 
+                this.formatElo(analysis.white.elo), 
+                this.formatElo(analysis.black.elo), 
                 true))
             .append(this.createPhaseClassificationsRow('Opening', phaseClassifications?.white?.opening, phaseClassifications?.black?.opening, false))
             .append(this.createPhaseClassificationsRow('Middlegame', phaseClassifications?.white?.middlegame, phaseClassifications?.black?.middlegame, false))
@@ -77,12 +78,18 @@ export class GameStats {
      * @param {string} blackName - Black player name
      * @returns {jQuery} The players header element
      */
+    /** Estimated Elo rounded up to tens; a dash when there is no number (never a made-up 1400). */
+    static formatElo(elo) {
+        return Number.isFinite(elo) && elo > 0 ? Math.ceil(elo / 10) * 10 : '–';
+    }
+
     static createPlayersHeader(whiteName, blackName) {
+        // Names come from the PGN (possibly a shared link), so they are escaped
         return $(`<div class="stats-row">
             <div class="stats-label"></div>
-            <div class="stats-player">${whiteName}</div>
+            <div class="stats-player">${escapeHtml(whiteName)}</div>
             <div class="stats-icon"></div>
-            <div class="stats-player">${blackName}</div>
+            <div class="stats-player">${escapeHtml(blackName)}</div>
         </div>`);
     }
 

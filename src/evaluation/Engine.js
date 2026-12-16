@@ -52,6 +52,10 @@ export class Engine {
     busy = false;
     currentResolve = null;
     currentReject = null;
+    // A search that was stopped but whose closing "bestmove" has not arrived yet.
+    // The next search waits for it, so that late "bestmove" cannot end the new search.
+    stopping = null;
+    activeHandler = null;
 
     constructor({ engineType = 'stockfish-17-lite' } = {}) {
         // The threaded 17 Lite build crashes without cross-origin isolation (static hosting).
@@ -82,7 +86,21 @@ export class Engine {
     
     // Method to abort current evaluation
     abort() {
+        if (!this.worker) return;
         this.worker.postMessage('stop');
+        if (this.activeHandler) {
+            const worker = this.worker;
+            worker.removeEventListener("message", this.activeHandler);
+            this.activeHandler = null;
+            this.stopping = new Promise(done => {
+                const finish = () => { worker.removeEventListener("message", onMessage); clearTimeout(timer); done(); };
+                const onMessage = (event) => {
+                    if (typeof event.data === 'string' && event.data.startsWith("bestmove")) finish();
+                };
+                const timer = setTimeout(finish, 5000);
+                worker.addEventListener("message", onMessage);
+            }).then(() => { this.stopping = null; });
+        }
         if (this.currentResolve) {
             this.currentResolve([]);
             this.currentResolve = null;
@@ -223,6 +241,8 @@ export class Engine {
             }
         }
         
+        if (this.stopping) await this.stopping;
+
         try {
             this.worker.postMessage(`position fen ${fen}`);
             this.worker.postMessage(`go depth ${targetDepth}`);
@@ -260,8 +280,9 @@ export class Engine {
                         }
                     }
 
-                    // Best move or checkmate log indicates end of search
-                    if (message.startsWith("bestmove") || message.includes("depth 0")) {            
+                    // "bestmove" ends every search, also in checkmate or stalemate
+                    // (there Stockfish prints "info depth 0 ..." first, then "bestmove (none)").
+                    if (message.startsWith("bestmove")) {
                         const lines = this.interpret(messages, fen, targetDepth);
                         
                         // Report 100% completion
@@ -274,6 +295,7 @@ export class Engine {
                         }
                         
                         this.worker.removeEventListener("message", messageHandler);
+                        if (this.activeHandler === messageHandler) this.activeHandler = null;
                         this.busy = false;
                         this.currentResolve = null;
                         this.currentReject = null;
@@ -286,6 +308,7 @@ export class Engine {
                 }
             };
 
+            this.activeHandler = messageHandler;
             this.worker.addEventListener("message", messageHandler, { once: false });
             
             // Add safety timeout in case engine gets stuck

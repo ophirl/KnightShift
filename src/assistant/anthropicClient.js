@@ -118,7 +118,11 @@ export async function streamMessage({ apiKey, body, signal, onText, fetchImpl })
             if (e && e.name === 'AbortError') throw e;
             throw new ApiError('The connection dropped mid-reply.', 'network');
         }
-        if (chunk.done) break;
+        if (chunk.done) {
+            // The last event may lack its closing blank line; flush it rather than drop it
+            for (const ev of parser.feed(decoder.decode() + '\n\n')) handle(ev);
+            break;
+        }
         for (const ev of parser.feed(decoder.decode(chunk.value, { stream: true }))) handle(ev);
     }
     return { text, stopReason, usage, content: blocks.filter(Boolean) };

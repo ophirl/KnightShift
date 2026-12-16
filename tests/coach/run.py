@@ -89,6 +89,7 @@ def check(page, case, reply, status):
 
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8766', '-d', str(ROOT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 rows, details, failed = [], [], 0
+stopped = ''  # set when the API itself refuses (bad key, no credit): every later case would fail the same way
 try:
     time.sleep(1)
     with sync_playwright() as p:
@@ -120,9 +121,16 @@ try:
             rows.append(f"| {case['id']} | {verdict} | {'; '.join(fails + warns)} |")
             details.append(f"## {case['id']}: {verdict}\n\n**Asked:** {case['say']}\n\n**Coach:** {reply}\n\n**Board:** ply {state['ply']}, arrows: {', '.join(state['arrows']) or 'none'}\n\n**Status:** {status}\n\n![board]({case['id']}.png)\n")
             print(case['id'], verdict, '; '.join(fails + warns), flush=True)
+            if re.search(r'rejected the key|not allowed|no credit|spend limit', status, re.I):
+                stopped = status
+                print('STOPPED: the API refused the request, so the other cases were not run:', status, flush=True)
+                break
         browser.close()
 finally:
     srv.terminate()
 
-report = f"# Coach test run\n\n{failed} of {len(rows)} failed.\n\n| Case | Result | Notes |\n|---|---|---|\n" + '\n'.join(rows) + '\n\n' + '\n'.join(details)
+report = f"# Coach test run\n\n{failed} of {len(rows)} failed.\n\n" + (f"**Stopped early:** the API refused the request ({stopped}). Fix the key or credit and run again.\n\n" if stopped else '') + f"| Case | Result | Notes |\n|---|---|---|\n" + '\n'.join(rows) + '\n\n' + '\n'.join(details)
 (OUT / 'report.md').write_text(report.replace(KEY, '***') if not MOCK else report)
+print(f'{failed} of {len(rows)} conversations failed' + (f' (stopped early: {stopped})' if stopped else ''), flush=True)
+# A run with any failure, or with no conversation at all, must show as failed in GitHub Actions
+sys.exit(1 if failed or stopped or not rows else 0)
