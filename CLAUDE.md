@@ -1,4 +1,4 @@
-# Knight Shift (repository name: centichess)
+# Night Shift (repository name: centichess)
 
 Chess game-review web app with a spoken AI coach (fork of cooper-ross/centichess, CC0).
 Static ES modules + jQuery, no build step, no backend. Stockfish (WASM) runs in the browser.

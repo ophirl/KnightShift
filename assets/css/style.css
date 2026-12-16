@@ -4285,3 +4285,15 @@ details.coach-memory:not([open]) { display: none !important; }
 
 /* Which engine is analysing, in small print at the very top of the page */
 #engine-badge { position: fixed; top: 0; left: 0; right: 0; z-index: 99999; text-align: center; font-size: 10px; line-height: 12px; padding: 1px 4px; color: #8a8a8a; background: rgba(0,0,0,.35); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Night Shift logo: the rooster from the owner's logo, beside the name */
+.logo { align-items: center; gap: 8px; }
+.logo .logo-mark { width: 30px; height: 30px; display: block; }
+
+@media (max-width: 655px) {
+    /* The logo shows on phones too, with the move counter on the right */
+    .header .logo { display: flex; }
+    .header .logo a { font-size: 18px; }
+    .header .logo .logo-mark { width: 26px; height: 26px; }
+    .header .inner { justify-content: space-between; padding-inline: 12px; }
+}
