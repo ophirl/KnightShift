@@ -1,0 +1,36 @@
+name: Design screenshots
+
+# Takes before (main) and after (claude/design-review-fixes) pictures of each tab.
+# Runs only on a push to this branch; publishes the pictures on design-shots-results.
+on:
+  push:
+    branches: [claude/design-shots]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check out before and after
+        run: |
+          git worktree add "$RUNNER_TEMP/before" origin/main
+          git worktree add "$RUNNER_TEMP/after" origin/claude/design-review-fixes
+      - name: Install browser
+        run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Take pictures
+        run: python tools/design_shots.py "$RUNNER_TEMP/shots" "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
+      - name: Publish
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/shots" || exit 0
+          git init -q -b design-shots-results
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Design screenshots for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" design-shots-results
