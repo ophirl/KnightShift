@@ -158,13 +158,15 @@ export class Speaker {
         if (!this.synth || !text) return;
         try {
             const u = new SpeechSynthesisUtterance(text);
-            if (onStart) u.onstart = () => { try { onStart(); } catch { /* ignore */ } };
-            u.onend = u.onerror = () => { this.lastEnd = Date.now(); };
+            u.onstart = () => { this.#ev(`tts start: ${text.slice(0, 50)}`); if (onStart) try { onStart(); } catch { /* ignore */ } };
+            u.onend = () => { this.lastEnd = Date.now(); this.#ev('tts end'); };
+            u.onerror = e => { this.lastEnd = Date.now(); this.#ev(`tts error: ${e && e.error}`); };
             if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; }
             u.rate = 1.0; u.pitch = 1.0;
             this.synth.speak(u);
         } catch { /* speech failure must never break the reply */ }
     }
+    #ev(m) { try { if (this.onEvent) this.onEvent(m); } catch { /* ignore */ } }
     cancel() { if (this.synth) this.synth.cancel(); }
 }
 

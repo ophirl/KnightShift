@@ -12,6 +12,7 @@ import { Memory } from './memory.js';
 import { transcriptMarkdown, reportFileName } from './report.js';
 import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
+import { MicLog, runMicTest } from './micDiag.js';
 import { parseCommands } from '../commands/parser.js';
 import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, restartDelay } from './speech.js';
 
@@ -30,6 +31,7 @@ export class Coach {
     #converse = false;       // conversation mode: keep listening after each answer
     #converseSince = 0;      // last time something was heard (ms)
     #resumeTimer = null;
+    #micLog = new MicLog();
     #probe = null;
     #spokenText = '';
     #emptyRuns = 0;          // listening sessions in a row that heard nothing (slows the restarts)
@@ -147,6 +149,8 @@ export class Coach {
             this.#status('Key forgotten.');
         });
         $('#coach-report').on('click', () => this.#sendReport());
+        $('#coach-mictest').on('click', () => this.#micTest());
+        this.#speaker.onEvent = m => this.#micLog.add(m);
         $('#coach-mic').on('click', () => this.#toggleMic());
         // talk-over choice is remembered on this phone (not secret); on unless switched off
         try { if (localStorage.getItem('centichess.bargeIn') === '0') $('#coach-barge').prop('checked', false); } catch { /* private mode */ }
@@ -303,10 +307,13 @@ export class Coach {
         $('#coach-mic').addClass('active');
         this.#status('Listening…');
         this.#heard = false;
+        this.#micLog.add(`mic start (coachTalking=${this.#coachTalking()})`);
+        let lastLogged = '';
         this.#listener.start({
             continuous: true,
             onInterim: t => {
                 if (t) { this.#converseSince = Date.now(); this.#heard = true; }
+                if (t && t !== lastLogged) { lastLogged = t; this.#micLog.add(`heard interim [${this.#coachTalking() ? (isEcho(t, this.#echoReference()) ? 'echo' : 'REAL') : 'idle'}]: ${t}`); }
                 // the person talks over the coach: stop the coach as soon as real words are heard
                 if (t && this.#coachTalking() && !isEcho(t, this.#echoReference())) this.#interrupt();
                 else if (!this.#coachTalking()) this.#status('Listening…');
@@ -314,6 +321,7 @@ export class Coach {
             onResult: t => {
                 this.#converseSince = Date.now();
                 this.#heard = true;
+                this.#micLog.add(`heard final [${this.#coachTalking() ? (isEcho(t, this.#echoReference()) ? 'echo' : 'REAL') : 'idle'}]: ${t}`);
                 if (this.#coachTalking() && isEcho(t, this.#echoReference())) return;   // the coach hearing itself
                 this.#interrupt();
                 this.ask(t);
@@ -321,10 +329,11 @@ export class Coach {
                 if (!this.#bargeIn()) this.#listener.abort();
             },
             onError: m => {
+                this.#micLog.add(`mic error: ${m}`);
                 if (/blocked|No microphone|not available|Could not start/.test(m)) { this.#endConverse(); this.#status(m, true); }
                 else if (!/didn't hear/.test(m)) this.#status(m, true);
             },
-            onEnd: () => { this.#listening = false; $('#coach-mic').removeClass('active'); this.#emptyRuns = this.#heard ? 0 : this.#emptyRuns + 1; this.#resumeListening(); },
+            onEnd: () => { this.#micLog.add('mic end'); this.#listening = false; $('#coach-mic').removeClass('active'); this.#emptyRuns = this.#heard ? 0 : this.#emptyRuns + 1; this.#resumeListening(); },
         });
     }
 
@@ -457,6 +466,26 @@ export class Coach {
 
     /** Asks the coach to summarise its difficulties, then stores summary + transcript in the private notes repo. */
     // Saves the whole conversation exactly as it happened (no summary, no model call).
+    /** Guided microphone test (button "Mic test"): finds out what the phone's microphone really does. */
+    async #micTest() {
+        if (!this.#listener.supported) return this.#status('Speech recognition is not available in this browser.', true);
+        if (!this.#speaker.supported) return this.#status('Speech output is not available in this browser.', true);
+        this.#endConverse(); this.#cancelAll();
+        $('#coach-mictest').prop('disabled', true);
+        try {
+            const { findings } = await runMicTest({
+                newListener: () => new Listener(),
+                speaker: this.#speaker,
+                say: t => this.#status(t),
+                wait: ms => new Promise(r => setTimeout(r, ms)),
+                log: m => this.#micLog.add(m),
+            });
+            this.#status(`Mic test done. ${findings.join(' ')} Tap Save transcript to send these results.`);
+        } catch (e) {
+            this.#status(`Mic test failed: ${e && e.message}`, true);
+        } finally { $('#coach-mictest').prop('disabled', false); }
+    }
+
     async #sendReport() {
         if (!this.#memory.connected) {
             // Open the notebook section and put the cursor in the token box so the person can paste it right away
@@ -465,10 +494,10 @@ export class Coach {
             setTimeout(() => $('#coach-token').trigger('focus'), 50);
             return this.#status('Connect the notebook first: paste the GitHub token in the box that just opened (Options, Coach notebook), then tap Use token.', true);
         }
-        if (!this.#transcript.some(e => e.role === 'coach')) return this.#status('Nothing to save yet. Talk to the coach first.', true);
+        if (!this.#transcript.some(e => e.role === 'coach') && !this.#micLog.size) return this.#status('Nothing to save yet. Talk to the coach first.', true);
         this.#status('Saving the transcript…');
         const game = (() => { try { const g = this.#chessUI.game; return g ? `${g.white?.name || '?'} vs ${g.black?.name || '?'}, ${g.result || ''}` : ''; } catch { return ''; } })();
-        const r = await this.#memory.saveReport(reportFileName(), transcriptMarkdown(this.#transcript, { game, pgn: (() => { try { return this.#chessUI.game?.pgn || ''; } catch { return ''; } })(), version: `page last updated ${document.lastModified}` }));
+        const r = await this.#memory.saveReport(reportFileName(), transcriptMarkdown(this.#transcript, { game, pgn: (() => { try { return this.#chessUI.game?.pgn || ''; } catch { return ''; } })(), version: `page last updated ${document.lastModified}`, micLog: this.#micLog.text() }));
         this.#status(r.ok ? `Transcript saved (${r.path}). Claude Code can read it from the notes repository.` : r.error, !r.ok);
     }
 
