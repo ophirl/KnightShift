@@ -110,7 +110,7 @@ export async function runMicTest(env) {
  * question into several fragments). Timer functions are injectable for tests.
  */
 export class UtteranceBuffer {
-    constructor(onUtterance, pauseMs = 1400, timers = { set: setTimeout, clear: clearTimeout }) {
+    constructor(onUtterance, pauseMs = 1400, timers = { set: (f, ms) => setTimeout(f, ms), clear: t => clearTimeout(t) }) {
         this.onUtterance = onUtterance; this.pauseMs = pauseMs; this.timers = timers;
         this.parts = []; this.timer = null;
     }
