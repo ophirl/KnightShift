@@ -4304,7 +4304,7 @@ details.coach-memory:not([open]) { display: none !important; }
 }
 
 
-/* Phones show the Night Shift name too (text only), with the move counter on the right */
+/* Phones show the KnightShift name too (text only), with the move counter on the right */
 @media (max-width: 655px) {
     .header .logo { display: flex; }
     .header .logo a { font-size: 18px; }

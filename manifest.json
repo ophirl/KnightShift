@@ -1,6 +1,6 @@
 {
-    "name": "Night Shift",
-    "short_name": "Night Shift",
+    "name": "KnightShift",
+    "short_name": "KnightShift",
     "description":"Analyze chess games for free, offline or online",
     "categories": ["games", "entertainment", "chess"],
     "start_url": "./index.html",
