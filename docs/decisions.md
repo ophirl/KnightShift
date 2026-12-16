@@ -21,3 +21,4 @@ mark it superseded instead.
 | Testing | No replay test set for the coach; read the code before shipping | Owner's decision: too much machinery for the size of the app |
 | Transcripts | Keep all; archive rather than delete if tidying | Future analysis and history |
 | Positional + plans | Own `positional.js` and rule-based `plans.js`, no library; plans are offered only with measured evidence and presented as ideas to check | No suitable library exists (Chess K-MAPS scores five factors only; Stockfish 17 has no classical eval trace); the coach must not invent plans |
+| Plans by phase | Plans are ranked by a weight per phase (opening / middlegame / endgame, from pieces left and move number), tapered-eval idea from the wiki; plans with weight 0 in a phase are dropped | The wiki treats game phase as a separate axis; development matters in the opening, passed pawns and the king in the endgame |

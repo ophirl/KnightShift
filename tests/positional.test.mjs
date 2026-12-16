@@ -30,4 +30,14 @@ for (const fen of ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '
     const q = L(fen);
     for (const s of ['white', 'black']) for (const x of q[s]) assert.ok(x.plan && x.evidence.length);
 }
+// phase weighting: the same kind of plan ranks differently by phase
+import { phaseOf } from '../src/analysis/plans.js';
+assert.equal(phaseOf(new Chess()).phase, 'opening');
+assert.equal(phaseOf(new Chess('4k3/p7/8/3N4/4P3/8/8/4K3 w - - 0 40')).phase, 'endgame');
+let e = L('8/p7/8/8/4P3/8/8/4K2k w - - 0 40');
+assert.equal(e.phase, 'endgame');
+assert.ok(e.white.some(x => x.kind === 'kingwalk'));
+assert.ok(!e.white.some(x => x.kind === 'development'));
+const o = L('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+assert.equal(o.white[0].kind, 'development');
 console.log('positional tests passed');
