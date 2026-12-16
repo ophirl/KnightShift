@@ -4273,3 +4273,6 @@ select {
    Save transcript needs a token; the side is set automatically and can be corrected by telling the coach. */
 details.coach-memory > summary, .user-side-picker { display: none !important; }
 details.coach-memory:not([open]) { display: none !important; }
+
+/* No saved-note messages, and talking over the coach is always on (no checkbox). */
+#coach-log, label:has(#coach-barge) { display: none !important; }

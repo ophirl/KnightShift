@@ -328,7 +328,7 @@ export class Coach {
         });
     }
 
-    #bargeIn() { return $('#coach-barge').prop('checked'); }
+    #bargeIn() { return true; }   // talking over the coach is always on
 
     // true while the coach is answering or speaking, and for 2.5 s after (its voice still echoing in the room)
     #coachTalking() {
