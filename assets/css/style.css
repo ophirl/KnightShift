@@ -4254,3 +4254,9 @@ select {
     .coach-stage .coach-msg.coach, .coach-stage .coach-msg.coach.thinking, .coach-stage.paged .coach-msg.coach { padding-bottom: 0.7em; }
     .stage-text { font-size: 1.2em; }
 }
+
+/* Bubble without the spare fourth line; API key row without the explanatory paragraph. */
+#coach-key-row .coach-note { display: none; }
+@media (max-width: 655px) {
+    .coach-stage-main { height: 9.5em; }
+}
