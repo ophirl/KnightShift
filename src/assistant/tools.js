@@ -45,9 +45,10 @@ export const FACTS_TOOL = {
 };
 TOOLS.push(FACTS_TOOL);
 
-export function formatFactsResult({ fen, played }) {
+export function formatFactsResult({ fen, played }, classical = null) {
     const c = new Chess(fen);
     const f = { ...positionFacts(c), tactics: tacticFacts(c), positional: positionalFacts(c), plans: planFacts(c) };
+    if (classical) f.classical_eval = classical;
     const head = `${played.length ? 'After ' + played.join(' ') + ': ' : ''}${c.turn() === 'w' ? 'White' : 'Black'} to move. Measured facts (counts, not judgements):`;
     return `${head}\n${JSON.stringify(f)}`;
 }

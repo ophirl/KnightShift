@@ -6,6 +6,7 @@ import { dossierToMarkdown } from '../analysis/dossier.js';
 import { buildRequestBody, userMessage, splitReply, trimHistory, stripThinking, MODEL } from './prompt.js';
 import { streamMessage } from './anthropicClient.js';
 import { engineLinesText } from './engineLines.js';
+import { ClassicalEval, classicalForCoach } from '../evaluation/ClassicalEval.js';
 import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult } from './tools.js';
 import { Analyzer } from './analyzer.js';
 import { Memory } from './memory.js';
@@ -441,6 +442,8 @@ export class Coach {
         } catch { return ''; }
     }
 
+    #classical = null;
+
     #getAnalyzer() {
         return this.#analyzer ||= new Analyzer(() => this.#chessUI.settingsMenu.getSettingValue('engineType') || 'stockfish-17-lite');
     }
@@ -459,7 +462,12 @@ export class Coach {
                 const node = this.#chessUI.moveTree.currentNode;
                 const r = resolveToolInput(call.input, node.move?.after || node.fen);
                 if (r.error) return fail(r.error);
-                return { type: 'tool_result', tool_use_id: call.id, content: formatFactsResult(r) };
+                // "Classic" engine switch: add the old Stockfish's evaluation breakdown (local, only the FEN)
+                let classical = null;
+                if (this.#chessUI.settingsMenu.getSettingValue('engineType') === 'stockfish-11-classic') {
+                    classical = classicalForCoach(await (this.#classical ||= new ClassicalEval()).trace(r.fen));
+                }
+                return { type: 'tool_result', tool_use_id: call.id, content: formatFactsResult(r, classical) };
             } catch { return fail('Could not measure that position.'); }
         }
         if (call.name !== 'evaluate_position') return fail('Unknown tool.');
