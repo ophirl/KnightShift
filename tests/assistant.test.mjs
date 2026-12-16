@@ -399,3 +399,14 @@ console.log('restart delay ok');
     assert.ok(echoSimilarity('completely different words about rooks and pawns', ref) < 0.6);
     console.log('misheard echo ok');
 }
+
+// Real phone log (2026-12-16T1602): the coach's last words glued to the front of the person's reply
+{
+    const { stripEchoPrefix } = await import('../src/assistant/speech.js');
+    const ref = "I think you're saying the arrows on move 15 aren't showing. I'll redraw them from the position before h5. Your h5 was red, and the engine's Bishop takes g6 was blue. Is that what you meant?";
+    const r = stripEchoPrefix("I think you're saying okay anyway let's start from the beginning tell me walk me through movement", ref);
+    assert.match(r, /^(okay )?anyway let's start from the beginning/);
+    assert.equal(stripEchoPrefix('walk me through the whole game from the beginning please', ref), 'walk me through the whole game from the beginning please');
+    assert.equal(stripEchoPrefix("I think you're saying the arrows on move 15 aren't showing", ref), '');
+    console.log('echo prefix ok');
+}
