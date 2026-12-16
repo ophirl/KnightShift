@@ -4282,3 +4282,6 @@ details.coach-memory:not([open]) { display: none !important; }
 /* Bubble without the "Best was ..." line, so it is one row shorter (the coach can still say the best move). */
 .stage-best { display: none !important; }
 @media (max-width: 655px) { .coach-stage-main { height: 8.2em; } }
+
+/* Which engine is analysing, in small print at the very top of the page */
+#engine-badge { position: fixed; top: 0; left: 0; right: 0; z-index: 99999; text-align: center; font-size: 10px; line-height: 12px; padding: 1px 4px; color: #8a8a8a; background: rgba(0,0,0,.35); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

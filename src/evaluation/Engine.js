@@ -33,6 +33,19 @@ const engines = {
 }
 
 
+/**
+ * One short line telling which engine analyses the game (shown on the page and in saved transcripts).
+ * Mirrors the choices Engine makes: the threaded 17 Lite build becomes single-thread without
+ * cross-origin isolation, and classic mode never asks the online lookup.
+ */
+export function engineLabel({ engineType = 'stockfish-17-lite', online = true, isolated = true } = {}) {
+    let type = engineType;
+    if (type === 'stockfish-17-lite' && !isolated) type = 'stockfish-17-lite-single';
+    const e = engines[type] || engines['stockfish-17-lite'];
+    const lookup = e.classic ? 'online lookup off (classic mode)' : online ? 'online lookup (Lichess cloud) on' : 'online lookup off';
+    return `${e.name} · ${lookup}`;
+}
+
 export class Engine {
     currentDepth = 0;
     multiPV = 3;

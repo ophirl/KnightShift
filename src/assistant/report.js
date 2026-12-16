@@ -14,13 +14,13 @@ export function reportFileName(date = new Date()) {
  * entries: [{ role: 'person' | 'coach', text, board? }] in order. "board" is an optional note of
  * what the coach put on the board with that reply. Returns the whole conversation, verbatim.
  */
-export function transcriptMarkdown(entries, { game = '', date = new Date(), pgn = '', version = '', micLog = '' } = {}) {
+export function transcriptMarkdown(entries, { game = '', date = new Date(), pgn = '', version = '', engine = '', micLog = '' } = {}) {
     const body = entries.map(e => {
         const who = e.role === 'person' ? 'PERSON' : 'COACH';
         const board = e.board ? `\n(board: ${scrub(e.board).replace(/\s+/g, ' ').trim()})` : '';
         return `**${who}:** ${scrub(e.text).trim()}${board}`;
     }).join('\n\n');
-    const head = `${game ? `Game: ${game}\n` : ''}${version ? `App version: ${scrub(version)}\n` : ''}`;
+    const head = `${game ? `Game: ${game}\n` : ''}${version ? `App version: ${scrub(version)}\n` : ''}${engine ? `Engine: ${scrub(engine)}\n` : ''}`;
     const pgnBlock = pgn && String(pgn).trim() ? `\n\n## Game PGN\n\n\`\`\`\n${scrub(pgn).trim()}\n\`\`\`` : '';
     const micBlock = micLog && String(micLog).trim() ? `\n\n## Mic log\n\n\`\`\`\n${scrub(micLog).trim()}\n\`\`\`` : '';
     return `# Coach transcript ${date.toISOString()}\n\n${head ? head + '\n' : ''}${body}${pgnBlock}${micBlock}\n`;
