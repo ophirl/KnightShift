@@ -147,6 +147,9 @@ export class Coach {
         // talk-over choice is remembered on this phone (not secret); on unless switched off
         try { if (localStorage.getItem('centichess.bargeIn') === '0') $('#coach-barge').prop('checked', false); } catch { /* private mode */ }
         $('#coach-barge').on('change', e => { try { localStorage.setItem('centichess.bargeIn', e.target.checked ? '1' : '0'); } catch { /* ignore */ } if (this.#converse) { this.#endConverse(); this.#toggleMic(); } });
+        // The key field stays open (the browser may restore an old closed state)
+        const keyRow = document.getElementById('coach-key-row');
+        if (keyRow) { keyRow.open = true; keyRow.addEventListener('toggle', () => { if (!keyRow.open) keyRow.open = true; }); }
         // Options stay open: reopen if anything tries to close them
         const opts = document.querySelector('details.coach-options');
         if (opts) opts.addEventListener('toggle', () => { if (!opts.open) opts.open = true; });
