@@ -202,8 +202,13 @@ export class CommandRunner {
         const play = (chess, { from, to }) => { try { return !!chess.move({ from, to, promotion: 'q' }); } catch (e) { return false; } };
         const line = new Chess(fen);
         if (!arrows.every(a => play(line, a))) {
-            const bad = arrows.find(a => ![fen, flipped].some(f => { try { return play(new Chess(f), a); } catch (e) { return false; } }));
-            if (bad) throw new Error(`${bad.from}-${bad.to} is not a move in the shown position`);
+            // also allowed: moves from the position BEFORE the shown move, so the played move (red) and a
+            // better one (blue) can be drawn on the position after it
+            const node = this.detached ? null : this.ui.moveTree.currentNode;
+            const before = node && node.move && node.move.before;
+            const fens = [fen, flipped, ...(before ? [before] : [])];
+            const bad = arrows.find(a => !fens.some(f => { try { return play(new Chess(f), a); } catch (e) { return false; } }));
+            if (bad) throw new Error(`${bad.from}-${bad.to} is not a move in the shown position or the one before it`);
         }
         this._drawArrows(arrows);
     }
