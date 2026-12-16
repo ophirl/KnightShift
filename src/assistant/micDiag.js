@@ -24,7 +24,7 @@ export function overlap(heard, spoken) {
  * Turns the three test results into plain findings.
  * quiet / echo / voice: { heard: string, endedEarly: boolean, error?: string }
  */
-export function diagnose({ quiet, echo, voice, spokenEcho, keywords = ['banana', 'rocket'] }) {
+export function diagnose({ quiet, echo, voice, spokenEcho, spokenVoice = '', keywords = ['banana', 'rocket'] }) {
     const out = [];
     const err = [quiet, echo, voice].map(r => r && r.error).filter(Boolean)[0];
     if (err) out.push(`PROBLEM: the microphone reported an error: ${err}.`);
@@ -46,7 +46,8 @@ export function diagnose({ quiet, echo, voice, spokenEcho, keywords = ['banana',
     else if (!words(voice.heard).length) out.push(voice.endedEarly
         ? 'Test 3 (you speak over the coach): the phone stopped listening while the coach spoke, so your voice was lost.'
         : 'Test 3 (you speak over the coach): nothing was heard, not even your voice. Either you did not speak, or the phone blocks the microphone while it plays speech.');
-    else out.push(`Test 3 (you speak over the coach): heard "${voice.heard}" but not your test words, so your voice was drowned out by the coach's voice.`);
+    else if (overlap(voice.heard, spokenVoice) < 0.5) out.push(`Test 3 (you speak over the coach): heard "${voice.heard}", which is not what the coach said, so your voice got through (the phone just misheard the words). Interrupting is possible on this phone.`);
+    else out.push(`Test 3 (you speak over the coach): heard "${voice.heard}", which is the coach's own sentence and not your test words, so your voice was drowned out by the coach's voice.`);
     return out;
 }
 
@@ -99,7 +100,7 @@ export async function runMicTest(env) {
     say('Test 3 of 3: while the coach speaks, say "banana rocket" out loud, several times.');
     await wait(1500);
     const voice = await listenFor(15000, spokenVoice);
-    const findings = diagnose({ quiet, echo, voice, spokenEcho });
+    const findings = diagnose({ quiet, echo, voice, spokenEcho, spokenVoice });
     findings.forEach(f => log(`RESULT ${f}`));
     return { findings, results: { quiet, echo, voice } };
 }

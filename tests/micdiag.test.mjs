@@ -19,6 +19,9 @@ assert.match(find(f, 'Test 3'), /stopped listening/);
 // echo turned into wrong words
 f = diagnose({ quiet, echo: { heard: 'sick brown fax jump over a lazy mug', endedEarly: false }, voice: { heard: 'sick brown fax', endedEarly: false }, spokenEcho: spoken });
 assert.match(find(f, 'Test 2'), /mostly NOT what the coach said|DOES hear itself/);
+assert.match(find(f, 'Test 3'), /got through/);
+// only the coach's own sentence heard during test 3: drowned out
+f = diagnose({ quiet, echo: { heard: spoken, endedEarly: false }, voice: { heard: 'knight to f three develops a piece', endedEarly: false }, spokenEcho: spoken, spokenVoice: 'Knight to f three develops a piece and controls the centre' });
 assert.match(find(f, 'Test 3'), /drowned out/);
 
 // background noise and errors are reported
