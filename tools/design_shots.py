@@ -48,6 +48,14 @@ try:
                             }''')
                             page.wait_for_timeout(800)
                             page.screenshot(path=str(OUT / f'{name}-{size}-{state}-coach-rooster.png'))
+                            if name == 'after':
+                                # frames of the talking rooster, for a short animation
+                                page.evaluate("document.getElementById('coach-stage').classList.add('speaking')")
+                                st = page.locator('#coach-stage')
+                                for k in range(8):
+                                    page.wait_for_timeout(75)
+                                    st.screenshot(path=str(OUT / f'frames-{size}-{k}.png'))
+                                page.evaluate("document.getElementById('coach-stage').classList.remove('speaking')")
                     ctx.close()
         b.close()
 finally:
