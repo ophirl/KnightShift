@@ -173,8 +173,10 @@ export class Coach {
         // the rooster's comb and wattles move while the coach is talking (CSS does the moving)
         const avatar = document.getElementById('coach-stage-avatar');
         setInterval(() => {
-            const sy = this.#speaker.synth;
-            avatar?.classList.toggle('talking', !!(sy && sy.speaking));
+            const on = !!this.#speaker.talking;
+            if (!avatar || avatar.classList.contains('talking') === on) return;
+            avatar.classList.toggle('talking', on);
+            this.#micLog.add(`avatar ${on ? 'talking' : 'still'}`);
         }, 120);
         this.#speaker.onEvent = m => this.#micLog.add(m);
         $('#coach-mic').on('click', () => this.#toggleMic());

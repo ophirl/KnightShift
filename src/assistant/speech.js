@@ -139,10 +139,14 @@ export class Speaker {
         this.synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
         this.voice = null;      // chosen in memory only, never stored
         this.onVoices = null;
+        this.live = 0;          // sentences handed to the voice that have not ended yet
         if (this.synth && this.synth.addEventListener) this.synth.addEventListener('voiceschanged', () => this.#refresh());
         this.#refresh();
     }
     get supported() { return !!this.synth; }
+    // true while a sentence is being spoken or queued; does not rely on speechSynthesis.speaking alone,
+    // which some phone browsers report wrongly
+    get talking() { return this.live > 0 || !!(this.synth && this.synth.speaking); }
     get voices() { return this.list || []; }
     #refresh() {
         try {
@@ -159,15 +163,16 @@ export class Speaker {
         try {
             const u = new SpeechSynthesisUtterance(text);
             u.onstart = () => { this.#ev(`tts start: ${text.slice(0, 50)}`); if (onStart) try { onStart(); } catch { /* ignore */ } };
-            u.onend = () => { this.lastEnd = Date.now(); this.#ev('tts end'); };
-            u.onerror = e => { this.lastEnd = Date.now(); this.#ev(`tts error: ${e && e.error}`); };
+            u.onend = () => { this.live = Math.max(0, this.live - 1); this.lastEnd = Date.now(); this.#ev('tts end'); };
+            u.onerror = e => { this.live = Math.max(0, this.live - 1); this.lastEnd = Date.now(); this.#ev(`tts error: ${e && e.error}`); };
             if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; }
             u.rate = 1.0; u.pitch = 1.0;
+            this.live++;
             this.synth.speak(u);
         } catch { /* speech failure must never break the reply */ }
     }
     #ev(m) { try { if (this.onEvent) this.onEvent(m); } catch { /* ignore */ } }
-    cancel() { if (this.synth) this.synth.cancel(); }
+    cancel() { this.live = 0; if (this.synth) this.synth.cancel(); }
 }
 
 /**
