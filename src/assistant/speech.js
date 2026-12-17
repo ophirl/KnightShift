@@ -214,10 +214,12 @@ const longEnough = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').
  * True when what the microphone heard is (mostly) the coach's own voice coming back out of the
  * speaker: too short to be a real interruption, or nearly all its words are in the coach's reply.
  */
-export function isEcho(heard, reply) {
-    // "d four" / "d 4" and "d4" are the same square when heard from a recogniser
+export function isEcho(heard, reply, minNovel = 2) {
+    // "d four" / "d 4" and "d4" are the same square when heard from a recogniser; so are "see one" (c1) and
+    // "to be 7" (b7): the recogniser writes the file letter as the word it sounds like
     const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
-    const squares = t => String(t || '').toLowerCase().replace(/\b([a-h])\s+(one|two|three|four|five|six|seven|eight|[1-8])\b/g, (m, f, n) => f + (NUM[n] || n));
+    const FILE = { be: 'b', bee: 'b', see: 'c', sea: 'c', dee: 'd', gee: 'g' };
+    const squares = t => String(t || '').toLowerCase().replace(/\b([a-h]|be|bee|see|sea|dee|gee)\s+(one|two|three|four|five|six|seven|eight|[1-8])\b/g, (m, f, n) => (FILE[f] || f) + (NUM[n] || n));
     const words = t => squares(t).match(/[a-z0-9']+/g) || [];
     const h = words(heard);
     const ref = words(reply);
@@ -233,7 +235,7 @@ export function isEcho(heard, reply) {
     // a long sentence that does not follow the coach's words letter by letter is the person, even when each
     // word is one the coach used (transcript 2026-12-17T1847: "my question was what was Black's biggest mistake")
     if (h.length >= 5 && letterCount(heard) >= LONG_LETTERS && echoSimilarity(heard, reply) < LOW_ECHO) return false;
-    if (novel.length < 2) return true;
+    if (novel.length < minNovel) return true;
     // new-looking words can be the coach's own voice misheard: judge the whole sentence
     return longEnough(heard) && echoSimilarity(heard, reply) >= SIMILAR_ECHO;
 }
