@@ -8,6 +8,7 @@ Things known to be unfinished or unverified. Remove an item when done.
 - The rooster image's licence is unknown (supplied by the owner); swap if that matters.
 - Layers 3 and 4 are new and untested with the real coach: check later transcripts for wrong or useless positional claims and plans, and tune the rules.
 - Classic engine mode is new: try it on a phone (speed of the asm/wasm build, whether the coach uses the breakdown sensibly). The facts panel does not show the breakdown yet.
+- The animated rooster avatar is checked only in headless Chromium (class toggled by hand, CSS animation runs); not tried on a phone with real speech. Its licence is unknown, like the old rooster.
 
 ## Failed approaches
 Things tried that did not work, so they are not tried again. One line each: what, and why it failed.
