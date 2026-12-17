@@ -16,4 +16,4 @@ Things known to be unfinished or unverified. Remove an item when done.
 ## Failed approaches
 Things tried that did not work, so they are not tried again. One line each: what, and why it failed.
 
-- (none yet)
+- Racing the Lichess lookup against the local engine without cancelling the local search when it had not started yet: when lookups answered fast, unwatched searches piled up in the worker and crashed the browser tab. Each search now has a cancel ticket, and a unit check counts the searches started.

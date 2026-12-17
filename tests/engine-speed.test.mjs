@@ -93,6 +93,24 @@ try {
     assert.equal(lines.length, 3, 'next search got its own lines');
     assert.ok(lines.every(l => l.depth === 12), 'next search finished at its own depth');
 
+    // 3b. Two fast lookups in a row: the second wins while the first search is still stopping.
+    // Its local search must never start (it used to start later, unwatched, and pile up in the worker).
+    let gos = 0;
+    const post = engine.worker.postMessage.bind(engine.worker);
+    engine.worker.postMessage = (m) => { if (String(m).startsWith('go')) gos++; post(m); };
+    lookup = async () => ({ status: 200, ok: true, json: async () => cloud });
+    // (positions used nowhere else, so the lookup's cache does not change later tests)
+    await engine.evaluate('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', 18);
+    await engine.evaluate('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2', 18);
+    await engine.evaluate('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', 18);
+    await new Promise(r => setTimeout(r, 1500));
+    assert.equal(gos, 1, `searches started that nobody waits for: ${gos - 1}`);
+    lookup = async () => ({ status: 404, ok: false });
+    lines = await engine.evaluate('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', 12); // not in the lookup's cache
+    assert.equal(lines.length, 3);
+    assert.ok(lines.every(l => l.depth === 12), 'search after the lookups finished at its own depth');
+    engine.worker.postMessage = post;
+
     // 4. Checkmate / stalemate: no lines, and the search after it is not cut short
     assert.deepEqual(await engine.evaluate('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1', 12), []); // stalemate
     lines = await engine.evaluate(FENS[3], 12);

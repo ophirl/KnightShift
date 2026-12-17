@@ -221,13 +221,16 @@ export class Engine {
         if (!askOnline) return this.#local(fen, targetDepth, verbose, report, fallen);
 
         let localDone = false;
-        const local = this.#local(fen, targetDepth, verbose, report, fallen)
+        const ticket = { cancelled: false };
+        const local = this.#local(fen, targetDepth, verbose, report, fallen, ticket)
             .then(lines => { localDone = true; return lines; });
         const online = onlineEval.lines(fen, targetDepth, this.multiPV).catch(() => null);
         const first = await Promise.race([local.then(lines => ({ local: lines })), online.then(lines => ({ online: lines }))]);
         if ('local' in first) return first.local;
         if (!first.online) return local;
-        // The lookup won: stop the local search (its "bestmove" is awaited before the next search)
+        // The lookup won: stop the local search (its "bestmove" is awaited before the next search).
+        // If the local search has not started yet (it waits for an earlier stop), it must not start.
+        ticket.cancelled = true;
         if (!localDone) this.abort();
         local.catch(() => {});
         report({ depth: targetDepth, targetDepth, percent: 100 });
@@ -235,7 +238,7 @@ export class Engine {
         return first.online;
     }
 
-    async #local(fen, targetDepth, verbose, report, fallen) {
+    async #local(fen, targetDepth, verbose, report, fallen, ticket = null) {
         this.busy = true;
         this.currentDepth = 0;
 
@@ -250,7 +253,8 @@ export class Engine {
             }
         }
 
-        if (this.stopping) await this.stopping;
+        while (this.stopping) await this.stopping;
+        if (ticket?.cancelled) return [];
         this.busy = true;
 
         try {
@@ -269,7 +273,7 @@ export class Engine {
         return new Promise((resolve, reject) => {
             this.currentResolve = resolve;
             this.currentReject = reject;
-            this.retrySearch = fallen < 2 ? () => { clearTimeout(timer); this.#local(fen, targetDepth, verbose, report, fallen + 1).then(resolve, reject); } : null;
+            this.retrySearch = fallen < 2 ? () => { clearTimeout(timer); this.#local(fen, targetDepth, verbose, report, fallen + 1, ticket).then(resolve, reject); } : null;
             let timer = null;
             
             const messageHandler = (event) => {
@@ -323,7 +327,7 @@ export class Engine {
                 this.currentReject = null;
                 if (fallen < 2) {
                     this.fallbackToAlternativeEngine();
-                    this.#local(fen, targetDepth, verbose, report, fallen + 1).then(resolve, reject);
+                    this.#local(fen, targetDepth, verbose, report, fallen + 1, ticket).then(resolve, reject);
                 } else {
                     this.busy = false;
                     resolve([]);
