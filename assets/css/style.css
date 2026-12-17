@@ -4308,7 +4308,6 @@ details.coach-memory:not([open]) { display: none !important; }
 @keyframes rf-wag-r { from { transform: rotate(9deg); } to { transform: rotate(-10deg); } }
 @keyframes rf-beak { from { transform: translateY(0); } to { transform: translateY(7px); } }
 @keyframes rf-bob { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
-@media (prefers-reduced-motion: reduce) { .rooster.talking * { animation: none !important; } }
 
 /* Phones show the KnightShift name too (text only), with the move counter on the right */
 @media (max-width: 655px) {
