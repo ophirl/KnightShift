@@ -350,6 +350,13 @@ assert.equal(isEcho('yes', 'anything'), true);
 // garbled / partial echo of the coach's own words is still echo; a short command is not
 assert.equal(isEcho('knight takes d four the pawn', 'The knight takes d4 and the pawn falls'), true);
 assert.equal(isEcho('stop', 'Black could have played knight takes f3'), false);
+// transcripts 2026-12-17T2029 / T2116: the recogniser writes a file letter as the word it sounds like
+assert.equal(isEcho('to be 7 because', 'Rook to b7, because you were totally winning'), true);
+assert.equal(isEcho('the engine preferred King to see one and the pond', 'The engine preferred king to c1, and the pawn move cost you'), true);
+// transcript 2026-12-17T2128: "sure" 1.9 s after the coach's question was thrown away as echo
+assert.equal(isEcho('sure', 'Want to go through that one?'), true);
+assert.equal(isEcho('sure', 'Want to go through that one?', 1), false);
+assert.equal(isEcho('go', 'Want to go through that one?', 1), true);
 assert.equal(isEcho('stop', 'You should stop and check'), true);
 assert.equal(isEcho('what about the bishop instead', 'Black could have played knight takes f3'), false);
 assert.equal(isEcho('knight takes f3 here wait why not rook', 'Black could have played knight takes f3 here'), false);   // person talking over the coach
