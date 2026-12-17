@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if cat | grep -Eq '\"stop_hook_active\": ?true'; then exit 0; fi; for t in tests/*.mjs; do node \"$t\" >/tmp/ks-test.log 2>&1 || { echo \"Unit test failed: $t\" >&2; tail -20 /tmp/ks-test.log >&2; exit 2; }; done"
+          }
+        ]
+      }
+    ]
+  }
+}
