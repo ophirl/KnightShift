@@ -345,7 +345,7 @@ export class SettingsMenu {
                                     },
                                     {
                                         value: 'stockfish-16-lite',
-                                        label: 'Stockfish 16 Lite'
+                                        label: 'Old Stockfish (plain JavaScript, slow)'
                                     },
                                     {
                                         value: 'stockfish-11',
