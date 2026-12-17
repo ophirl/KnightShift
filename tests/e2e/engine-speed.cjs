@@ -11,7 +11,10 @@
 //
 // Before the fix (GitHub runner, 4 cores): default 7.0 s; "Stockfish 16 NNUE" crashed and fell back
 // to the plain-JavaScript engine, 113 s; "Stockfish 16 Lite" and "Stockfish 11" were both that same
-// plain-JavaScript engine ("Stockfish 2018-07-25 Multi-Variant"), 113 s and 108 s.
+// plain-JavaScript engine ("Stockfish 2018-07-25 Multi-Variant"), 113 s and 108 s; ten moves played on
+// the board took 5.8 s and started 20 engines, 10 left running.
+// After: default 6.5-7.7 s; 16 NNUE runs as 17 Lite, 6.5 s; "Stockfish 11" is Stockfish 11, 12 s;
+// ten board moves 2.2 s with one engine.
 const { chromium } = require('playwright');
 const fs = require('fs');
 
@@ -129,7 +132,7 @@ async function newPage(browser) {
 
         let r;
         try {
-            r = await Promise.race([run, new Promise((_, rej) => setTimeout(() => rej(new Error('timed out')), PER_ENGINE_TIMEOUT_MS))]);
+            r = await Promise.race([run, new Promise((_, rej) => setTimeout(() => rej(new Error('timed out')), PER_ENGINE_TIMEOUT_MS).unref())]);
         } catch (e) {
             r = { engineType, error: e.message };
         }
