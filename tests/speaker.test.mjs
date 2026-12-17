@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+const spoken = [];
+globalThis.speechSynthesis = { speaking: false, getVoices: () => [], speak: u => spoken.push(u), cancel() { spoken.length = 0; }, addEventListener() {} };
+globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+const { Speaker } = await import('../src/assistant/speech.js');
+const s = new Speaker();
+assert.equal(s.talking, false);
+s.speak('one'); s.speak('two');
+assert.equal(s.talking, true, 'talking while sentences are queued even if synth.speaking is false');
+spoken[0].onend();
+assert.equal(s.talking, true);
+spoken[1].onerror({ error: 'x' });
+assert.equal(s.talking, false);
+s.speak('three'); s.cancel();
+assert.equal(s.talking, false, 'cancel clears the count');
+console.log('speaker ok');

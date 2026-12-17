@@ -10,6 +10,8 @@ Things known to be unfinished or unverified. Remove an item when done.
 - Classic engine mode is new: try it on a phone (speed of the asm/wasm build, whether the coach uses the breakdown sensibly). The facts panel does not show the breakdown yet.
 - Engine speed fixes (PR "Faster engine analysis") are measured on a GitHub runner, not yet on a phone: time a review on the phone. Multi-threaded Stockfish would need cross-origin isolation (COOP/COEP headers via the service worker), not tried: it can block other sites' files the page loads.
 - The animated rooster avatar is checked only in headless Chromium (class toggled by hand, CSS animation runs); not tried on a phone with real speech. Its licence is unknown, like the old rooster.
+- Check the next Mic log: no `INTERRUPT` on the coach's own words (squares), one-word answers such as "sure" are submitted at once, and a `mic: start failed (n/3)` line is followed by a working restart. Not tried on a phone.
+- Transcript 2026-12-17T2128: the coach said "Before moves like this, ask the blunder-check question" unprompted; watch for the coach reciting its own routine.
 
 ## Failed approaches
 Things tried that did not work, so they are not tried again. One line each: what, and why it failed.

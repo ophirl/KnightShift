@@ -48,6 +48,7 @@ export class Coach {
         this.ask(clean);
     });
     #lastEcho = { text: '', at: 0 };   // the latest heard text judged to be the coach's own voice
+    #startFails = 0;         // mic start errors in a row (reset when speech is heard)
     #emptyRuns = 0;          // listening sessions in a row that heard nothing (slows the restarts)
     #heard = false;
     #memory = new Memory();
@@ -173,8 +174,10 @@ export class Coach {
         // the rooster's comb and wattles move while the coach is talking (CSS does the moving)
         const avatar = document.getElementById('coach-stage-avatar');
         setInterval(() => {
-            const sy = this.#speaker.synth;
-            avatar?.classList.toggle('talking', !!(sy && sy.speaking));
+            const on = !!this.#speaker.talking;
+            if (!avatar || avatar.classList.contains('talking') === on) return;
+            avatar.classList.toggle('talking', on);
+            this.#micLog.add(`avatar ${on ? 'talking' : 'still'}`);
         }, 120);
         this.#speaker.onEvent = m => this.#micLog.add(m);
         $('#coach-mic').on('click', () => this.#toggleMic());
@@ -310,6 +313,7 @@ export class Coach {
     #toggleMic() {
         if (this.#converse) { this.#endConverse(); this.#status('Conversation ended. Tap the mic to talk again.'); return; }
         this.#converse = true;
+        this.#startFails = 0;
         this.#converseSince = Date.now();
         $('#coach-mic').addClass('live');
         // barge-in: stop speaking / stop an in-flight reply
@@ -337,7 +341,7 @@ export class Coach {
         this.#listener.start({
             continuous: true,
             onInterim: t => {
-                if (t) { this.#converseSince = Date.now(); this.#heard = true; }
+                if (t) { this.#converseSince = Date.now(); this.#heard = true; this.#startFails = 0; }
                 if (t && t !== lastLogged) { lastLogged = t; this.#micLog.add(`heard interim [${this.#spokeRecently() ? (this.#echoNow(t) ? 'echo' : 'REAL') : 'idle'}]: ${t}`); }
                 // the person talks over the coach: stop the coach as soon as real words are heard
                 if (t && this.#spokeRecently() && !this.#echoNow(t)) { this.#interrupt(); this.#utterance.touch(); }
@@ -354,7 +358,14 @@ export class Coach {
             },
             onError: m => {
                 this.#micLog.add(`mic error: ${m}`);
-                if (/blocked|No microphone|not available|Could not start/.test(m)) { this.#endConverse(); this.#status(m, true); }
+                if (/blocked|No microphone|not available|Could not start/.test(m)) {
+                    // on a phone the first try right after the last session ended can fail for a moment
+                    // (transcripts 2026-12-17T2116, T2128): give up only after three failures in a row
+                    this.#startFails++;
+                    this.#status(m, true);
+                    if (this.#startFails >= 3) { this.#micLog.add('mic: giving up after 3 failed starts'); this.#endConverse(); }
+                    else this.#micLog.add(`mic: start failed (${this.#startFails}/3), trying again`);
+                }
                 else if (!/didn't hear/.test(m)) this.#status(m, true);
             },
             onEnd: () => { this.#micLog.add('mic end'); this.#listening = false; $('#coach-mic').removeClass('active'); this.#emptyRuns = this.#heard ? 0 : this.#emptyRuns + 1; this.#resumeListening(); },
@@ -381,7 +392,10 @@ export class Coach {
         const ref = this.#echoReference();
         if (this.#coachTalking()) {
             const now = Date.now();
-            if (isEcho(t, ref)) {
+            // the coach finished more than 1.5 s ago and is not answering: a one-word reply of the person's own
+            // ("sure", "yes") is real; only words that are all the coach's own still count as echo
+            const idle = !this.#busy && !(this.#speaker.talking) && now - (this.#speaker.lastEnd || 0) > 1500;
+            if (isEcho(t, ref, idle ? 1 : 2)) {
                 if (userTail(t, ref)) return false;   // the person's words glued behind the coach's own
                 this.#lastEcho = { text: t, at: now };
                 return true;
