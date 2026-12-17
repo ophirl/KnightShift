@@ -18,7 +18,7 @@ import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
 import { MicLog, runMicTest, UtteranceBuffer } from './micDiag.js';
 import { parseCommands } from '../commands/parser.js';
-import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, isEchoLoose, stripEchoPrefix, restartDelay } from './speech.js';
+import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, isEchoLoose, isEchoFragment, stripEchoPrefix, restartDelay } from './speech.js';
 
 export class Coach {
     #key = null;
@@ -47,6 +47,7 @@ export class Coach {
         this.#micLog.add(`SUBMIT: ${clean}`);
         this.ask(clean);
     });
+    #lastEcho = { text: '', at: 0 };   // the latest heard text judged to be the coach's own voice
     #emptyRuns = 0;          // listening sessions in a row that heard nothing (slows the restarts)
     #heard = false;
     #memory = new Memory();
@@ -374,7 +375,12 @@ export class Coach {
 
     /** Is this heard text the coach's own voice? Strict while it talks, gentle in the seconds after. */
     #echoNow(t) {
-        if (this.#coachTalking()) return isEcho(t, this.#echoReference());
+        if (this.#coachTalking()) {
+            const now = Date.now();
+            if (isEcho(t, this.#echoReference())) { this.#lastEcho = { text: t, at: now }; return true; }
+            // a short garbled re-hearing of an echo line a moment ago is still the coach's own voice
+            return now - this.#lastEcho.at < 1500 && isEchoFragment(t, this.#lastEcho.text);
+        }
         return this.#spokeRecently() && isEchoLoose(t, this.#echoReference());
     }
 

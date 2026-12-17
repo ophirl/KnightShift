@@ -2,7 +2,7 @@
 
 Things known to be unfinished or unverified. Remove an item when done.
 
-- Confirm on a phone that talking over the coach works (read the next transcript's Mic log).
+- Talk-over on a phone is still unconfirmed. Mic logs of 2026-12-17T1357 and T1409 show the echo filter working (177 `[echo]` lines ignored, none submitted), but the only `[REAL]` interrupt during coach speech (T1409, +385.7s "to be fine") was the coach's own "bishop to b5" misheard, 0.3 s after an `[echo]` "to B5"; it stopped the coach and was submitted as the person's reply. Fixed with `isEchoFragment` (a short fragment within 1.5 s of a short echo line that contains it counts as echo; stop words still interrupt). Not tried on a phone. Next: read a transcript where the person really spoke over the coach, and check no real short interruption was swallowed.
 - Calibrate accuracy / Elo / Great moves with more chess.com-reviewed games.
 - The rooster image's licence is unknown (supplied by the owner); swap if that matters.
 - Layers 3 and 4 are new and untested with the real coach: check later transcripts for wrong or useless positional claims and plans, and tune the rules.

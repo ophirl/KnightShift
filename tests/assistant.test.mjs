@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildSystem, boardContext, userMessage, trimHistory, buildRequestBody, splitReply, MODEL } from '../src/assistant/prompt.js';
 import { SseParser, streamMessage, friendlyError } from '../src/assistant/anthropicClient.js';
-import { sanToSpeech, speakMoves, splitSentences, pageSentences, SpokenTextFilter, isEcho, restartDelay } from '../src/assistant/speech.js';
+import { sanToSpeech, speakMoves, splitSentences, pageSentences, SpokenTextFilter, isEcho, isEchoFragment, restartDelay } from '../src/assistant/speech.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; };
 const ta = async (name, fn) => { await fn(); n++; };
@@ -410,3 +410,11 @@ console.log('restart delay ok');
     assert.equal(stripEchoPrefix("I think you're saying the arrows on move 15 aren't showing", ref), '');
     console.log('echo prefix ok');
 }
+
+// short garbled re-hearing of an echo line (transcript 2026-12-17T1409: "to B5" then "to be fine")
+assert.equal(isEchoFragment('to be fine', 'to B5'), true);
+assert.equal(isEchoFragment('stop', 'to B5'), false);
+assert.equal(isEchoFragment('wait to be fine', 'to B5'), false);
+assert.equal(isEchoFragment('why not rook', 'the bishop pins'), false);
+assert.equal(isEchoFragment('so what was the best move', 'to B5'), false);
+console.log('echo fragment ok');
