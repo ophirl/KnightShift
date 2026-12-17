@@ -18,7 +18,7 @@ import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
 import { MicLog, runMicTest, UtteranceBuffer } from './micDiag.js';
 import { parseCommands } from '../commands/parser.js';
-import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, isEchoLoose, stripEchoPrefix, restartDelay } from './speech.js';
+import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, isEchoLoose, isEchoFragment, userTail, stripEchoPrefix, restartDelay } from './speech.js';
 
 export class Coach {
     #key = null;
@@ -47,6 +47,7 @@ export class Coach {
         this.#micLog.add(`SUBMIT: ${clean}`);
         this.ask(clean);
     });
+    #lastEcho = { text: '', at: 0 };   // the latest heard text judged to be the coach's own voice
     #emptyRuns = 0;          // listening sessions in a row that heard nothing (slows the restarts)
     #heard = false;
     #memory = new Memory();
@@ -169,6 +170,12 @@ export class Coach {
         const refreshBadge = () => { try { const t = this.#engineName(); if (badge.text() !== t) badge.text(t); } catch { /* settings not ready */ } };
         refreshBadge();
         setInterval(refreshBadge, 2000);
+        // the rooster's comb and wattles move while the coach is talking (CSS does the moving)
+        const avatar = document.getElementById('coach-stage-avatar');
+        setInterval(() => {
+            const sy = this.#speaker.synth;
+            avatar?.classList.toggle('talking', !!(sy && sy.speaking));
+        }, 120);
         this.#speaker.onEvent = m => this.#micLog.add(m);
         $('#coach-mic').on('click', () => this.#toggleMic());
         // talk-over choice is remembered on this phone (not secret); on unless switched off
@@ -208,8 +215,6 @@ export class Coach {
 
     #status(text, isError = false) { $('#coach-status').text(text).toggleClass('error', !!isError); }
 
-    // One fixed avatar; there is no picker.
-    #avatarSrc() { return 'assets/avatars/rooster.png'; }
 
     // The coach's text sits in a speech bubble next to an avatar; while it is still
     // thinking it is a dotted thought bubble instead.
@@ -273,7 +278,6 @@ export class Coach {
         if (role === 'coach') {
             const b = $('#coach-stage-bubble');
             $('#coach-pager').prop('hidden', true); $('#coach-stage').removeClass('paged');
-            $('#coach-stage-avatar').attr('src', this.#avatarSrc());
             this.#setText(b, text);
             b.scrollTop(0);
             return b;
@@ -374,8 +378,18 @@ export class Coach {
 
     /** Is this heard text the coach's own voice? Strict while it talks, gentle in the seconds after. */
     #echoNow(t) {
-        if (this.#coachTalking()) return isEcho(t, this.#echoReference());
-        return this.#spokeRecently() && isEchoLoose(t, this.#echoReference());
+        const ref = this.#echoReference();
+        if (this.#coachTalking()) {
+            const now = Date.now();
+            if (isEcho(t, ref)) {
+                if (userTail(t, ref)) return false;   // the person's words glued behind the coach's own
+                this.#lastEcho = { text: t, at: now };
+                return true;
+            }
+            // a short garbled re-hearing of an echo line a moment ago is still the coach's own voice
+            return now - this.#lastEcho.at < 1500 && isEchoFragment(t, this.#lastEcho.text);
+        }
+        return this.#spokeRecently() && isEchoLoose(t, ref) && !userTail(t, ref);
     }
 
     /** The coach is talking now, or spoke within the last 20 s (the recogniser reports echo late). */
