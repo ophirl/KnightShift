@@ -249,6 +249,17 @@ export function isEchoLoose(heard, reply) {
 
 const STOP_WORDS = new Set(['stop', 'wait', 'pause', 'hold', 'no', 'quiet', 'enough']);
 
+/**
+ * A short fragment heard right after an echo line, where the echo is (nearly) inside it: the recogniser
+ * re-heard the coach's own words with a garbled ending ("to B5" then "to be fine", transcript
+ * 2026-12-17T1409). Under MIN_LETTERS and without a stop word, so "stop" and longer speech still interrupt.
+ */
+export function isEchoFragment(heard, previousEcho) {
+    const words = String(heard || '').toLowerCase().match(/[a-z0-9']+/g) || [];
+    if (!words.length || longEnough(heard) || words.some(w => STOP_WORDS.has(w))) return false;
+    return longEnough(previousEcho) ? false : echoSimilarity(previousEcho, heard) >= SIMILAR_ECHO;
+}
+
 function editDistance(a, b) {
     const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
     for (let j = 1; j <= b.length; j++) d[0][j] = j;
