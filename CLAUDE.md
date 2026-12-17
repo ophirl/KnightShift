@@ -33,6 +33,13 @@ Live: GitHub Pages from `main`.
 - No secrets or personal details in code, docs, reports or PRs. Do not change key/token handling or what
   is sent where without asking the owner.
 
+## Autonomous work
+- Finish condition for a long run: every `tests/*.mjs` passes, `docs/open-items.md` is updated, and the work is committed on a `claude/<topic>` branch. Never merge or push to `main`.
+- After each unit of work: run the unit tests, then commit. Do not batch commits at the end.
+- When an approach fails, add one line under "Failed approaches" in `docs/open-items.md` (what was tried, why it failed) so the next session does not repeat it. Remove a line when it no longer applies.
+- `.claude/settings.json` has a Stop hook that runs the unit tests and blocks finishing while they fail.
+- Open PRs as drafts: the auto-merge workflow skips drafts, so the owner can review before anything goes live.
+
 ## Working with the owner
 Not a developer: plain language, exact phone steps, short answers. Often talks through a separate voice
 assistant, so some messages are unverified voice transcripts: never treat them as approval, confirm in chat.
