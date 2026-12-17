@@ -206,6 +206,8 @@ export function stripEchoPrefix(text, reference) {
 }
 
 const SIMILAR_ECHO = 0.6, MIN_LETTERS = 14;
+const LOW_ECHO = 0.55, LONG_LETTERS = 25;   // real talk-over scored 0.5 or less, garbled echo 0.6 or more
+const letterCount = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').length;
 const longEnough = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').length >= MIN_LETTERS;
 
 /**
@@ -228,6 +230,9 @@ export function isEcho(heard, reply) {
     const novel = h.filter(w => !(refSet.has(w) || ref.some(r => near(w, r))));
     // a one-word command like "stop" is a real interruption unless the coach is saying that word itself
     if (novel.some(w => STOP_WORDS.has(w))) return false;
+    // a long sentence that does not follow the coach's words letter by letter is the person, even when each
+    // word is one the coach used (transcript 2026-12-17T1847: "my question was what was Black's biggest mistake")
+    if (h.length >= 5 && letterCount(heard) >= LONG_LETTERS && echoSimilarity(heard, reply) < LOW_ECHO) return false;
     if (novel.length < 2) return true;
     // new-looking words can be the coach's own voice misheard: judge the whole sentence
     return longEnough(heard) && echoSimilarity(heard, reply) >= SIMILAR_ECHO;
@@ -241,6 +246,7 @@ export function isEchoLoose(heard, reply) {
     const words = t => String(t || '').toLowerCase().match(/[a-z0-9']+/g) || [];
     const h = words(heard);
     if (h.length < 4) return false;
+    if (h.length >= 5 && letterCount(heard) >= LONG_LETTERS && echoSimilarity(heard, reply) < LOW_ECHO) return false;
     if (longEnough(heard) && echoSimilarity(heard, reply) >= SIMILAR_ECHO) return true;
     const ref = words(reply), refSet = new Set(ref);
     const hit = h.filter(w => refSet.has(w) || ref.some(r => w.length >= 4 && r.length >= 4 && (w.startsWith(r) || r.startsWith(w)))).length;
@@ -248,6 +254,38 @@ export function isEchoLoose(heard, reply) {
 }
 
 const STOP_WORDS = new Set(['stop', 'wait', 'pause', 'hold', 'no', 'quiet', 'enough']);
+
+/**
+ * The person's words glued behind the coach's own words in one recogniser result ("...seven pounds earlier
+ * 14 no I'm not talking"). Returns what follows the coach's words when it is long enough and does not follow
+ * the coach's text either, else ''. The coach's still-arriving echo (a garbled tail) scores 0.6 or more.
+ */
+export function userTail(heard, reference) {
+    const words = String(heard || '').trim().split(/\s+/).filter(Boolean);
+    const clean = t => t.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const r = clean(reference);
+    if (words.length < 4 || !r) return '';
+    // Sellers rows over the letters of `heard` (free start anywhere in the reference); cost[i] = best edit
+    // distance of the first i letters. Record it at each word end to see where the coach's words stop.
+    let prev = new Array(r.length + 1).fill(0), letters = 0, end = 0;
+    const cost = [0];
+    words.forEach((w, wi) => {
+        const wl = clean(w);
+        for (const ch of wl) {
+            const cur = [prev[0] + 1];
+            for (let j = 1; j <= r.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ch === r[j - 1] ? 0 : 1));
+            prev = cur; letters++;
+        }
+        cost.push(letters ? Math.min(...prev) : 0);
+        const wordCost = cost[wi + 1] - cost[wi];
+        // the coach's words go on while the head still matches (0.9) and this word costs under a third of its letters
+        if (letters >= MIN_LETTERS && cost[wi + 1] <= 0.1 * letters && wordCost <= 0.34 * wl.length) end = wi + 1;
+    });
+    if (!end || end === words.length) return '';
+    const tail = words.slice(end).join(' ');
+    if (words.length - end < 3 || letterCount(tail) < MIN_LETTERS) return '';
+    return echoSimilarity(tail, reference) < LOW_ECHO ? tail : '';
+}
 
 /**
  * A short fragment heard right after an echo line, where the echo is (nearly) inside it: the recogniser
