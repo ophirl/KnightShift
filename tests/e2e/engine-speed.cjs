@@ -3,14 +3,24 @@
 // phone-sized window. The Lichess online lookup is blocked so the times measure the engine in the
 // browser, unless ONLINE=1. Writes a JSON summary to stdout (and to $SPEED_OUT if set).
 //
-// Fails when: the default engine is not Stockfish 17 Lite, a review falls back to another engine,
-// a position gets no evaluation, a review of the sample game (87 half-moves, depth 14) takes longer
-// than BUDGET_MS, or engine workers are left running after a review.
+// Fails when: the default engine is not Stockfish 17 Lite, "Stockfish 11" is not Stockfish 11,
+// a review falls back to another engine, a position gets no evaluation, a review of the sample game
+// (87 half-moves, depth 14) takes longer than BUDGET_MS (default engine) or ENGINE_BUDGET_MS (any
+// other WebAssembly engine), moves played on the board take longer than MOVES_BUDGET_MS, or engine
+// workers are left running.
+//
+// Before the fix (GitHub runner, 4 cores): default 7.0 s; "Stockfish 16 NNUE" crashed and fell back
+// to the plain-JavaScript engine, 113 s; "Stockfish 16 Lite" and "Stockfish 11" were both that same
+// plain-JavaScript engine ("Stockfish 2018-07-25 Multi-Variant"), 113 s and 108 s.
 const { chromium } = require('playwright');
 const fs = require('fs');
 
 const BASE = process.env.BASE_URL || 'http://localhost:8161/centichess';
-const BUDGET_MS = Number(process.env.BUDGET_MS || 60000);
+const BUDGET_MS = Number(process.env.BUDGET_MS || 20000);
+const ENGINE_BUDGET_MS = Number(process.env.ENGINE_BUDGET_MS || 40000);
+const MOVES_BUDGET_MS = Number(process.env.MOVES_BUDGET_MS || 15000);
+// The plain-JavaScript engine is known to be slow (it is labelled so): identify it, skip the review
+const NO_REVIEW = (process.env.NO_REVIEW || 'stockfish-16-lite').split(',');
 const PER_ENGINE_TIMEOUT_MS = Number(process.env.PER_ENGINE_TIMEOUT_MS || 300000);
 const ONLINE = process.env.ONLINE === '1';
 const ENGINES = (process.env.ENGINES || 'stockfish-17-lite,stockfish-16-nnue,stockfish-16-lite,stockfish-11,stockfish-11-classic').split(',');
@@ -50,7 +60,7 @@ async function newPage(browser) {
 
     for (const engineType of ENGINES) {
         const { ctx, page } = await newPage(browser);
-        const run = page.evaluate(async ({ engineType, PGN, DEPTH }) => {
+        const run = page.evaluate(async ({ engineType, PGN, DEPTH, review }) => {
             const root = location.pathname.replace(/\/index\.html$/, '');
             const { Engine } = await import(`${root}/src/evaluation/Engine.js`);
             const { MoveEvaluator } = await import(`${root}/src/evaluation/MoveEvaluator.js`);
@@ -58,6 +68,7 @@ async function newPage(browser) {
 
             // 1. Which build is it, and how long does it take to be ready?
             const probe = new Engine({ engineType });
+            out.wrapperName = probe.engine.name; // the engine the app means to run (before any crash)
             const t0 = performance.now();
             out.idName = await new Promise(res => {
                 let name = null;
@@ -70,8 +81,9 @@ async function newPage(browser) {
                 probe.worker.postMessage('isready');
             });
             out.readyMs = Math.round(performance.now() - t0);
-            out.wrapperName = probe.engine.name;
+            out.nameAfterProbe = probe.engine.name;
             probe.terminate();
+            if (!review) { await new Promise(r => setTimeout(r, 300)); out.workers = window.__workers; return out; }
 
             // 2. A full game review, as the app runs it
             const t1 = performance.now();
@@ -84,9 +96,36 @@ async function newPage(browser) {
             out.emptyPositions = analysis.moves.filter(m => !m.lines || !m.lines.length).length;
             out.minDepth = Math.min(...analysis.moves.filter(m => m.lines && m.lines.length).map(m => m.lines[0].depth));
             await new Promise(r => setTimeout(r, 500));
+
+            // 3. Moves played on the board (default engine only): ten moves one after another, as
+            //    the evaluation queue gets them when the user plays a line
+            if (engineType === 'stockfish-17-lite') {
+                const { EvaluationQueue } = await import(`${root}/src/evaluation/EvaluationQueue.js`);
+                const { Chess } = await import(`${root}/libs/chess.js`);
+                const queue = new EvaluationQueue({ getSettingValue: k => ({ engineType, variationEngineDepth: DEPTH })[k] });
+                queue.displayProgressBar = false;
+                const before = { ...window.__workers };
+                const chess = new Chess();
+                const line = ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6'];
+                const t2 = performance.now();
+                let got = 0;
+                for (let i = 0; i < line.length; i++) {
+                    const prev = chess.fen(); chess.move(line[i]);
+                    const m = chess.history({ verbose: true }).pop();
+                    await Promise.race([
+                        new Promise(done => queue.addToQueue({ id: 'n' + i, move: m, san: m.san }, chess.fen(), prev, r => { if (r.lines && r.lines.length) got++; done(); }, null)),
+                        new Promise(done => setTimeout(done, 60000)),
+                    ]);
+                }
+                out.movesMs = Math.round(performance.now() - t2);
+                out.movesEvaluated = got;
+                out.workersStartedForMoves = window.__workers.started - before.started;
+                out.workersStillRunningAfterMoves = (window.__workers.started - window.__workers.terminated) - (before.started - before.terminated);
+                if (queue.engine) { queue.engine.terminate(); }
+            }
             out.workers = window.__workers;
             return out;
-        }, { engineType, PGN, DEPTH });
+        }, { engineType, PGN, DEPTH, review: !NO_REVIEW.includes(engineType) });
 
         let r;
         try {
@@ -107,16 +146,26 @@ async function newPage(browser) {
         else {
             if (!/Stockfish 17/.test(def.idName || '')) failed.push(`default engine is "${def.idName}", not Stockfish 17`);
             if (def.reviewMs > BUDGET_MS) failed.push(`default engine review took ${def.reviewMs} ms (budget ${BUDGET_MS})`);
+            if (def.movesEvaluated !== 10) failed.push(`moves on the board: ${def.movesEvaluated} of 10 evaluated`);
+            if (def.movesMs > MOVES_BUDGET_MS) failed.push(`moves on the board took ${def.movesMs} ms (budget ${MOVES_BUDGET_MS})`);
+            if (def.workersStartedForMoves > 1) failed.push(`moves on the board started ${def.workersStartedForMoves} engines (one is enough)`);
         }
     }
+    const sf11 = results.find(r => r.engineType === 'stockfish-11');
+    if (sf11 && !sf11.error && !/^Stockfish 11/.test(sf11.idName || '')) failed.push(`"Stockfish 11" runs "${sf11.idName}"`);
     for (const r of results) {
         if (r.error) { failed.push(`${r.engineType}: ${r.error}`); continue; }
         const label = r.wrapperName;
-        if (r.enginesUsed.some(n => n !== label && n !== 'Stockfish Cloud')) failed.push(`${r.engineType}: fell back to ${r.enginesUsed.join(', ')}`);
-        if (r.emptyPositions) failed.push(`${r.engineType}: ${r.emptyPositions} positions without evaluation`);
+        if (r.nameAfterProbe !== label) failed.push(`${r.engineType}: crashed on start and fell back to ${r.nameAfterProbe}`);
+        if (r.idName === 'no answer') failed.push(`${r.engineType}: engine did not answer`);
+        if (r.enginesUsed) {
+            if (r.enginesUsed.some(n => n !== label && n !== 'Stockfish Cloud')) failed.push(`${r.engineType}: fell back to ${r.enginesUsed.join(', ')}`);
+            if (r.emptyPositions) failed.push(`${r.engineType}: ${r.emptyPositions} positions without evaluation`);
+            if (r.engineType !== 'stockfish-17-lite' && r.reviewMs > ENGINE_BUDGET_MS) failed.push(`${r.engineType}: review took ${r.reviewMs} ms (budget ${ENGINE_BUDGET_MS})`);
+        }
         if (r.workers.started !== r.workers.terminated) failed.push(`${r.engineType}: ${r.workers.started - r.workers.terminated} engine workers left running`);
     }
-    const summary = { depth: DEPTH, online: ONLINE, budgetMs: BUDGET_MS, results, failed };
+    const summary = { depth: DEPTH, online: ONLINE, budgetMs: BUDGET_MS, engineBudgetMs: ENGINE_BUDGET_MS, movesBudgetMs: MOVES_BUDGET_MS, results, failed };
     if (process.env.SPEED_OUT) fs.writeFileSync(process.env.SPEED_OUT, JSON.stringify(summary, null, 2));
     if (failed.length) { failed.forEach(f => console.error('FAIL: ' + f)); process.exit(1); }
     console.log('ok: engines identified, reviews complete within budget, no fallbacks, no leaked workers');
