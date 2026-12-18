@@ -1,0 +1,57 @@
+name: Engine speed
+
+# Times the in-browser Stockfish engines (tests/e2e/engine-speed.cjs) on pull requests that touch the
+# engine code, and on demand. No secrets. The site is served like GitHub Pages (no isolation headers).
+on:
+  pull_request:
+    paths:
+      - 'src/evaluation/**'
+      - 'src/engines/**'
+      - 'src/assistant/analyzer.js'
+      - 'sw.js'
+      - 'tests/e2e/engine-speed.cjs'
+      - '.github/workflows/engine-speed.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Serve the site like GitHub Pages
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/site/centichess"
+          python3 -m http.server 8161 -d "$RUNNER_TEMP/site" >/dev/null 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8161/centichess/index.html >/dev/null && break; sleep 1; done
+      - name: Engine speed (local engine only)
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          SPEED_OUT: ${{ runner.temp }}/speed-local.json
+        run: node tests/e2e/engine-speed.cjs
+      - name: Engine speed (default engine with the online lookup, for information)
+        if: always()
+        continue-on-error: true
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          SPEED_OUT: ${{ runner.temp }}/speed-online.json
+          ONLINE: '1'
+          ENGINES: stockfish-17-lite
+        run: node tests/e2e/engine-speed.cjs
+      - name: Summary
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/speed-*.json; do echo "## $(basename $f)"; echo '```json'; cat "$f"; echo '```'; done >> "$GITHUB_STEP_SUMMARY" || true

@@ -68,8 +68,7 @@ export class EvaluationQueue {
             let engine = null;
             
             if (!lines || lines.length < 2) {
-                const engineType = this.settingsMenu?.getSettingValue('engineType') || 'stockfish-17-lite';
-                engine = new Engine({ engineType: engineType });
+                engine = this.getEngine();
                 const depth = this.settingsMenu?.getSettingValue('variationEngineDepth') || 14;
                 lines = await this.evaluateWithEngine(item.fen, depth, 0, 100, engine);
             }
@@ -101,9 +100,6 @@ export class EvaluationQueue {
                 });
             }
 
-            engine.abort();
-            engine.terminate();
-            
             this.updateMiniEvaluationProgress(100);
         } catch (error) {
             console.error("Error during evaluation:", error);
@@ -117,15 +113,27 @@ export class EvaluationQueue {
     }
     
     /**
+     * The one engine used for moves played on the board. It is kept between moves: starting a new
+     * engine for every move meant loading and compiling Stockfish again each time, and the engine
+     * for the position before the move was never stopped, so engines piled up and slowed the phone.
+     * Searches here run one at a time (processQueue), so one engine is enough.
+     */
+    getEngine() {
+        const engineType = this.settingsMenu?.getSettingValue('engineType') || 'stockfish-17-lite';
+        if (!this.engine || !this.engine.worker || this.engineSetting !== engineType) {
+            if (this.engine) this.engine.terminate();
+            this.engine = new Engine({ engineType });
+            this.engineSetting = engineType;
+        }
+        return this.engine;
+    }
+
+    /**
      * Evaluates a position using the engine with progress tracking
      * @private
      */
     async evaluateWithEngine(fen, depth, startProgress, endProgress, engine = null) {
-        if (!engine) {
-            // Get engine type from settings
-            const engineType = this.settingsMenu?.getSettingValue('engineType') || 'stockfish-17-lite';
-            engine = new Engine({ engineType: engineType });
-        }
+        if (!engine) engine = this.getEngine();
 
         return await engine.evaluate(fen, depth, false, (progress) => {
             const scaledProgress = startProgress + (progress.percent * (endProgress - startProgress) / 100);
