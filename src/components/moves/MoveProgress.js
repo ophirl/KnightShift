@@ -46,10 +46,30 @@ export class MoveProgress {
             button.className = 'move-strip-item';
             if (white) button.textContent = `${number}. ${item.san}`;
             else button.textContent = i === 0 ? `${number}… ${item.san}` : item.san;
+            button.dataset.label = white ? button.textContent : `${number}… ${item.san}`;
             if (item.id === node.id) button.setAttribute('aria-current', 'step');
             button.addEventListener('click', () => onSelect(item));
             mid.appendChild(button);
         });
+        MoveProgress.fit(mid);
         strip.appendChild(arrow('Next move', '›', at >= 0 && at < line.length - 1 ? line[at + 1] : (at === -1 ? line[0] : null)));
+    }
+
+    /**
+     * On a narrow phone four moves can be wider than the strip, and the ends were cut off under the arrows
+     * ("…Bxd4", "27. Qx", screen recording 2026-12-18). Drop moves from the end farthest from the current one
+     * until the rest fits, and give a Black move that is now first its move number.
+     */
+    static fit(mid) {
+        const avail = mid.clientWidth;
+        if (!avail) return;   // not laid out (hidden): leave it
+        const width = () => [...mid.children].reduce((w, k) => w + k.getBoundingClientRect().width, 0) + 2 * Math.max(0, mid.children.length - 1);
+        while (mid.children.length > 1 && width() > avail + 1) {
+            const kids = [...mid.children];
+            const cur = Math.max(0, kids.findIndex(k => k.hasAttribute('aria-current')));
+            (kids.length - 1 - cur >= cur ? kids[kids.length - 1] : kids[0]).remove();
+        }
+        const first = mid.firstElementChild;
+        if (first && first.dataset.label) first.textContent = first.dataset.label;
     }
 }

@@ -166,7 +166,7 @@
 								<details id="coach-key-row" open>
 									<summary>Set up the coach (API key)</summary>
 									<p class="coach-note">Needs an Anthropic API key (console.anthropic.com, separate from a claude.ai plan). Use a dedicated key with a low spend limit. The key stays in this tab's memory only: never saved, never sent anywhere except api.anthropic.com. It is gone when you reload or close the tab.</p>
-									<input id="coach-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste API key">
+									<input id="coach-key" class="secret-field" type="text" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" spellcheck="false" placeholder="Paste API key">
 									<div class="dossier-buttons"><button id="coach-use-key" type="button">Use key</button></div>
 								</details>
 								<div id="coach-controls" class="coach-typed" hidden>
@@ -191,7 +191,7 @@
 									<div id="coach-token-row">
 										<p class="coach-note">Optional, lets the coach keep notes between visits in a PRIVATE GitHub repository named <code>centichess-notes</code> (create it first). Paste a GitHub fine-grained token limited to that one repository with Contents: read and write. Tick the box below to keep the token on this phone so you do not have to paste it again; it is ticked by default (untick it to keep the token only until you close the page). If GitHub says the token may also change the app, it is still remembered but you get a warning. Your Anthropic key is never saved.</p>
 										<label class="dossier-verbose"><input type="checkbox" id="coach-remember-token" checked> Remember token on this phone</label>
-										<input id="coach-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="GitHub token">
+										<input id="coach-token" class="secret-field" type="text" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" spellcheck="false" placeholder="GitHub token">
 										<div class="dossier-buttons"><button id="coach-use-token" type="button">Use token</button></div>
 									</div>
 									<div class="dossier-buttons"><button id="coach-remember-anyway" type="button" hidden>Remember anyway</button><button id="coach-forget-token" type="button" hidden>Forget token</button><button id="coach-view-notes" type="button">View notes</button></div>

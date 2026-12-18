@@ -217,6 +217,21 @@ export function stripEchoPrefix(text, reference) {
         const head = words.slice(0, k).join(' ');
         if (letters(head) >= MIN_LETTERS && echoSimilarity(head, reference) >= 0.8) return words.slice(k).join(' ');
     }
+    // A garbled echo: the start of the coach's sentence misheard, then a stretch of it heard cleanly, then the
+    // person ("capture I have one attack on one of your pieces why could play what", transcript 2026-12-18T1818,
+    // where the coach said "Before any capture, ask whether the move uncovers an attack on one of your pieces").
+    // The clean stretch is 18+ letters; the few words before it are mostly the coach's own words too.
+    const refWords = String(reference || '').toLowerCase().match(/[a-z0-9']+/g) || [];
+    const isCoachWord = w => refWords.some(r => r === w || (w.length >= 4 && r.length >= 4 && (r.startsWith(w) || w.startsWith(r))));
+    for (let k = words.length - 1; k >= 2; k--) {
+        for (let j = 1; j <= Math.min(4, k - 1); j++) {
+            const stretch = words.slice(j, k).join(' ');
+            if (letters(stretch) < 18 || echoSimilarity(stretch, reference) < 0.9) continue;
+            const before = words.slice(0, j).map(w => w.toLowerCase().replace(/[^a-z0-9']/g, ''));
+            if (!isCoachWord(before[0]) || before.filter(isCoachWord).length * 2 < before.length) continue;
+            return words.slice(k).join(' ');
+        }
+    }
     return words.join(' ');
 }
 

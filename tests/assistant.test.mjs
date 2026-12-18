@@ -419,6 +419,12 @@ console.log('restart delay ok');
     assert.match(r, /^(okay )?anyway let's start from the beginning/);
     assert.equal(stripEchoPrefix('walk me through the whole game from the beginning please', ref), 'walk me through the whole game from the beginning please');
     assert.equal(stripEchoPrefix("I think you're saying the arrows on move 15 aren't showing", ref), '');
+    // a garbled start, then the coach's words heard cleanly, then the person (transcript 2026-12-18T1818)
+    const ref2 = "That cost about 9.8 pawns. Before any capture, ask whether the move uncovers an attack on one of your pieces.";
+    assert.equal(stripEchoPrefix('capture I have one attack on one of your pieces why could play what exactly sorry', ref2), 'why could play what exactly sorry');
+    // the person quoting the coach keeps their own words
+    assert.equal(stripEchoPrefix('what do you mean attack on one of your pieces', ref2), 'what do you mean attack on one of your pieces');
+    assert.equal(stripEchoPrefix('why is that an attack on one of your pieces exactly', ref2), 'why is that an attack on one of your pieces exactly');
     console.log('echo prefix ok');
 }
 
