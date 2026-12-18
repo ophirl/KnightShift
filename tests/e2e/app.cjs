@@ -93,7 +93,8 @@ async function checkViewport(browser, vp) {
     const atStart = await counter();
     await click('#forward');
     const afterOne = await counter();
-    if (vp.phone) await click('#forward');
+    // The counter counts full moves (1. e4 e5 is all "Move 1"), so a phone steps two more plies to reach move 2
+    if (vp.phone) { await click('#forward'); await click('#forward'); }
     else await click('#skip-to-end');
     const atEnd = await counter();
     await click('#backward');

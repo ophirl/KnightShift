@@ -84,7 +84,9 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
                 await page.waitForFunction(([re, b, err]) => {
                     const st = document.getElementById('coach-status');
                     const log = document.getElementById('coach-log').innerText;
-                    const shown = (st.innerText + '\n' + log.slice(b.length));
+                    // replies show in the speech bubble above the board; notes and errors in the log and status
+                    const bubble = (document.getElementById('coach-stage-text') || {}).innerText || '';
+                    const shown = (st.innerText + '\n' + log.slice(b.length) + '\n' + bubble);
                     return new RegExp(re, 'i').test(shown) && (!err || st.classList.contains('error'));
                 }, [mustMatch.source, before, wantError], { timeout: 20000 });
                 ok(label, 'shown to the player');
