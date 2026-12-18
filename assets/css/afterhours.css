@@ -477,3 +477,47 @@ input[type="range"] { accent-color: var(--ah-lamp); }
 @media (prefers-reduced-motion: reduce) {
     .move-strip button, .tab-button, .controls button, .blur-content, .analysis-progress-bar { transition: none !important; }
 }
+
+/*---------- Fit fixes after the first look at the live site (phone) ----------*/
+
+@media (max-width: 655px) {
+    /* The phone layer has its own colour set: map it onto After Hours too */
+    body.dark_theme {
+        --accent: var(--ah-lamp);
+        --accent-ink: var(--ah-on-lamp);
+        --m-bg: var(--ah-ink);
+        --m-card: var(--ah-raised);
+        --m-line: var(--ah-line);
+        --m-line-strong: var(--ah-line-strong);
+        --m-text: var(--ah-text);
+        --m-muted: var(--ah-muted);
+        --m-nav: var(--ah-slate);
+    }
+
+    /* Next is one of three even buttons, with a visible arrow */
+    #forward, #forward:hover { background-color: var(--ah-raised); color: var(--ah-text); border: 0; }
+    #forward svg { color: var(--ah-text); }
+
+    /* Player bars: one 30px line (name, rating, accuracy, clock), so the board does not get pushed down */
+    .nameplate, .nameplate.bottom { height: 30px; min-height: 30px; padding-top: 0; padding-bottom: 0; }
+    .nameplate .profile { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+    .nameplate .profile-picture { width: 20px; height: 20px; margin-left: 12px; border-radius: 50%; }
+    .nameplate .name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .nameplate .rating, .nameplate .np-accuracy { font-size: 12px; white-space: nowrap; }
+    .nameplate .np-accuracy { font-family: var(--ah-mono); color: var(--ah-muted); }
+    .clock-time { font-size: 12px; padding: 2px 8px; border: 1px solid var(--ah-line); }
+}
+
+/* PGN tab: Load is the main action, the file picker is secondary */
+.pgn-load-button {
+    background: var(--ah-lamp) !important;
+    color: var(--ah-on-lamp) !important;
+    border: 0 !important;
+    font-weight: 600;
+}
+.pgn-upload-button {
+    background: transparent !important;
+    color: var(--ah-text) !important;
+    border: 1px solid var(--ah-line-strong) !important;
+}
+.pgn-load-button, .pgn-upload-button { min-height: 44px; border-radius: var(--ah-r) !important; padding: 0 18px; }
