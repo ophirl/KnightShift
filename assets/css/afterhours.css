@@ -521,3 +521,9 @@ input[type="range"] { accent-color: var(--ah-lamp); }
     border: 1px solid var(--ah-line-strong) !important;
 }
 .pgn-load-button, .pgn-upload-button { min-height: 44px; border-radius: var(--ah-r) !important; padding: 0 18px; }
+
+/* Switches: amber when on, so on and off read apart at a glance */
+.toggle-slider { background-color: var(--ah-raised); border-color: var(--ah-line-strong); }
+.toggle-input:checked + .toggle-label .toggle-slider { background-color: var(--ah-lamp); border-color: var(--ah-lamp); }
+.toggle-input:checked + .toggle-label .toggle-slider:before { background-color: var(--ah-on-lamp); }
+.toggle-label:hover .toggle-slider { border-color: var(--ah-lamp); }
