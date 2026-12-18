@@ -12,6 +12,7 @@ Things known to be unfinished or unverified. Remove an item when done.
 - The animated rooster avatar is checked only in headless Chromium (class toggled by hand, CSS animation runs); not tried on a phone with real speech. Its licence is unknown, like the old rooster.
 - Check the next Mic log: no `INTERRUPT` on the coach's own words (squares), one-word answers such as "sure" are submitted at once, and a `mic: start failed (n/3)` line is followed by a working restart. Not tried on a phone.
 - Transcript 2026-12-17T2128: the coach said "Before moves like this, ask the blunder-check question" unprompted; watch for the coach reciting its own routine.
+- The bubble chip now shows the change (red/blue); checked in headless Chromium only. The eval bar and the move list still show raw scores, and mate moves show the plain score.
 
 ## Failed approaches
 Things tried that did not work, so they are not tried again. One line each: what, and why it failed.

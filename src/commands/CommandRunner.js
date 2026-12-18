@@ -45,6 +45,13 @@ export class CommandRunner {
     async run(text) {
         this._stopPlay();
         const { commands, errors } = parseCommands(text);
+        // "show before N. move" with a red (played) arrow and at most one more arrow: show the position AFTER the
+        // move instead, as the owner asked (transcripts 2026-12-16T1316, 2026-12-18T1107); the arrows stay legal
+        commands.forEach((c, i) => {
+            if (c.cmd !== 'show' || !c.move?.before) return;
+            const next = commands.slice(i + 1).find(x => x.cmd === 'arrows' || x.cmd === 'show' || x.cmd === 'show_fen');
+            if (next?.cmd === 'arrows' && next.arrows.length <= 2 && next.arrows.some(a => a.color === 'red')) c.move = { ...c.move, before: false };
+        });
         const problems = errors.map(e => `line ${e.line}: ${e.message} ("${e.text}")`);
         let applied = 0;
         for (const c of commands) {

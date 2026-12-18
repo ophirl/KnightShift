@@ -413,7 +413,8 @@ export class Coach {
     #interrupt() {
         if (!this.#coachTalking()) return;
         this.#chessUI.commands.stopPlay();
-        this.#micLog.add('INTERRUPT: stopping the coach');
+        // log only when something is really being stopped (the 4 s tail after speech made this line repeat dozens of times)
+        if (this.#busy || this.#speaker.talking || this.#abort) this.#micLog.add('INTERRUPT: stopping the coach');
         this.#speaker.cancel();
         if (this.#abort) { this.#abort.abort(); this.#abort = null; }
         this.#busy = false;

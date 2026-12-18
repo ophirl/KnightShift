@@ -32,8 +32,17 @@ function suffix(s) { return s.endsWith('#') ? ', checkmate' : s.endsWith('+') ? 
 export function splitSentences(text) {
     const out = [];
     let t = String(text || ''), m;
-    while ((m = t.match(/^([\s\S]*?[.!?])(\s+|$)/))) { const s = m[1].trim(); if (s) out.push(s); t = t.slice(m[0].length); }
-    if (t.trim()) out.push(t.trim());
+    let carry = '';
+    while ((m = t.match(/^([\s\S]*?[.!?])(\s+|$)/))) {
+        const s = (carry + m[1]).trim();
+        t = t.slice(m[0].length);
+        // "13." and "13..." are move numbers, not sentence ends: keep them with the move that follows
+        // (transcripts 2026-12-17T2147, 2026-12-18T1107: the voice paused after "After 13." and "13...")
+        if (/(^|\s)\d+\.{1,3}$/.test(s) && t.trim()) { carry = s + ' '; continue; }
+        carry = '';
+        if (s) out.push(s);
+    }
+    if ((carry + t).trim()) out.push((carry + t).trim());
     return out;
 }
 
@@ -140,13 +149,14 @@ export class Speaker {
         this.voice = null;      // chosen in memory only, never stored
         this.onVoices = null;
         this.live = 0;          // sentences handed to the voice that have not ended yet
+        this.begun = false;     // the voice has started the first of them (it can take seconds to start)
         if (this.synth && this.synth.addEventListener) this.synth.addEventListener('voiceschanged', () => this.#refresh());
         this.#refresh();
     }
     get supported() { return !!this.synth; }
     // true while a sentence is being spoken or queued; does not rely on speechSynthesis.speaking alone,
     // which some phone browsers report wrongly
-    get talking() { return this.live > 0 || !!(this.synth && this.synth.speaking); }
+    get talking() { return (this.live > 0 && this.begun) || !!(this.synth && this.synth.speaking); }
     get voices() { return this.list || []; }
     #refresh() {
         try {
@@ -162,9 +172,9 @@ export class Speaker {
         if (!this.synth || !text) return;
         try {
             const u = new SpeechSynthesisUtterance(text);
-            u.onstart = () => { this.#ev(`tts start: ${text.slice(0, 50)}`); if (onStart) try { onStart(); } catch { /* ignore */ } };
-            u.onend = () => { this.live = Math.max(0, this.live - 1); this.lastEnd = Date.now(); this.#ev('tts end'); };
-            u.onerror = e => { this.live = Math.max(0, this.live - 1); this.lastEnd = Date.now(); this.#ev(`tts error: ${e && e.error}`); };
+            u.onstart = () => { this.begun = true; this.#ev(`tts start: ${text.slice(0, 50)}`); if (onStart) try { onStart(); } catch { /* ignore */ } };
+            u.onend = () => { this.live = Math.max(0, this.live - 1); if (!this.live) this.begun = false; this.lastEnd = Date.now(); this.#ev('tts end'); };
+            u.onerror = e => { this.live = Math.max(0, this.live - 1); if (!this.live) this.begun = false; this.lastEnd = Date.now(); this.#ev(`tts error: ${e && e.error}`); };
             if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; }
             u.rate = 1.0; u.pitch = 1.0;
             this.live++;
@@ -172,7 +182,7 @@ export class Speaker {
         } catch { /* speech failure must never break the reply */ }
     }
     #ev(m) { try { if (this.onEvent) this.onEvent(m); } catch { /* ignore */ } }
-    cancel() { this.live = 0; if (this.synth) this.synth.cancel(); }
+    cancel() { this.live = 0; this.begun = false; if (this.synth) this.synth.cancel(); }
 }
 
 /**

@@ -126,7 +126,7 @@ export class MoveInformation {
             $moveInfoContainer.append($moveInfoLine);
         }
 
-        StageHeader.render(node, bestSan);
+        StageHeader.render(node, bestSan, prevNode);
         // Add the container to the move-info div
         $moveInfo.append($moveInfoContainer);
         KeyMoments.appendButton($moveInfo, moveTree);
