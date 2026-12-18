@@ -29,6 +29,9 @@ function suffix(s) { return s.endsWith('#') ? ', checkmate' : s.endsWith('+') ? 
  * across chunks), strips markdown, and returns complete sentences ready to speak.
  */
 /** Split text into sentences (the last may be unfinished). Same rule the speech filter uses. */
+// Text that ends "..., 16." or "...: 15.": the part up to the comma or colon, then the move number
+const MOVE_NUMBER_AFTER_COMMA = /^([\s\S]*\S[,;:])\s+(\d+\.{1,3})$/;
+
 export function splitSentences(text) {
     const out = [];
     let t = String(text || ''), m;
@@ -38,7 +41,13 @@ export function splitSentences(text) {
         t = t.slice(m[0].length);
         // "13." and "13..." are move numbers, not sentence ends: keep them with the move that follows
         // (transcripts 2026-12-17T2147, 2026-12-18T1107: the voice paused after "After 13." and "13...")
-        if (/(^|\s)\d+\.{1,3}$/.test(s) && t.trim()) { carry = s + ' '; continue; }
+        if (/(^|\s)\d+\.{1,3}$/.test(s) && t.trim()) {
+            // In a list of moves ("15. Bxg6 Qb6, 16. Bd3 ..."), end the piece at the comma before the
+            // number, so each move number starts its own sentence and the board can step with it
+            const lead = s.match(MOVE_NUMBER_AFTER_COMMA);
+            if (lead) { out.push(lead[1].trim()); carry = lead[2] + ' '; } else carry = s + ' ';
+            continue;
+        }
         carry = '';
         if (s) out.push(s);
     }
@@ -111,7 +120,11 @@ export class SpokenTextFilter {
             t = t.slice(m[0].length);
             // "26." and "26..." are move numbers, not sentence ends: keep them with the move that follows, as
             // splitSentences does (screen recording 2026-12-18: the voice said "On screen is 26." then paused)
-            if (/(^|\s)\d+\.{1,3}$/.test(whole)) { carry = whole + m[2]; continue; }
+            if (/(^|\s)\d+\.{1,3}$/.test(whole)) {
+                const lead = whole.match(MOVE_NUMBER_AFTER_COMMA);
+                if (lead) { const s = clean(lead[1]); if (s) res.push(s); carry = lead[2] + m[2]; } else carry = whole + m[2];
+                continue;
+            }
             carry = '';
             const s = clean(whole); if (s) res.push(s);
         }

@@ -130,6 +130,13 @@ t('bubble pages are short and follow sentence indexes', () => {
     for (const part of ['On screen is 26.', '.. ', 'Rxd4, the red arrow. Your rook', ' left.']) got.push(...f.push(part));
     got.push(...f.flush());
     assert.equal(got.length, 2); assert.match(got[0], /^On screen is 26\.\.\. .*red arrow\.$/); assert.match(got[1], /^Your rook left\.$/); }
+  // a list of moves: each move number starts its own piece (in the voice and the bubble alike), so a played line
+  // can step the board as each number is said, and no piece ends on a bare number
+  { const text = 'The moves are: 15. Bxg6 Qb6, 16. Bd3 Nd7, 17. Ng3 Nxe5. You end up worse.';
+    const f = new SpokenTextFilter(), got = [];
+    for (const part of text.match(/.{1,6}/gs)) got.push(...f.push(part)); got.push(...f.flush());
+    assert.deepEqual(got, ['The moves are:', '15. bishop takes g6, queen b6,', '16. bishop d3, knight d7,', '17. knight g3, knight takes e5.', 'You end up worse.']);
+    assert.equal(splitSentences(text).length, got.length); }
   const long = 'This is a long first sentence about the pin on the e file, and it keeps going on and on with more detail than fits in a small bubble at all, honestly.';
   const pages = pageSentences(['Short one.', long, 'Last.'], 130);
   assert.ok(pages.length >= 3 && pages.every(p => p.text.length <= 130), JSON.stringify(pages));
