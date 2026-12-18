@@ -4331,3 +4331,20 @@ body > #engine-badge { position: fixed; top: 0; left: 0; right: 0; z-index: 9999
 /* The API key and GitHub token fields are plain text fields drawn as dots, so the browser's password
    manager never offers saved passwords there or asks to save the key (screen recording 2026-12-18). */
 .secret-field { -webkit-text-security: disc; text-security: disc; }
+
+/* Greeting in the bubble while the coach has nothing to say yet (the stage always shows, so the coach
+   and the bubble are there on first opening the Coach tab). The wording depends on whether a key is in. */
+.stage-hello { display: none; }
+.coach-stage.idle .coach-msg.coach:not(.thinking) .stage-hello { display: block; }
+.stage-hello .hello-key { display: none; }
+.main-panel:has(#coach-controls:not([hidden])) .stage-hello .hello-nokey { display: none; }
+.main-panel:has(#coach-controls:not([hidden])) .stage-hello .hello-key { display: inline; }
+@media (max-width: 655px) { .stage-hello { font-size: 1.2em; line-height: 1.3; } }
+/* Before a key is in, the greeting stage is compact (about the height of the two player bars it replaces),
+   so the key field and its button keep their room on a phone. */
+@media (max-width: 655px) {
+    .main-panel:has(#coach-controls[hidden]) .coach-stage.idle { padding-top: 6px; padding-bottom: 6px; align-items: center; }
+    .main-panel:has(#coach-controls[hidden]) .coach-stage.idle .coach-stage-main { height: auto; }
+    .main-panel:has(#coach-controls[hidden]) .coach-stage.idle .coach-avatar { width: 64px; height: 64px; padding: 8px; }
+    .main-panel:has(#coach-controls[hidden]) .coach-stage.idle .stage-hello { font-size: 1.05em; }
+}
