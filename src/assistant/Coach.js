@@ -9,7 +9,8 @@ import { engineLinesText } from './engineLines.js';
 import { engineLabel } from '../evaluation/Engine.js';
 import { planPlaySync } from './playSync.js';
 import { ClassicalEval, classicalForCoach } from '../evaluation/ClassicalEval.js';
-import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult } from './tools.js';
+import { openingBook, canonicalSans } from '../analysis/openingBook.js';
+import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult, formatOpeningResult } from './tools.js';
 import { Analyzer } from './analyzer.js';
 import { Memory } from './memory.js';
 import { transcriptMarkdown, reportFileName } from './report.js';
@@ -17,7 +18,7 @@ import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
 import { MicLog, runMicTest, UtteranceBuffer } from './micDiag.js';
 import { parseCommands } from '../commands/parser.js';
-import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, isEchoLoose, stripEchoPrefix, restartDelay } from './speech.js';
+import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, isEchoLoose, isEchoFragment, userTail, stripEchoPrefix, restartDelay } from './speech.js';
 
 export class Coach {
     #key = null;
@@ -46,6 +47,8 @@ export class Coach {
         this.#micLog.add(`SUBMIT: ${clean}`);
         this.ask(clean);
     });
+    #lastEcho = { text: '', at: 0 };   // the latest heard text judged to be the coach's own voice
+    #startFails = 0;         // mic start errors in a row (reset when speech is heard)
     #emptyRuns = 0;          // listening sessions in a row that heard nothing (slows the restarts)
     #heard = false;
     #memory = new Memory();
@@ -168,6 +171,14 @@ export class Coach {
         const refreshBadge = () => { try { const t = this.#engineName(); if (badge.text() !== t) badge.text(t); } catch { /* settings not ready */ } };
         refreshBadge();
         setInterval(refreshBadge, 2000);
+        // the rooster's comb and wattles move while the coach is talking (CSS does the moving)
+        const avatar = document.getElementById('coach-stage-avatar');
+        setInterval(() => {
+            const on = !!this.#speaker.talking;
+            if (!avatar || avatar.classList.contains('talking') === on) return;
+            avatar.classList.toggle('talking', on);
+            this.#micLog.add(`avatar ${on ? 'talking' : 'still'}`);
+        }, 120);
         this.#speaker.onEvent = m => this.#micLog.add(m);
         $('#coach-mic').on('click', () => this.#toggleMic());
         // talk-over choice is remembered on this phone (not secret); on unless switched off
@@ -207,8 +218,6 @@ export class Coach {
 
     #status(text, isError = false) { $('#coach-status').text(text).toggleClass('error', !!isError); }
 
-    // One fixed avatar; there is no picker.
-    #avatarSrc() { return 'assets/avatars/rooster.png'; }
 
     // The coach's text sits in a speech bubble next to an avatar; while it is still
     // thinking it is a dotted thought bubble instead.
@@ -272,7 +281,6 @@ export class Coach {
         if (role === 'coach') {
             const b = $('#coach-stage-bubble');
             $('#coach-pager').prop('hidden', true); $('#coach-stage').removeClass('paged');
-            $('#coach-stage-avatar').attr('src', this.#avatarSrc());
             this.#setText(b, text);
             b.scrollTop(0);
             return b;
@@ -305,6 +313,7 @@ export class Coach {
     #toggleMic() {
         if (this.#converse) { this.#endConverse(); this.#status('Conversation ended. Tap the mic to talk again.'); return; }
         this.#converse = true;
+        this.#startFails = 0;
         this.#converseSince = Date.now();
         $('#coach-mic').addClass('live');
         // barge-in: stop speaking / stop an in-flight reply
@@ -332,7 +341,7 @@ export class Coach {
         this.#listener.start({
             continuous: true,
             onInterim: t => {
-                if (t) { this.#converseSince = Date.now(); this.#heard = true; }
+                if (t) { this.#converseSince = Date.now(); this.#heard = true; this.#startFails = 0; }
                 if (t && t !== lastLogged) { lastLogged = t; this.#micLog.add(`heard interim [${this.#spokeRecently() ? (this.#echoNow(t) ? 'echo' : 'REAL') : 'idle'}]: ${t}`); }
                 // the person talks over the coach: stop the coach as soon as real words are heard
                 if (t && this.#spokeRecently() && !this.#echoNow(t)) { this.#interrupt(); this.#utterance.touch(); }
@@ -349,7 +358,14 @@ export class Coach {
             },
             onError: m => {
                 this.#micLog.add(`mic error: ${m}`);
-                if (/blocked|No microphone|not available|Could not start/.test(m)) { this.#endConverse(); this.#status(m, true); }
+                if (/blocked|No microphone|not available|Could not start/.test(m)) {
+                    // on a phone the first try right after the last session ended can fail for a moment
+                    // (transcripts 2026-12-17T2116, T2128): give up only after three failures in a row
+                    this.#startFails++;
+                    this.#status(m, true);
+                    if (this.#startFails >= 3) { this.#micLog.add('mic: giving up after 3 failed starts'); this.#endConverse(); }
+                    else this.#micLog.add(`mic: start failed (${this.#startFails}/3), trying again`);
+                }
                 else if (!/didn't hear/.test(m)) this.#status(m, true);
             },
             onEnd: () => { this.#micLog.add('mic end'); this.#listening = false; $('#coach-mic').removeClass('active'); this.#emptyRuns = this.#heard ? 0 : this.#emptyRuns + 1; this.#resumeListening(); },
@@ -373,8 +389,21 @@ export class Coach {
 
     /** Is this heard text the coach's own voice? Strict while it talks, gentle in the seconds after. */
     #echoNow(t) {
-        if (this.#coachTalking()) return isEcho(t, this.#echoReference());
-        return this.#spokeRecently() && isEchoLoose(t, this.#echoReference());
+        const ref = this.#echoReference();
+        if (this.#coachTalking()) {
+            const now = Date.now();
+            // the coach finished more than 1.5 s ago and is not answering: a one-word reply of the person's own
+            // ("sure", "yes") is real; only words that are all the coach's own still count as echo
+            const idle = !this.#busy && !(this.#speaker.talking) && now - (this.#speaker.lastEnd || 0) > 1500;
+            if (isEcho(t, ref, idle ? 1 : 2)) {
+                if (userTail(t, ref)) return false;   // the person's words glued behind the coach's own
+                this.#lastEcho = { text: t, at: now };
+                return true;
+            }
+            // a short garbled re-hearing of an echo line a moment ago is still the coach's own voice
+            return now - this.#lastEcho.at < 1500 && isEchoFragment(t, this.#lastEcho.text);
+        }
+        return this.#spokeRecently() && isEchoLoose(t, ref) && !userTail(t, ref);
     }
 
     /** The coach is talking now, or spoke within the last 20 s (the recogniser reports echo late). */
@@ -384,7 +413,8 @@ export class Coach {
     #interrupt() {
         if (!this.#coachTalking()) return;
         this.#chessUI.commands.stopPlay();
-        this.#micLog.add('INTERRUPT: stopping the coach');
+        // log only when something is really being stopped (the 4 s tail after speech made this line repeat dozens of times)
+        if (this.#busy || this.#speaker.talking || this.#abort) this.#micLog.add('INTERRUPT: stopping the coach');
         this.#speaker.cancel();
         if (this.#abort) { this.#abort.abort(); this.#abort = null; }
         this.#busy = false;
@@ -502,6 +532,19 @@ export class Coach {
             this.#bubble('note', `📝 Saved note: ${r.note}`);
             this.#memStatus(this.#memSummary());
             return { type: 'tool_result', tool_use_id: call.id, content: 'Saved.' };
+        }
+        if (call.name === 'opening_book') {
+            try {
+                let sans;
+                if (call.input && call.input.moves) {
+                    const r = canonicalSans(call.input.moves);
+                    if (r.error) return fail(r.error);
+                    sans = r.sans;
+                } else {
+                    sans = (this.#chessUI.moveTree.mainline || []).map(n => n.move && n.move.san).filter(Boolean);
+                }
+                return { type: 'tool_result', tool_use_id: call.id, content: formatOpeningResult(openingBook(sans)) };
+            } catch { return fail('Could not look up the opening.'); }
         }
         if (call.name === 'position_facts') {
             try {

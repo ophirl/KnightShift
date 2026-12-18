@@ -4285,3 +4285,30 @@ details.coach-memory:not([open]) { display: none !important; }
 
 /* Which engine is analysing, in small print at the very top of the page */
 #engine-badge { position: fixed; top: 0; left: 0; right: 0; z-index: 99999; text-align: center; font-size: 10px; line-height: 12px; padding: 1px 4px; color: #8a8a8a; background: rgba(0,0,0,.35); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Rooster avatar: comb, wattles and beak move while the coach speaks (class "talking" set by Coach.js) */
+.rooster .rf-comb-l { transform-origin: 392px 350px; }
+.rooster .rf-comb-m { transform-origin: 430px 346px; }
+.rooster .rf-comb-r { transform-origin: 466px 346px; }
+.rooster .rf-wattle-l { transform-origin: 302px 512px; }
+.rooster .rf-wattle-r { transform-origin: 458px 492px; }
+.rooster .rf-beak { transform-origin: 385px 450px; }
+.rooster .rf-head { transform-origin: 380px 600px; }
+.rooster.talking .rf-comb-l { animation: rf-sway-l .42s ease-in-out infinite alternate; }
+.rooster.talking .rf-comb-m { animation: rf-sway-m .34s ease-in-out infinite alternate; }
+.rooster.talking .rf-comb-r { animation: rf-sway-r .5s ease-in-out infinite alternate; }
+.rooster.talking .rf-wattle-l { animation: rf-wag-l .38s ease-in-out infinite alternate; }
+.rooster.talking .rf-wattle-r { animation: rf-wag-r .46s ease-in-out infinite alternate; }
+.rooster.talking .rf-beak { animation: rf-beak .3s ease-in-out infinite alternate; }
+.rooster.talking .rf-head { animation: rf-bob .6s ease-in-out infinite alternate; }
+@keyframes rf-sway-l { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+@keyframes rf-sway-m { from { transform: rotate(5deg); } to { transform: rotate(-6deg); } }
+@keyframes rf-sway-r { from { transform: rotate(-8deg); } to { transform: rotate(9deg); } }
+@keyframes rf-wag-l { from { transform: rotate(-9deg); } to { transform: rotate(10deg); } }
+@keyframes rf-wag-r { from { transform: rotate(9deg); } to { transform: rotate(-10deg); } }
+@keyframes rf-beak { from { transform: translateY(0); } to { transform: translateY(7px); } }
+@keyframes rf-bob { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+
+/* Bubble chip: how much the shown move lost (red) or gained (blue) */
+.stage-chip.loss { background: #c9384a; }
+.stage-chip.gain { background: #2f6fd1; }

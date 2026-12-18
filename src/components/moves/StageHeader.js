@@ -15,6 +15,25 @@ export class StageHeader {
         return `${score > 0 ? "+" : score < 0 ? "-" : ""}${v}`;
     }
 
+    /**
+     * What the move did to the evaluation: the position after it minus the position before it, from the
+     * side that moved. kind is "loss" (red), "gain" (blue) or "even". null when either score is missing
+     * or a mate is involved (the caller then shows the plain score).
+     */
+    static changeFor(node, prevNode) {
+        const a = node?.evalScore;
+        // the starting position has no score of its own: call it level
+        const b = prevNode?.id === "root" && !Number.isFinite(prevNode.evalScore) ? 0 : prevNode?.evalScore;
+        if (!Number.isFinite(a) || !Number.isFinite(b) || node.evalType === "mate" || prevNode?.evalType === "mate") return null;
+        const white = Number.isInteger(node.moveNumber);
+        let cp = white ? a - b : b - a;
+        // a move the engine calls best cannot have lost anything: the small minus is search noise between two depths
+        if (cp < 0 && ["best", "perfect", "great", "brilliant"].includes(node.classification)) cp = 0;
+        const v = (Math.abs(cp) / 100).toFixed(2);
+        if (Math.abs(cp) < 5) return { text: "0.00", kind: "even", cp };
+        return { text: `${cp > 0 ? "+" : "-"}${v}`, kind: cp > 0 ? "gain" : "loss", cp };
+    }
+
     /** Show or hide the whole stage depending on whether it has anything to show. */
     static refresh() {
         const head = document.getElementById("coach-stage-head");
@@ -24,7 +43,7 @@ export class StageHeader {
         stage.hidden = !(head.childElementCount || (text.textContent || "").trim());
     }
 
-    static render(node, bestSan = "") {
+    static render(node, bestSan = "", prevNode = null) {
         const head = document.getElementById("coach-stage-head");
         if (!head) return;
         head.replaceChildren();
@@ -43,7 +62,10 @@ export class StageHeader {
             title.textContent = `${node.move.san} ${window.innerWidth <= 655 ? comment.replace(/^(is|was)\s+(an?\s+)?/, "").replace(/\s+move$/, "") : comment}`;
             const chip = document.createElement("span");
             chip.className = "stage-chip";
-            chip.textContent = StageHeader.evalLabel(node);
+            // the chip shows how much this move lost (red) or gained (blue), not the position's raw score
+            const change = StageHeader.changeFor(node, prevNode);
+            chip.textContent = change ? change.text : StageHeader.evalLabel(node);
+            if (change) { chip.classList.add(change.kind); chip.title = "Change in the evaluation caused by this move"; }
             row.append(img, title, chip);
             head.append(row);
             if (bestSan && !IGNORED_BEST.includes(node.classification)) {

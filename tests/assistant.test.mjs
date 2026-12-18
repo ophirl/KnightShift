@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildSystem, boardContext, userMessage, trimHistory, buildRequestBody, splitReply, MODEL } from '../src/assistant/prompt.js';
 import { SseParser, streamMessage, friendlyError } from '../src/assistant/anthropicClient.js';
-import { sanToSpeech, speakMoves, splitSentences, pageSentences, SpokenTextFilter, isEcho, restartDelay } from '../src/assistant/speech.js';
+import { sanToSpeech, speakMoves, splitSentences, pageSentences, SpokenTextFilter, isEcho, isEchoFragment, userTail, restartDelay } from '../src/assistant/speech.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; };
 const ta = async (name, fn) => { await fn(); n++; };
@@ -121,6 +121,10 @@ t('speakMoves reads written moves aloud', () => {
 
 t('bubble pages are short and follow sentence indexes', () => {
   assert.deepEqual(splitSentences('One. Two! Three? And a tail'), ['One.', 'Two!', 'Three?', 'And a tail']);
+  // move numbers are not sentence ends (transcripts 2026-12-17T2147, 2026-12-18T1107)
+  assert.deepEqual(splitSentences('After 13. f4, you took the pawn. Then 13... e takes f4. Fine.'), ['After 13. f4, you took the pawn.', 'Then 13... e takes f4.', 'Fine.']);
+  assert.deepEqual(splitSentences('Should I move on to 13... e takes f4 instead?'), ['Should I move on to 13... e takes f4 instead?']);
+  assert.deepEqual(splitSentences('You were winning at move 34.'), ['You were winning at move 34.']);
   const long = 'This is a long first sentence about the pin on the e file, and it keeps going on and on with more detail than fits in a small bubble at all, honestly.';
   const pages = pageSentences(['Short one.', long, 'Last.'], 130);
   assert.ok(pages.length >= 3 && pages.every(p => p.text.length <= 130), JSON.stringify(pages));
@@ -350,6 +354,13 @@ assert.equal(isEcho('yes', 'anything'), true);
 // garbled / partial echo of the coach's own words is still echo; a short command is not
 assert.equal(isEcho('knight takes d four the pawn', 'The knight takes d4 and the pawn falls'), true);
 assert.equal(isEcho('stop', 'Black could have played knight takes f3'), false);
+// transcripts 2026-12-17T2029 / T2116: the recogniser writes a file letter as the word it sounds like
+assert.equal(isEcho('to be 7 because', 'Rook to b7, because you were totally winning'), true);
+assert.equal(isEcho('the engine preferred King to see one and the pond', 'The engine preferred king to c1, and the pawn move cost you'), true);
+// transcript 2026-12-17T2128: "sure" 1.9 s after the coach's question was thrown away as echo
+assert.equal(isEcho('sure', 'Want to go through that one?'), true);
+assert.equal(isEcho('sure', 'Want to go through that one?', 1), false);
+assert.equal(isEcho('go', 'Want to go through that one?', 1), true);
 assert.equal(isEcho('stop', 'You should stop and check'), true);
 assert.equal(isEcho('what about the bishop instead', 'Black could have played knight takes f3'), false);
 assert.equal(isEcho('knight takes f3 here wait why not rook', 'Black could have played knight takes f3 here'), false);   // person talking over the coach
@@ -410,3 +421,28 @@ console.log('restart delay ok');
     assert.equal(stripEchoPrefix("I think you're saying the arrows on move 15 aren't showing", ref), '');
     console.log('echo prefix ok');
 }
+
+// short garbled re-hearing of an echo line (transcript 2026-12-17T1409: "to B5" then "to be fine")
+assert.equal(isEchoFragment('to be fine', 'to B5'), true);
+assert.equal(isEchoFragment('stop', 'to B5'), false);
+assert.equal(isEchoFragment('wait to be fine', 'to B5'), false);
+assert.equal(isEchoFragment('why not rook', 'the bishop pins'), false);
+assert.equal(isEchoFragment('so what was the best move', 'to B5'), false);
+console.log('echo fragment ok');
+
+// the person's words glued behind the coach's own, and long speech made of words the coach used
+// (transcript 2026-12-17T1847)
+{
+    const ref1 = "It's the same missed idea as on move 34 and it cost you about seven pawns. Earlier, 14. g3 was the next biggest. It left your f3 knight loose, and the engine preferred a4.";
+    assert.equal(userTail("it's the same missed idea as on move 34 and it cost you about seven pounds earlier 14 no I'm not talking", ref1), "no I'm not talking");
+    assert.equal(userTail("it's the same missed idea as on move 34 and it cost you about seven pounds earlier", ref1), '');
+    assert.equal(userTail('no I am not talking about that', ref1), '');   // no coach words in front
+    const ref2 = "After your rook to e7, queen to d1 check would have turned the game around, and Black missed it.";
+    assert.equal(userTail('after your rookie7 queen to D1 check would have turned the game around and black missed it', ref2), '');
+    const ref3 = 'I took your question as what was my biggest mistake before rook e7. Black\'s bishop on c3 had just taken your knight.';
+    assert.equal(isEcho("that was not my question my question was what was Black's biggest", ref3), false);
+    assert.equal(isEcho("I'm not asking about my biggest mistake I'm asking about Black's biggest mistake", ref3), false);
+    assert.equal(isEcho('I took your question as what was my biggest mistake before', ref3), true);
+    assert.equal(isEcho('stop', ref3), false);
+}
+console.log('mixed speech ok');

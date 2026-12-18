@@ -52,6 +52,7 @@ $(document).ready(async () => {
     const chessUI = new ChessUI();
     chessUI.coach = new Coach(chessUI);
     let game;
+    let openedEmpty = false;
     
     // Check if there's a PGN parameter in the URL
     const urlParams = new URLSearchParams(window.location.search);
@@ -65,6 +66,7 @@ $(document).ready(async () => {
         game = await GameLoader.loadGameFromURL();
         if (!game) {
             game = GameLoader.loadEmptyGame();
+            openedEmpty = true;
         }
     }
 
@@ -106,6 +108,9 @@ $(document).ready(async () => {
 
         GameGraph.render();
     });
+
+    // A plain visit (no game in the link) opens on the Games tab; a link with a game opens on the Coach
+    if (openedEmpty) $('.tab-button[data-tab="games"]').trigger('click');
 
     // Navigation toggle
     const toggleElement = (elem) => elem.classList.toggle("active");

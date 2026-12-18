@@ -1,6 +1,6 @@
 {
-    "name": "Centichess",
-    "short_name": "Centichess",
+    "name": "Knight Shift",
+    "short_name": "Knight Shift",
     "description":"Analyze chess games for free, offline or online",
     "categories": ["games", "entertainment", "chess"],
     "start_url": "./index.html",

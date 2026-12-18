@@ -32,8 +32,17 @@ function suffix(s) { return s.endsWith('#') ? ', checkmate' : s.endsWith('+') ? 
 export function splitSentences(text) {
     const out = [];
     let t = String(text || ''), m;
-    while ((m = t.match(/^([\s\S]*?[.!?])(\s+|$)/))) { const s = m[1].trim(); if (s) out.push(s); t = t.slice(m[0].length); }
-    if (t.trim()) out.push(t.trim());
+    let carry = '';
+    while ((m = t.match(/^([\s\S]*?[.!?])(\s+|$)/))) {
+        const s = (carry + m[1]).trim();
+        t = t.slice(m[0].length);
+        // "13." and "13..." are move numbers, not sentence ends: keep them with the move that follows
+        // (transcripts 2026-12-17T2147, 2026-12-18T1107: the voice paused after "After 13." and "13...")
+        if (/(^|\s)\d+\.{1,3}$/.test(s) && t.trim()) { carry = s + ' '; continue; }
+        carry = '';
+        if (s) out.push(s);
+    }
+    if ((carry + t).trim()) out.push((carry + t).trim());
     return out;
 }
 
@@ -139,10 +148,15 @@ export class Speaker {
         this.synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
         this.voice = null;      // chosen in memory only, never stored
         this.onVoices = null;
+        this.live = 0;          // sentences handed to the voice that have not ended yet
+        this.begun = false;     // the voice has started the first of them (it can take seconds to start)
         if (this.synth && this.synth.addEventListener) this.synth.addEventListener('voiceschanged', () => this.#refresh());
         this.#refresh();
     }
     get supported() { return !!this.synth; }
+    // true while a sentence is being spoken or queued; does not rely on speechSynthesis.speaking alone,
+    // which some phone browsers report wrongly
+    get talking() { return (this.live > 0 && this.begun) || !!(this.synth && this.synth.speaking); }
     get voices() { return this.list || []; }
     #refresh() {
         try {
@@ -158,16 +172,17 @@ export class Speaker {
         if (!this.synth || !text) return;
         try {
             const u = new SpeechSynthesisUtterance(text);
-            u.onstart = () => { this.#ev(`tts start: ${text.slice(0, 50)}`); if (onStart) try { onStart(); } catch { /* ignore */ } };
-            u.onend = () => { this.lastEnd = Date.now(); this.#ev('tts end'); };
-            u.onerror = e => { this.lastEnd = Date.now(); this.#ev(`tts error: ${e && e.error}`); };
+            u.onstart = () => { this.begun = true; this.#ev(`tts start: ${text.slice(0, 50)}`); if (onStart) try { onStart(); } catch { /* ignore */ } };
+            u.onend = () => { this.live = Math.max(0, this.live - 1); if (!this.live) this.begun = false; this.lastEnd = Date.now(); this.#ev('tts end'); };
+            u.onerror = e => { this.live = Math.max(0, this.live - 1); if (!this.live) this.begun = false; this.lastEnd = Date.now(); this.#ev(`tts error: ${e && e.error}`); };
             if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; }
             u.rate = 1.0; u.pitch = 1.0;
+            this.live++;
             this.synth.speak(u);
         } catch { /* speech failure must never break the reply */ }
     }
     #ev(m) { try { if (this.onEvent) this.onEvent(m); } catch { /* ignore */ } }
-    cancel() { if (this.synth) this.synth.cancel(); }
+    cancel() { this.live = 0; this.begun = false; if (this.synth) this.synth.cancel(); }
 }
 
 /**
@@ -206,16 +221,20 @@ export function stripEchoPrefix(text, reference) {
 }
 
 const SIMILAR_ECHO = 0.6, MIN_LETTERS = 14;
+const LOW_ECHO = 0.55, LONG_LETTERS = 25;   // real talk-over scored 0.5 or less, garbled echo 0.6 or more
+const letterCount = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').length;
 const longEnough = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').length >= MIN_LETTERS;
 
 /**
  * True when what the microphone heard is (mostly) the coach's own voice coming back out of the
  * speaker: too short to be a real interruption, or nearly all its words are in the coach's reply.
  */
-export function isEcho(heard, reply) {
-    // "d four" / "d 4" and "d4" are the same square when heard from a recogniser
+export function isEcho(heard, reply, minNovel = 2) {
+    // "d four" / "d 4" and "d4" are the same square when heard from a recogniser; so are "see one" (c1) and
+    // "to be 7" (b7): the recogniser writes the file letter as the word it sounds like
     const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
-    const squares = t => String(t || '').toLowerCase().replace(/\b([a-h])\s+(one|two|three|four|five|six|seven|eight|[1-8])\b/g, (m, f, n) => f + (NUM[n] || n));
+    const FILE = { be: 'b', bee: 'b', see: 'c', sea: 'c', dee: 'd', gee: 'g' };
+    const squares = t => String(t || '').toLowerCase().replace(/\b([a-h]|be|bee|see|sea|dee|gee)\s+(one|two|three|four|five|six|seven|eight|[1-8])\b/g, (m, f, n) => (FILE[f] || f) + (NUM[n] || n));
     const words = t => squares(t).match(/[a-z0-9']+/g) || [];
     const h = words(heard);
     const ref = words(reply);
@@ -228,7 +247,10 @@ export function isEcho(heard, reply) {
     const novel = h.filter(w => !(refSet.has(w) || ref.some(r => near(w, r))));
     // a one-word command like "stop" is a real interruption unless the coach is saying that word itself
     if (novel.some(w => STOP_WORDS.has(w))) return false;
-    if (novel.length < 2) return true;
+    // a long sentence that does not follow the coach's words letter by letter is the person, even when each
+    // word is one the coach used (transcript 2026-12-17T1847: "my question was what was Black's biggest mistake")
+    if (h.length >= 5 && letterCount(heard) >= LONG_LETTERS && echoSimilarity(heard, reply) < LOW_ECHO) return false;
+    if (novel.length < minNovel) return true;
     // new-looking words can be the coach's own voice misheard: judge the whole sentence
     return longEnough(heard) && echoSimilarity(heard, reply) >= SIMILAR_ECHO;
 }
@@ -241,6 +263,7 @@ export function isEchoLoose(heard, reply) {
     const words = t => String(t || '').toLowerCase().match(/[a-z0-9']+/g) || [];
     const h = words(heard);
     if (h.length < 4) return false;
+    if (h.length >= 5 && letterCount(heard) >= LONG_LETTERS && echoSimilarity(heard, reply) < LOW_ECHO) return false;
     if (longEnough(heard) && echoSimilarity(heard, reply) >= SIMILAR_ECHO) return true;
     const ref = words(reply), refSet = new Set(ref);
     const hit = h.filter(w => refSet.has(w) || ref.some(r => w.length >= 4 && r.length >= 4 && (w.startsWith(r) || r.startsWith(w)))).length;
@@ -248,6 +271,49 @@ export function isEchoLoose(heard, reply) {
 }
 
 const STOP_WORDS = new Set(['stop', 'wait', 'pause', 'hold', 'no', 'quiet', 'enough']);
+
+/**
+ * The person's words glued behind the coach's own words in one recogniser result ("...seven pounds earlier
+ * 14 no I'm not talking"). Returns what follows the coach's words when it is long enough and does not follow
+ * the coach's text either, else ''. The coach's still-arriving echo (a garbled tail) scores 0.6 or more.
+ */
+export function userTail(heard, reference) {
+    const words = String(heard || '').trim().split(/\s+/).filter(Boolean);
+    const clean = t => t.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const r = clean(reference);
+    if (words.length < 4 || !r) return '';
+    // Sellers rows over the letters of `heard` (free start anywhere in the reference); cost[i] = best edit
+    // distance of the first i letters. Record it at each word end to see where the coach's words stop.
+    let prev = new Array(r.length + 1).fill(0), letters = 0, end = 0;
+    const cost = [0];
+    words.forEach((w, wi) => {
+        const wl = clean(w);
+        for (const ch of wl) {
+            const cur = [prev[0] + 1];
+            for (let j = 1; j <= r.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ch === r[j - 1] ? 0 : 1));
+            prev = cur; letters++;
+        }
+        cost.push(letters ? Math.min(...prev) : 0);
+        const wordCost = cost[wi + 1] - cost[wi];
+        // the coach's words go on while the head still matches (0.9) and this word costs under a third of its letters
+        if (letters >= MIN_LETTERS && cost[wi + 1] <= 0.1 * letters && wordCost <= 0.34 * wl.length) end = wi + 1;
+    });
+    if (!end || end === words.length) return '';
+    const tail = words.slice(end).join(' ');
+    if (words.length - end < 3 || letterCount(tail) < MIN_LETTERS) return '';
+    return echoSimilarity(tail, reference) < LOW_ECHO ? tail : '';
+}
+
+/**
+ * A short fragment heard right after an echo line, where the echo is (nearly) inside it: the recogniser
+ * re-heard the coach's own words with a garbled ending ("to B5" then "to be fine", transcript
+ * 2026-12-17T1409). Under MIN_LETTERS and without a stop word, so "stop" and longer speech still interrupt.
+ */
+export function isEchoFragment(heard, previousEcho) {
+    const words = String(heard || '').toLowerCase().match(/[a-z0-9']+/g) || [];
+    if (!words.length || longEnough(heard) || words.some(w => STOP_WORDS.has(w))) return false;
+    return longEnough(previousEcho) ? false : echoSimilarity(previousEcho, heard) >= SIMILAR_ECHO;
+}
 
 function editDistance(a, b) {
     const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
