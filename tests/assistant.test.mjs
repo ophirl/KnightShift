@@ -135,7 +135,7 @@ t('bubble pages are short and follow sentence indexes', () => {
   { const text = 'The moves are: 15. Bxg6 Qb6, 16. Bd3 Nd7, 17. Ng3 Nxe5. You end up worse.';
     const f = new SpokenTextFilter(), got = [];
     for (const part of text.match(/.{1,6}/gs)) got.push(...f.push(part)); got.push(...f.flush());
-    assert.deepEqual(got, ['The moves are:', '15. bishop takes g6, queen b6,', '16. bishop d3, knight d7,', '17. knight g3, knight takes e5.', 'You end up worse.']);
+    assert.deepEqual(got, ['The moves are:', '15. bishop takes g6 queen to b6,', '16. bishop to d3 knight to d7,', '17. knight to g3 knight takes e5.', 'You end up worse.']);
     assert.equal(splitSentences(text).length, got.length); }
   const long = 'This is a long first sentence about the pin on the e file, and it keeps going on and on with more detail than fits in a small bubble at all, honestly.';
   const pages = pageSentences(['Short one.', long, 'Last.'], 130);
