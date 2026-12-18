@@ -1,0 +1,38 @@
+# Coach quality rounds
+
+The owner's standard (2026-12-18): short and on point, plain chess talk (no "the engine", scores or
+"pawns" as a score), one calm and even manner, not preachy, and in step with the board (every move
+named is drawn, everything drawn is named). Graded automatically by `src/assistant/replyCheck.js`,
+then read by hand for chess correctness against Stockfish 17 Lite at depth 14.
+
+## How to run a round
+1. `node tools/coach-fixture.mjs GAME.pgn black > fx.json` (analyses the game once with the app's engine).
+2. `node tools/coach-fixture.mjs --ask fx.json PLY "question"` prints the exact system prompt and user message.
+3. Have a model answer as the coach, then grade each reply with `gradeReply(text, viewerBlock)`.
+4. Live: `tests/coach/run.py` with the owner's key (workflow "Coach tests"), which applies the same grader.
+
+## Round 0: the coach before the rework (real transcripts, 2026-12-17 and 2026-12-18)
+- 59 of 64 replies failed (`tests/coach/saved-replies.json`).
+- Too long 47, engine talk 45, board out of step 41, hedging or thinking aloud 19, several moves at once 16, apologies 2.
+- The voice also read on past the bubble (2026-12-18T2332: seven sentences spoken, four shown).
+
+## Changes
+- `prompt.js` rules rewritten around voice, length, focus, facts and board; engine wording removed from the
+  instructions (they had asked it to "say what the engine preferred" and "I measured"); the thinking routine only on request.
+- Dossier swing lines say "Best instead" rather than "Engine preferred".
+- `speakable()`: the voice stops where the bubble's limit stops.
+
+## Round 1 (offline, new rules, 12 questions from the four games in the 2026-12-18 transcripts)
+Coach played by a Claude model given the exact system prompt and message, without tools (the real coach
+also has the engine tools). Result: 12 of 12 pass the grader. Read by hand: chess claims match Stockfish;
+one reply ("so the queen went to the wrong place?") answered "No" where "Yes, and knight to e7 was better"
+would be clearer.
+
+## Round 2 (offline, 9 harder questions: angry "what are you showing me", "review the whole game", the bar
+number, a misheard square, a bare "why", a plan, the opening, a good move, a vague first line)
+Result: 9 of 9 pass. Read by hand: claims checked against Stockfish are right; the opening answer used the
+dossier's book line (the real coach uses its opening tool).
+
+## Not yet run
+- The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
+  "Coach tests" workflow, which spends his API credit.

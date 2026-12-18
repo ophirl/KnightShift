@@ -1,0 +1,320 @@
+{
+ "note": "Coach replies as saved in the coach transcripts of 2026-12-17 and 2026-12-18 (before the rework), with their board commands. The grader must flag nearly all of them.",
+ "replies": [
+  {
+   "report": "2026-12-17T1357",
+   "reply": "On the board now, White's side is a little ahead in every line. 3...d6 is playable, and it scored about the same as the other tries when I rechecked it. The numbers swing between runs, so I wouldn't call any of these moves a big mistake.\n\nThe more useful moment is later. After 5.",
+   "board": "show 3. Nc3\nvariation blue e5"
+  },
+  {
+   "report": "2026-12-17T1357",
+   "reply": "I'm not sure what you're comparing, so I took it to mean this game so far. Parts of it, yes. After 7.Qd3 and 9.Bg5, White's moves gave you the edge. But 9...Nb4 gave it back, because the engine preferred knight to d7. Here, after 10...c6, White is slightly better again.",
+   "board": "show before 9... Nb4\nvariation red Nb4\nvariation blue Nd7"
+  },
+  {
+   "report": "2026-12-17T1357",
+   "reply": "The engine's best move there was 9...Nd7, with 9...e5 a close second. Knight to d7 hits the bishop on g5 and unpins your position. After 10.Be3 e5, you fight for the center.\n\n9...Nb4 attacked the queen, but White just played Qd2 and your knight was left on the edge.",
+   "board": "show 9... Nb4\narrows c6b4:red,f6d7:blue"
+  },
+  {
+   "report": "2026-12-17T1409",
+   "reply": "I took \"here\" to mean the whole game, so here are the main points. On move 21 Black played queen to c6 and handed you a huge advantage. On move 22 you took with the d-pawn, and the engine preferred rook takes on c4. That gave the advantage back, and Black later won the game.",
+   "board": "show 22. dxc4\narrows d3c4:red,c1c4:blue"
+  },
+  {
+   "report": "2026-12-17T1409",
+   "reply": "The first real slip I measured was your sixth move, knight to e5. The engine preferred bishop to b5, and I haven't checked why. Your next one was 8. f3, where the engine preferred knight takes on e4.",
+   "board": "show before 6. Ne5\narrows f3e5:red,f1b5:blue"
+  },
+  {
+   "report": "2026-12-17T1409",
+   "reply": "I measured one concrete thing. After knight to e5, knight takes, pawn takes, you have doubled pawns on e3 and e5, and Black has none. The engine still likes Bb5 about a pawn more, but I haven't checked why. I think it develops with pressure on the c6 knight.",
+   "board": "show before 6. Ne5\narrows f3e5:red,f1b5:blue"
+  },
+  {
+   "report": "2026-12-17T1409",
+   "reply": "The drop shows up even at the shallowest search I ran, depth 8, and it's the same at depth 16. So it isn't buried deep. It comes right after Black takes the knight with the knight on e5. The engine then sees you slightly worse by about half a pawn.\n\nI haven't verified why.",
+   "board": "show before 6. Ne5\narrows f3e5:red,f1b5:blue"
+  },
+  {
+   "report": "2026-12-17T1409",
+   "reply": "Here is what I measured after 6. Bb5. The bishop pins the c6 knight to Black's king. Your pawns stay healthy, with one island and no doubled pawns. Mobility is 45 moves for you against 34 for Black.\n\nYour 6. Ne5 let Black trade knights, and 7. dxe5 doubled your pawns on e3 and e5.",
+   "board": "show before 6. Ne5\narrows f3e5:red,f1b5:blue"
+  },
+  {
+   "report": "2026-12-17T1409",
+   "reply": "Good. If you'd like, we can look at the next turning point. The engine liked 8. f3 less than 8... Nxe4 would have been for Black, and it was your second-biggest early slip. I can show you that one.",
+   "board": "show before 8. f3"
+  },
+  {
+   "report": "2026-12-17T1411",
+   "reply": "I took \"here\" to mean the whole game, so here are the main points. On move 21 Black played queen to c6 and handed you a huge advantage. On move 22 you took with the d-pawn, and the engine preferred rook takes on c4. That gave the advantage back, and Black later won the game.",
+   "board": "show 22. dxc4\narrows d3c4:red,c1c4:blue"
+  },
+  {
+   "report": "2026-12-17T1411",
+   "reply": "The first real slip I measured was your sixth move, knight to e5. The engine preferred bishop to b5, and I haven't checked why. Your next one was 8. f3, where the engine preferred knight takes on e4.",
+   "board": "show before 6. Ne5\narrows f3e5:red,f1b5:blue"
+  },
+  {
+   "report": "2026-12-17T1411",
+   "reply": "I measured one concrete thing. After knight to e5, knight takes, pawn takes, you have doubled pawns on e3 and e5, and Black has none. The engine still likes Bb5 about a pawn more, but I haven't checked why. I think it develops with pressure on the c6 knight.",
+   "board": "show before 6. Ne5\narrows f3e5:red,f1b5:blue"
+  },
+  {
+   "report": "2026-12-17T1411",
+   "reply": "The drop shows up even at the shallowest search I ran, depth 8, and it's the same at depth 16. So it isn't buried deep. It comes right after Black takes the knight with the knight on e5. The engine then sees you slightly worse by about half a pawn.\n\nI haven't verified why.",
+   "board": "show before 6. Ne5\narrows f3e5:red,f1b5:blue"
+  },
+  {
+   "report": "2026-12-17T1411",
+   "reply": "Here is what I measured after 6. Bb5. The bishop pins the c6 knight to Black's king. Your pawns stay healthy, with one island and no doubled pawns. Mobility is 45 moves for you against 34 for Black.\n\nYour 6. Ne5 let Black trade knights, and 7. dxe5 doubled your pawns on e3 and e5.",
+   "board": "show before 6. Ne5\narrows f3e5:red,f1b5:blue"
+  },
+  {
+   "report": "2026-12-17T1411",
+   "reply": "Good. If you'd like, we can look at the next turning point. The engine liked 8. f3 less than 8... Nxe4 would have been for Black, and it was your second-biggest early slip. I can show you that one.",
+   "board": "show before 8. f3"
+  },
+  {
+   "report": "2026-12-17T1847",
+   "reply": "You got a good opening with Bg5 and h4, and the game was roughly level into the middle. Black went wrong around moves 17 to 20, and you built a winning attack with your rooks and queen. The big moment was 34. Re7, which let Black back in on paper.",
+   "board": "show before 34. Re7\narrows d7g4:blue\nvariation red Re7"
+  },
+  {
+   "report": "2026-12-17T1847",
+   "reply": "Your worst move was 34. Re7. Before it, you had the winning queen takes g4, which wins Black's queen. Re7 pulled your rook off e1, and the engine says Black's best reply was queen to d1 check, which turns the game around. Black played queen takes d7 instead, so you stayed clearly winning.",
+   "board": "show 34. Re7\narrows d7g4:blue,e1e7:red"
+  },
+  {
+   "report": "2026-12-17T1847",
+   "reply": "The next biggest was 33. bxc3, one move earlier. Black had just played bishop takes c3, and you recaptured with the b-pawn. The engine preferred queen takes g4, which wins Black's queen. It's the same missed idea as on move 34, and it cost you about seven pawns.\n\nEarlier, 14. g3 was the next biggest.",
+   "board": "show before 33. bxc3\narrows d7g4:blue,b2c3:red"
+  },
+  {
+   "report": "2026-12-17T1847",
+   "reply": "Yes, I heard you. I took your question as \"what was my biggest mistake before Re7?\", and my answer was 33. bxc3. Black's bishop on c3 had just taken your knight. Instead of recapturing, the engine preferred queen takes g4, winning Black's queen.",
+   "board": "show before 33. bxc3\narrows d7g4:blue,b2c3:red"
+  },
+  {
+   "report": "2026-12-17T1847",
+   "reply": "Okay, I'll stop here. Let me know if you want to go back to any move.",
+   "board": "clear"
+  },
+  {
+   "report": "2026-12-17T1847",
+   "reply": "Before 33. bxc3, your biggest mistake was 14. g3. It left your knight on f3 loose, and the position went from clearly better for you to better for Black. I need to correct something I said earlier: the engine preferred pawn to a4 there, not a3.\n\nThe next biggest were 12.",
+   "board": "show before 14. g3\narrows g2g3:red,a2a4:blue"
+  },
+  {
+   "report": "2026-12-17T1847",
+   "reply": "Black's biggest mistake was 33...Rg8. It moved the rook next to Black's own queen on g4, and that allowed queen takes g4, winning the queen. The engine preferred pawn to h5 there, which would have kept the queen safe.\n\nBlack's next worst was 34...Qxd7.",
+   "board": "show 33. bxc3\narrows f8g8:red,h7h5:blue"
+  },
+  {
+   "report": "2026-12-17T2029",
+   "reply": "You played well. You were winning for about 18 moves, from the queen trade on move 15 until the end. Then on move 34 you played rook to b7, which allowed rook to d1 mate. Check first: after Black's king took on f3, the rook on d2 was threatening exactly that.",
+   "board": "show 34. Rb7\narrows e7b7:red,e7f7:blue"
+  },
+  {
+   "report": "2026-12-17T2029",
+   "reply": "The big one was 34. Rook to b7, because you were totally winning and it allowed mate in one. Step 1 of your routine would have caught it: \"What did his last move threaten?\" Black's king on f3 and rook on d2 were ready for rook to d1 mate.",
+   "board": "show 34. Rb7\narrows e7b7:red,e7f7:blue"
+  },
+  {
+   "report": "2026-12-17T2029",
+   "reply": "Sure, go ahead and ask your question.",
+   "board": ""
+  },
+  {
+   "report": "2026-12-17T2029",
+   "reply": "Let me check that from the position before your move. Instead of rook to b7, the engine's best move was rook to f7 with check. I measured it and you stay completely winning. After king to g3, rook to g1 is check, and you keep control.\n\nRook to h3 with check was also good.",
+   "board": "show before 34. Rb7\nvariation red Rb7\nvariation blue Rf7+"
+  },
+  {
+   "report": "2026-12-17T2116",
+   "reply": "The opening was the Rapport-Jobava System, and you were fine until about move 20. Then the game turned on 28. Rook to g1, which left that rook hanging. The engine preferred rook to e4. Your clock was also falling fast, and you lost on time.",
+   "board": "show 28. Rg1\narrows e1g1:red,e1e4:blue"
+  },
+  {
+   "report": "2026-12-17T2116",
+   "reply": "I took that as asking what went wrong between move 20 and move 29. The first big drop was 27. c4, where the position went from about equal to clearly worse. The engine preferred king to c1, and the pawn move cost you a pawn in front of your king.",
+   "board": "show 27. c4\narrows c2c4:red,b1c1:blue"
+  },
+  {
+   "report": "2026-12-17T2116",
+   "reply": "After 27. c4 Rd2, you played 28. Rook to g1, and that rook was left hanging. Black missed the capture, bishop takes g1, and played bishop to d4 instead. The engine preferred rook to e4 there. After that you were down material, with under 30 seconds left.",
+   "board": "show before 28. Rg1\narrows e1g1:red,e1e4:blue"
+  },
+  {
+   "report": "2026-12-17T2116",
+   "reply": "After 28. Rook to g1, Black played bishop to d4. You answered with bishop to e1, and Black took b2 with check, then won the b3 pawn too. Those two pawns gave Black a passed a-pawn, and from there you were just defending while your clock ran low.",
+   "board": "show 28... Bd4\nplay 29. Be1 Rxb2+ 30. Kc1 Rxb3"
+  },
+  {
+   "report": "2026-12-17T2116",
+   "reply": "You were never checkmated. Black won on time after your 46th move, so from here about 17 more moves were played. Your clock was almost gone by then. The only mate in the game was a threat after 45. Rook to b7, which Black missed. Want to see it?",
+   "board": ""
+  },
+  {
+   "report": "2026-12-17T2128",
+   "reply": "You won, and the turning point was White's 25th move, rook to b1. The engine says rook to a1 was far better, and after Rb1 you were winning big. I haven't checked the exact reason.\n\nYour 26th move, knight to c4, gave the edge back. Rook takes b2 with check was stronger.",
+   "board": "show 25. Rb1\narrows d1b1:red,h1a1:blue"
+  },
+  {
+   "report": "2026-12-17T2128",
+   "reply": "Your 26th move, knight to c4, was a big slip. It gave White the lead for a moment, because White's rook on b2 and queen on d2 were both attacked. The engine preferred rook takes b2 with check, which keeps you winning.",
+   "board": "show 26. Rb2\nvariation red Nc4\nvariation blue Rxb2+"
+  },
+  {
+   "report": "2026-12-17T2128",
+   "reply": "White opened with 1. e4 and 2. Nc3 against your Modern Defense (ECO B06). The book lists the line through 2... Bg7. White's 3. Bc4 isn't in the book. That doesn't make it a mistake, only an unlisted move. The book's suggestion there is f4.",
+   "board": "show 3. Bc4\narrows f1c4:blue"
+  },
+  {
+   "report": "2026-12-17T2147",
+   "reply": "The game was close until move 11. After Black's knight went to g4 attacking your queen, you played queen to c3. Black's bishop to f6 then chased the queen, and your bishop on b2 was left hanging. The engine preferred queen to d3. A step 1 question would have helped there: what does Ng4 threaten?",
+   "board": "show 11. Qc3\narrows e3c3:red,e3d3:blue"
+  },
+  {
+   "report": "2026-12-17T2147",
+   "reply": "The biggest later moment came after 22...Qc7, when Black let you back in. The engine rated the position as roughly equal, but your 23rd move, queen to h4, lost that again. The engine preferred queen to d3. I haven't checked why, but your c4 pawn was loose and d3 would have guarded it.",
+   "board": "show before 23. Qh4\narrows g3h4:red,g3d3:blue"
+  },
+  {
+   "report": "2026-12-17T2147",
+   "reply": "On move 27 you played f5, but the engine preferred queen takes d6. Your queen on e6 was attacking Black's bishop on d6, and after f5 Black replied rook to e8, which attacked your queen. On move 28 queen to g6 let Black play e4, and the engine again preferred queen takes d6.",
+   "board": "show before 27. f5\narrows f4f5:red,e6d6:blue"
+  },
+  {
+   "report": "2026-12-17T2147",
+   "reply": "I took you to mean the engine's three options here. The first is queen takes d6, the second is rook takes d6, and the third is your game move, f5. The first two keep the game near level, about a pawn down. After f5, the engine says you are clearly worse.",
+   "board": "show before 27. f5\narrows e6d6:blue,d1d6:gold,f4f5:red"
+  },
+  {
+   "report": "2026-12-17T2147",
+   "reply": "Got it, your first three moves as White. They are pawn to e4, knight to f3 and bishop to c4. Black answered with pawn to e5, knight to c6 and bishop to e7. I'll play them through now. These moves were fine, and the game stayed roughly level.",
+   "board": "show before 1. e4\nplay 1. e4 e5 2. Nf3 Nc6 3. Bc4 Be7"
+  },
+  {
+   "report": "2026-12-17T2147",
+   "reply": "Your first three moves, e4, knight to f3 and bishop to c4, make the Italian Game. After Black played bishop to e7, you played d4. That turned the game into the Scotch Game, Benima Defense, which the book lists through move 4 (Black's exd4).",
+   "board": ""
+  },
+  {
+   "report": "2026-12-18T1107",
+   "reply": "Black was fine until move 16. Your bishop on f6 was attacked three times: by the rook on f4, the rook on f1 and the knight on d5. You played pawn to g5 to hit the rook, but White just took on f6 and won material.",
+   "board": "show 16... g5\narrows g6g5:red,f6g5:blue"
+  },
+  {
+   "report": "2026-12-18T1107",
+   "reply": "That happens, especially with the clock running down. You had about 30 seconds left, and it looks like a pawn push made on reflex. Before any pawn move, ask one question: \"Does this leave a piece loose?\" Here it left your bishop on f6 attacked and not safe.",
+   "board": "show before 16... g5\narrows g6g5:red,f6g5:blue"
+  },
+  {
+   "report": "2026-12-18T1107",
+   "reply": "Besides that, the opening went wrong earlier. After 11. Bxf3 you played rook to c8, then rook to e6 on the next move. The engine preferred knight to d4 both times, hitting the bishop on f3 and using the knight actively. Then 13... exf4 opened the position for White.",
+   "board": "show before 11... Rc8\narrows a8c8:red,c6d4:blue"
+  },
+  {
+   "report": "2026-12-18T1107",
+   "reply": "I'm showing the position before your 11th move, rook to c8. That's the first move I said was a problem. The red arrow is your rook move. The blue arrow is the engine's choice, knight from c6 to d4. It centralizes the knight and attacks the bishop on f3.\n\nShould I move on to 13...",
+   "board": "show before 11... Rc8\narrows a8c8:red,c6d4:blue"
+  },
+  {
+   "report": "2026-12-18T1107",
+   "reply": "After 13. f4, you took with the pawn: 13... exf4. The engine preferred pawn to h6, which asks White's bishop on g5 what it wants to do. The capture let White's rook recapture on f4 with play against your position. I haven't checked exactly why h6 is stronger, so I'd call that the engine's preference.",
+   "board": "show before 13... exf4\narrows e5f4:red,h7h6:blue"
+  },
+  {
+   "report": "2026-12-18T1107",
+   "reply": "The +2.58 is the score of the position itself, before your move 13... exf4. It's the engine's evaluation if you had played the best move, h6. So it's White's evaluation at that spot, not a difference.\n\nAfter 13... exf4 the score became +6.16. The gap between those two, about 3.",
+   "board": "show before 13... exf4\narrows e5f4:red,h7h6:blue"
+  },
+  {
+   "report": "2026-12-18T1107",
+   "reply": "Yes. The +2.58 is the engine's score for the position after the best move, 13... h6. It isn't a difference. White was already clearly better there, so that score is the best you could get.\n\nYour move, 13... exf4, scored +6.16. The loss is the gap between the two numbers, about 3.",
+   "board": "show before 13... exf4\narrows e5f4:red,h7h6:blue"
+  },
+  {
+   "report": "2026-12-18T1107",
+   "reply": "I think you mean the move you made here, 13... exf4. Is that right?\n\nIf so, it took the pawn on f4. White's rook then recaptured on f4, and the engine says that left you much worse than 13... h6 would have.",
+   "board": "show 13... exf4\narrows e5f4:red,h7h6:blue"
+  },
+  {
+   "report": "2026-12-18T1120",
+   "reply": "The game was very good for you. Black's 4...e6 was the big mistake. It left the c7 pawn hanging to your knight on b5, and that swing was worth about five pawns. You took it with 5. Nxc7+, then picked up the rook on a8, and Black resigned after 13. e4.",
+   "board": "show 4. Nb5\nvariation blue Nxc7+"
+  },
+  {
+   "report": "2026-12-18T1120",
+   "reply": "I took \"first floor\" to mean the engine's first line. It starts with 4...e5, which is the move the engine preferred over e6. Then 5. d takes e5, a6, 6. knight to c3, knight to h5, 7. knight takes d5, knight takes f4, and 8. knight takes f4. That keeps the position about equal.",
+   "board": "show 4. Nb5\nplay 4... e5 5. dxe5 a6 6. Nc3 Nh5 7. Nxd5 Nxf4 8. Nxf4"
+  },
+  {
+   "report": "2026-12-18T1120",
+   "reply": "Got it, you want the first four moves of the game. They were 1. d4 d5, 2. knight to c3 knight to f6, 3. bishop to f4 knight to c6, and 4. knight to b5. That is the Rapport-Jobava setup you like to play.",
+   "board": "show before 1. d4\nplay 1. d4 d5 2. Nc3 Nf6 3. Bf4 Nc6 4. Nb5"
+  },
+  {
+   "report": "2026-12-18T1814",
+   "reply": "Overall you were worse from early on, and the game turned at move 16. Your 16... g5 cost about 8 pawns. The engine preferred bishop to g5. Your bishop on f6 was already attacked by White's two rooks on the f-file, and pushing the pawn didn't fix that. White won it with Rxf6.",
+   "board": "show 16... g5\narrows g6g5:red,f6g5:blue"
+  },
+  {
+   "report": "2026-12-18T1814",
+   "reply": "Up to move 11 the game was roughly level. Your first clear mistake was 11... Rc8, which cost about 2.6 pawns. The earlier moves, like 3... Bg7 and 8... e5, each lost only about one pawn or a bit more.\n\nThe engine preferred knight to d4, hitting White's bishop on f3.",
+   "board": "show 11... Rc8\narrows a8c8:red,c6d4:blue"
+  },
+  {
+   "report": "2026-12-18T1814",
+   "reply": "You're right. By the numbers, your first move that lost over a pawn was 2... g6, which cost about 1.2 pawns, and the engine preferred pawn to d5. 3... Bg7 and 8... e5 each cost about a pawn or more too.\n\nThese early swings were small, and the game stayed near level until 11...",
+   "board": "show 2... g6\narrows g7g6:red,d7d5:blue"
+  },
+  {
+   "report": "2026-12-18T1818",
+   "reply": "I took \"fortnite\" to mean \"how was the game?\" You won on time, but you were nearly lost twice. On move 26 you played rook takes d4, which left your queen on c6 hanging. That cost about 9.8 pawns, and queen to d7 was better.",
+   "board": "show 26... Rxd4\narrows e4d4:red,c6d7:blue"
+  },
+  {
+   "report": "2026-12-18T1818",
+   "reply": "On screen is 26... rook takes d4, the red arrow. Your rook on e4 was blocking White's queen on f3 from your queen on c6. When it left, the diagonal opened, so White could play queen takes c6. That cost about 9.8 pawns.",
+   "board": "show 26... Rxd4\narrows e4d4:red,c6d7:blue"
+  },
+  {
+   "report": "2026-12-18T1818",
+   "reply": "I think you're asking what White could play after your rook took on d4. White plays queen takes c6, shown on the board. Your rook on e4 had been blocking the diagonal between White's queen on f3 and your queen on c6.",
+   "board": "show 26... Rxd4\nvariation 27. Qxc6"
+  },
+  {
+   "report": "2026-12-18T1818",
+   "reply": "Here's the sequence step by step. You play rook takes d4. White answers queen takes c6, winning your queen. You then played rook e8 to d8, but you were already down a queen.",
+   "board": "show before 26... Rxd4\nplay 26... Rxd4 27. Qxc6 Red8"
+  },
+  {
+   "report": "2026-12-18T2332",
+   "reply": "Do you mean you played this game as Black? I'm not sure that's what you meant. If so, the biggest turning point was your ninth move, queen to f6. Want me to show it?",
+   "board": ""
+  },
+  {
+   "report": "2026-12-18T2332",
+   "reply": "I took your question to mean what went wrong in the game overall. The biggest turning point was Black's ninth move, queen to f6. It cost about 12 pawns. After it, White's queen to a4 gave check and attacked the knight on b4, so Black had to give up material.",
+   "board": "show 9... Qf6\narrows d8f6:red,d8b6:blue"
+  },
+  {
+   "report": "2026-12-18T2332",
+   "reply": "Here's the summary. The game was even until Black's ninth move, queen to f6, which cost about 12 pawns. White answered with queen to a4, check. That attacked the knight on b4, so Black lost material. The engine preferred queen to b6. There was a second big mistake at move 18.",
+   "board": "show 9... Qf6\narrows d8f6:red,d8b6:blue"
+  },
+  {
+   "report": "2026-12-18T2332",
+   "reply": "Sorry, that was confusing. The board shows the position after Black's ninth move, queen to f6. The red arrow is that move, from d8 to f6. The blue arrow is the better move, queen to b6.\n\nAfter queen to f6, White plays queen to a4, check.",
+   "board": "show 9... Qf6\narrows d8f6:red,d8b6:blue\nhighlight a4,b4"
+  },
+  {
+   "report": "2026-12-18T2332",
+   "reply": "Yes, that's right. The queen on f6 was the wrong square, and the engine preferred queen to b6. After queen to f6, White's queen to a4 comes with check and also attacks the knight on b4. I think queen to b6 would have kept that knight protected, but I haven't checked that line.",
+   "board": "show 9... Qf6\narrows d8f6:red,d8b6:blue"
+  }
+ ]
+}

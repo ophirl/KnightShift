@@ -11,7 +11,7 @@ Things known to be unfinished or unverified. Remove an item when done.
 - Engine speed fixes (PR "Faster engine analysis") are measured on a GitHub runner, not yet on a phone: time a review on the phone. Multi-threaded Stockfish would need cross-origin isolation (COOP/COEP headers via the service worker), not tried: it can block other sites' files the page loads.
 - The animated rooster avatar is checked only in headless Chromium (class toggled by hand, CSS animation runs); not tried on a phone with real speech. Its licence is unknown, like the old rooster.
 - Check the next Mic log: no `INTERRUPT` on the coach's own words (squares), one-word answers such as "sure" are submitted at once, and a `mic: start failed (n/3)` line is followed by a working restart. Not tried on a phone.
-- Transcript 2026-12-17T2128: the coach said "Before moves like this, ask the blunder-check question" unprompted; watch for the coach reciting its own routine.
+- Coach rework (2026-12-18): new rules checked offline only (see `docs/coach-quality.md`); the live coach with its tools has not been run on them. Check the next transcripts with `gradeReply` and run the live "Coach tests" workflow when the owner agrees.
 - The bubble chip now shows the change (red/blue); checked in headless Chromium only. The eval bar and the move list still show raw scores, and mate moves show the plain score.
 - Games that start from a set-up position (PGN with [FEN]/[SetUp "1"]) are analysed from the normal start position, so their report is wrong.
 - Lichess cloud castling written as king-takes-rook (e1h1) is now converted to e1g1; not yet checked against a live Lichess answer.

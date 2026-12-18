@@ -147,7 +147,7 @@ function swingLine(s, plies) {
     const c = plies[s.ply].change_from_prev;
     const who = s.is_user_move ? ' (your move)' : '';
     let out = `- **${moveLabel(s.ply, s.side, s.move_san)}**${who} [ply ${s.ply}]: eval ${fmtEval(s.eval_before)} -> ${fmtEval(s.eval_after)}, `
-        + `loss: ${lossText(s.loss_cp)}. Engine preferred: ${s.engine_preferred_san || 'n/a'}.`;
+        + `loss: ${lossText(s.loss_cp)}. Best instead: ${s.engine_preferred_san || 'n/a'}.`;
     out += `\n  - Position before the move: \`${s.fen_before}\``;
     if (c) {
         const ch = [];
@@ -223,7 +223,7 @@ export function dossierToMarkdown(d, { verbose = false } = {}) {
     if (top.length) {
         out.push('- Top swings:');
         for (const s of top) {
-            out.push(`  - ${moveLabel(s.ply, s.side, s.move_san)}${s.is_user_move ? ' (your move)' : ''}: ${fmtEval(s.eval_before)} -> ${fmtEval(s.eval_after)}, loss: ${lossText(s.loss_cp)} (engine preferred ${s.engine_preferred_san || 'n/a'})`);
+            out.push(`  - ${moveLabel(s.ply, s.side, s.move_san)}${s.is_user_move ? ' (your move)' : ''}: ${fmtEval(s.eval_before)} -> ${fmtEval(s.eval_after)}, loss: ${lossText(s.loss_cp)} (best instead: ${s.engine_preferred_san || 'n/a'})`);
         }
     } else {
         out.push('- No swings of that size.');

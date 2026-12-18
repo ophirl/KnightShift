@@ -1,0 +1,53 @@
+{
+ "note": "Replies written to the standard the owner asked for (2026-12-18): short, plain chess talk, one game move, every named move drawn and every drawn move named. Each was checked against Stockfish 17 Lite at depth 14 on the real games from that day's transcripts. The grader must pass all of them.",
+ "replies": [
+  {
+   "id": "qf6-what-happened",
+   "asked": "what happened here",
+   "reply": "Queen to f6 was the decisive mistake. White answers queen to a4, check, and once you block on c6 that knight is pinned and lost. Better was knight to e7.",
+   "board": "show 9... Qf6\narrows d8f6:red,g8e7:blue\nvariation 10. Qa4+"
+  },
+  {
+   "id": "qf6-summary",
+   "asked": "give me a summary of the game",
+   "reply": "You were fine until move 9, when queen to f6 allowed queen to a4, check, and White won a piece. Better was knight to e7. Want to see move 18, where you had a chance to win material back?",
+   "board": "show 9... Qf6\narrows d8f6:red,g8e7:blue\nvariation 10. Qa4+"
+  },
+  {
+   "id": "rxd4-why",
+   "asked": "why was rook takes d4 bad",
+   "reply": "Rook takes d4 loses your queen. Your rook on e4 was blocking White's queen on f3 from your queen on c6, so moving it allows queen takes c6. Better was rook back to e6.",
+   "board": "show 26... Rxd4\narrows e4d4:red,e4e6:blue\nvariation 27. Qxc6"
+  },
+  {
+   "id": "rxd4-sequence",
+   "asked": "show me the sequence step by step",
+   "reply": "Rook takes d4, queen takes c6, rook from e8 to d8. White simply wins your queen.",
+   "board": "show before 26... Rxd4\nplay 26... Rxd4 27. Qxc6 Red8"
+  },
+  {
+   "id": "g5-why",
+   "asked": "so how was the game from Black's perspective",
+   "reply": "The game turned on move 16. Pawn to g5 left your bishop on f6 attacked three times and defended twice, so rook takes f6 wins it. Better was bishop to g5, out of the attack.",
+   "board": "show 16... g5\narrows g6g5:red,f6g5:blue\nvariation 17. Rxf6"
+  },
+  {
+   "id": "clarify",
+   "asked": "what about the night",
+   "reply": "Do you mean your knight on b4, or the knight White put on e5?",
+   "board": ""
+  },
+  {
+   "id": "bar-number",
+   "asked": "what is the plus two on the bar",
+   "reply": "That is White's advantage in the position shown, about two pawns' worth. White is clearly better here.",
+   "board": ""
+  },
+  {
+   "id": "e6-opponent",
+   "asked": "how was this game",
+   "reply": "Black's pawn to e6 decided it early. It left c7 attacked twice, so knight takes c7, check, forks the king and the rook on a8. Pawn to e5 was better, hitting your bishop on f4.",
+   "board": "show 4... e6\narrows e7e6:red,e7e5:blue\nvariation 5. Nxc7+"
+  }
+ ]
+}
