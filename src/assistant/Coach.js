@@ -18,7 +18,7 @@ import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
 import { MicLog, runMicTest, UtteranceBuffer } from './micDiag.js';
 import { parseCommands } from '../commands/parser.js';
-import { Speaker, Listener, SpokenTextFilter, splitSentences, pageSentences, isEcho, isEchoLoose, isEchoFragment, userTail, stripEchoPrefix, restartDelay } from './speech.js';
+import { Speaker, Listener, SpokenTextFilter, splitSentences, speakable, pageSentences, isEcho, isEchoLoose, isEchoFragment, userTail, stripEchoPrefix, restartDelay } from './speech.js';
 
 export class Coach {
     #key = null;
@@ -640,7 +640,10 @@ export class Coach {
         let issued = 0;
         this.#sentences = []; this.#sentenceStarted = [];
         this.#chessUI.commands.stopPlay();
+        let cut = false;
         const say = sentence => {
+            // stop the voice where the bubble stops (the reply limit), so it never reads on past it
+            if (cut || !speakable(issued, splitReply(shown).text)) { cut = true; return; }
             this.#spokenText += ' ' + sentence; const idx = issued++; this.#sentences.push(sentence);
             this.#speaker.speak(sentence, () => { this.#sentenceStarted[idx] = Date.now(); this.#spoken = idx + 1; if (this.#manualPage == null) this.#showReply(this.#replyText); });
         };

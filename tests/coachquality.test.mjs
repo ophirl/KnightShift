@@ -1,0 +1,98 @@
+// Coach quality: the owner's standard (2026-12-18) is short, on point, plain chess talk in one even
+// manner, not preachy, and in step with the board. These tests check the grader that measures it
+// (src/assistant/replyCheck.js), the rules that ask for it (prompt.js), and that the voice stops
+// where the bubble stops. The live coach is graded by the same functions in tests/coach/run.py.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gradeReply, styleIssues, boardSyncIssues, mentionedMoves } from '../src/assistant/replyCheck.js';
+import { buildSystem, limitReply, splitReply } from '../src/assistant/prompt.js';
+import { SpokenTextFilter, speakable } from '../src/assistant/speech.js';
+
+let fails = 0;
+const t = (name, fn) => { try { fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '-', e.message); } };
+const load = f => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
+
+const golden = load('./coach/golden-replies.json').replies;
+const saved = load('./coach/saved-replies.json').replies;
+
+t('every golden reply passes the grader', () => {
+    for (const g of golden) assert.deepEqual(gradeReply(g.reply, g.board), [], g.id);
+});
+
+t('the grader flags at least 9 in 10 of the coach replies saved before the rework', () => {
+    const bad = saved.filter(r => gradeReply(r.reply, r.board).length);
+    assert.ok(bad.length / saved.length >= 0.9, `${bad.length} of ${saved.length}`);
+});
+
+const has = (issues, rule, re) => issues.some(i => i.rule === rule && (!re || re.test(i.detail)));
+t('engine talk is caught ("the engine preferred", "cost about 9.8 pawns", "+2.58", "by the numbers")', () => {
+    for (const s of ['The engine preferred queen to b6.', 'That cost about 9.8 pawns.', 'The +2.58 is the score.', 'By the numbers, g6 was first.', 'I measured it at depth 14.'])
+        assert.ok(has(styleIssues(s), 'engine talk'), s);
+    assert.ok(!has(styleIssues('You are a piece up and White is two pawns down.'), 'engine talk'));
+});
+t('preaching, hedging and apologies are caught', () => {
+    assert.ok(has(styleIssues('Before any capture, ask whether the move uncovers an attack.'), 'preachy'));
+    assert.ok(has(styleIssues('I think queen to b6 kept it, but I haven\'t checked that line.'), 'hedging or thinking aloud'));
+    assert.ok(has(styleIssues('I took "fortnite" to mean how was the game.'), 'hedging or thinking aloud'));
+    assert.ok(has(styleIssues('Sorry, that was confusing.'), 'apology or filler'));
+});
+t('length: over about 45 words, more than four sentences or two paragraphs fails', () => {
+    assert.ok(has(styleIssues('word '.repeat(46) + '.'), 'too long'));
+    assert.ok(has(styleIssues('A. B. C. D. E.'), 'too long'));
+    assert.ok(has(styleIssues('One.\n\nTwo.'), 'too long'));
+    assert.ok(!has(styleIssues('On move 26... Rxd4 the rook left e4. Better was Re6.'), 'too long'), 'a move number is not a sentence end');
+});
+t('focus: two separate game moves fail, the punishing reply and a closing offer do not', () => {
+    assert.ok(has(styleIssues('Your 11... Rc8 lost time, and 3... Bg7 and 8... e5 were loose too.'), 'off point'));
+    assert.ok(!has(styleIssues('After 9... Qf6, 10. Qa4+ wins the knight. Want to see move 18 next?'), 'off point'));
+    assert.ok(has(styleIssues('Want to see it? Or move 18?'), 'off point'), 'two questions');
+});
+t('board sync: a named move must be drawn (transcript 2026-12-18T2332, queen to a4)', () => {
+    const r = saved.find(x => /White's queen to a4 comes with check/.test(x.reply));
+    assert.ok(r, 'fixture present');
+    assert.ok(has(boardSyncIssues(r.reply, r.board), 'board', /a4/));
+    assert.ok(!has(boardSyncIssues(r.reply, r.board + '\nvariation 10. Qa4+'), 'board', /a4/));
+});
+t('board sync: a drawn move must be named, and a named arrow colour must exist', () => {
+    assert.ok(has(boardSyncIssues('Queen to f6 was the mistake.', 'show 9... Qf6\narrows d8f6:red,d8b6:blue'), 'board', /b6 it never mentions/));
+    assert.ok(has(boardSyncIssues('The blue arrow shows queen to f6.', 'show 9... Qf6\narrows d8f6:red'), 'board', /blue arrow/));
+    assert.ok(has(boardSyncIssues('Knight to f3 develops.', ''), 'board', /shows nothing/));
+});
+t('moves are read from words and from notation', () => {
+    assert.deepEqual(mentionedMoves('Rook takes d4, then queen to c6 and 27. Qxc6 or exf4.').sort(), ['c6', 'd4', 'f4']);
+    assert.deepEqual(mentionedMoves('Your knight on b4 was loose. Want to see queen to a4?'), [], 'piece placement and a closing question are not moves');
+});
+
+const rules = buildSystem('D')[0].text;
+t('rules ask for chess talk, not engine talk', () => {
+    assert.match(rules, /Never mention the engine/);
+    assert.match(rules, /Better was queen to b6/);
+    for (const bad of [/say what the engine preferred/i, /Say "I measured"/, /tie it to the person's three-step thinking routine/i, /there was a second big mistake at move/i])
+        assert.doesNotMatch(rules, bad);
+});
+t('rules set one length, one move per reply, and the board rule both ways', () => {
+    assert.match(rules, /At most three sentences and about 40 words/);
+    assert.match(rules, /Explain one game move per reply/);
+    assert.match(rules, /Every move you name in words must be drawn on the board in that same reply, and everything you draw must be named in words/);
+    assert.match(rules, /Do not preach/);
+    assert.match(rules, /same even manner in every reply/);
+});
+t("the owner's thinking routine is kept for when he asks how to avoid a mistake", () => {
+    for (const q of ['opponent scan', 'strategic scan', 'blunder check']) assert.ok(rules.includes(q), q);
+});
+
+t('the voice stops where the bubble stops (2026-12-18T2332: four sentences shown, seven spoken)', () => {
+    const reply = 'Sorry, that was confusing. The board shows the position after Black\'s ninth move, queen to f6. The red arrow is that move, from d8 to f6. The blue arrow is the better move, queen to b6.\n\nAfter queen to f6, White plays queen to a4, check. Black\'s king is on e8, so the check comes along the diagonal through d7. The queen on a4 also attacks the knight on b4. I\'ll mark those squares now.';
+    const f = new SpokenTextFilter();
+    let shown = '', spoken = [], cut = false;
+    for (const part of reply.match(/.{1,7}/gs)) {
+        shown += part;
+        for (const s of f.push(part)) { if (cut || !speakable(spoken.length, splitReply(shown).text)) { cut = true; continue; } spoken.push(s); }
+    }
+    for (const s of f.flush()) { if (cut || !speakable(spoken.length, splitReply(shown).text)) { cut = true; continue; } spoken.push(s); }
+    const bubble = limitReply(reply);
+    assert.ok(spoken.length >= 4 && spoken.length < 8, `spoke ${spoken.length}`);
+    assert.equal(spoken.length, bubble.split(/(?<=[.!?])\s+/).length, `bubble: ${bubble}`);
+});
+
+if (fails) { console.log(`${fails} failed`); process.exit(1); }

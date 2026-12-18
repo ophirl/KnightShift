@@ -1,18 +1,167 @@
 {
   "games": {
     "opera": "[White \"Morphy\"]\n[Black \"Allies\"]\n[Result \"1-0\"]\n\n1.e4 e5 2.Nf3 d6 3.d4 Bg4 4.dxe5 Bxf3 5.Qxf3 dxe5 6.Bc4 Nf6 7.Qb3 Qe7 8.Nc3 c6 9.Bg5 b5 10.Nxb5 cxb5 11.Bxb5+ Nbd7 12.O-O-O Rd8 13.Rxd7 Rxd7 14.Rd1 Qe6 15.Bxd7+ Nxd7 16.Qb8+ Nxb8 17.Rd8# 1-0",
-    "century": "[White \"Byrne\"]\n[Black \"Fischer\"]\n[Result \"0-1\"]\n\n1.Nf3 Nf6 2.c4 g6 3.Nc3 Bg7 4.d4 O-O 5.Bf4 d5 6.Qb3 dxc4 7.Qxc4 c6 8.e4 Nbd7 9.Rd1 Nb6 10.Qc5 Bg4 11.Bg5 Na4 12.Qa3 Nxc3 13.bxc3 Nxe4 14.Bxe7 Qb6 15.Bc4 Nxc3 16.Bc5 Rfe8+ 17.Kf1 Be6 18.Bxb6 Bxc4+ 19.Kg1 Ne2+ 20.Kf1 Nxd4+ 21.Kg1 Ne2+ 22.Kf1 Nc3+ 23.Kg1 axb6 24.Qb4 Ra4 25.Qxb6 Nxd1 26.h3 Rxa2 27.Kh2 Nxf2 28.Re1 Rxe1 29.Qd8+ Bf8 30.Nxe1 Bd5 31.Nf3 Ne4 32.Qb8 b5 33.h4 h5 34.Ne5 Kg7 35.Kg1 Bc5+ 36.Kf1 Ng3+ 37.Ke1 Bb4+ 38.Kd1 Bb3+ 39.Kc1 Ne2+ 40.Kb1 Nc3+ 41.Kc1 Rc2# 0-1"
+    "century": "[White \"Byrne\"]\n[Black \"Fischer\"]\n[Result \"0-1\"]\n\n1.Nf3 Nf6 2.c4 g6 3.Nc3 Bg7 4.d4 O-O 5.Bf4 d5 6.Qb3 dxc4 7.Qxc4 c6 8.e4 Nbd7 9.Rd1 Nb6 10.Qc5 Bg4 11.Bg5 Na4 12.Qa3 Nxc3 13.bxc3 Nxe4 14.Bxe7 Qb6 15.Bc4 Nxc3 16.Bc5 Rfe8+ 17.Kf1 Be6 18.Bxb6 Bxc4+ 19.Kg1 Ne2+ 20.Kf1 Nxd4+ 21.Kg1 Ne2+ 22.Kf1 Nc3+ 23.Kg1 axb6 24.Qb4 Ra4 25.Qxb6 Nxd1 26.h3 Rxa2 27.Kh2 Nxf2 28.Re1 Rxe1 29.Qd8+ Bf8 30.Nxe1 Bd5 31.Nf3 Ne4 32.Qb8 b5 33.h4 h5 34.Ne5 Kg7 35.Kg1 Bc5+ 36.Kf1 Ng3+ 37.Ke1 Bb4+ 38.Kd1 Bb3+ 39.Kc1 Ne2+ 40.Kb1 Nc3+ 41.Kc1 Rc2# 0-1",
+    "queenf6": "[White \"White\"]\n[Black \"Black\"]\n[Result \"1-0\"]\n\n1. e4 c6 2. Nc3 d5 3. exd5 cxd5 4. d4 Nc6 5. Bf4 Bf5 6. Nf3 Nb4 7. Bd3 Bxd3 8. cxd3 e6 9. Ne5 Qf6 10. Qa4+ Nc6 11. Bg3 Qd8 12. Nxc6 bxc6 13. Qxc6+ Ke7 14. Nb5 Rc8 15. Bd6+ Kf6 16. Be5+ Kg6 17. Qa6 Bb4+ 18. Nc3 Qg5 19. O-O Rb8 20. Qxa7 1-0",
+    "rookd4": "[White \"White\"]\n[Black \"Black\"]\n[Result \"0-1\"]\n\n1. e4 g6 2. Nf3 Bg7 3. d4 d6 4. c4 Nf6 5. Nc3 Bg4 6. Be2 Nbd7 7. e5 dxe5 8. Nxe5 Bxe2 9. Qxe2 Nxe5 10. Qxe5 Nd7 11. Qe4 O-O 12. Qxb7 Rb8 13. Qe4 Nb6 14. d5 Re8 15. O-O e6 16. dxe6 Rxe6 17. Qg4 Qd7 18. Bg5 Rbe8 19. Rad1 Qc6 20. b3 Nd7 21. Nd5 Re4 22. Qf3 h6 23. Be3 Nf6 24. Nxf6+ Bxf6 25. Rd4 Bxd4 26. Bxd4 Rxd4 27. Qxc6 Red8 28. Qxc7 Rd2 29. Qxa7 Rb2 30. g3 Rdd2 31. Qb8+ Kg7 32. Qe5+ Kh7 33. Re1 Rxf2 0-1",
+    "pawng5": "[White \"White\"]\n[Black \"Black\"]\n[Result \"1-0\"]\n\n1. Nf3 Nf6 2. d3 g6 3. e4 Bg7 4. Bg5 d6 5. Nc3 O-O 6. g3 Bg4 7. Bg2 Nc6 8. O-O e5 9. Qd2 Re8 10. Nd5 Bxf3 11. Bxf3 Rc8 12. Bg2 Re6 13. f4 exf4 14. Rxf4 h6 15. Bxf6 Bxf6 16. Raf1 g5 17. Rxf6 Rxf6 18. Nxf6+ Kg7 19. Ng4 Qe8 20. Rf6 Qe6 21. Bh3 Qxg4 22. Bxg4 h5 23. Bxc8 Kxf6 24. Qf2+ Ke7 25. Qf5 Nd8 26. Qd7+ Kf8 27. Qxd8+ Kg7 28. Qxc7 1-0"
   },
   "cases": [
-    { "id": "opera-mistake", "game": "opera", "say": "What was wrong with Black's third move? Show me.", "ply": [5, 6], "arrows": ["c8-g4"] },
-    { "id": "opera-why-b5", "game": "opera", "say": "Why was nine b5 bad?", "ply": [17, 18], "arrows": ["b7-b5"] },
-    { "id": "opera-sequence", "game": "opera", "say": "Show me the sequence starting with knight takes b5.", "ply": [18], "sequence": ["c3-b5", "c6-b5", "c4-b5"] },
-    { "id": "opera-alternative", "game": "opera", "say": "What should Black have played instead of nine b5?", "ply": [17] },
-    { "id": "opera-finish", "game": "opera", "say": "Show me how the game ended from move sixteen.", "ply": [30], "sequence": ["b3-b8", "d7-b8", "d1-d8"] },
-    { "id": "opera-followup", "game": "opera", "say": "That's the wrong move on the board.", "follow": true },
-    { "id": "century-mistake", "game": "century", "say": "Was eleven bishop g5 a mistake? Show me the better move.", "ply": [20, 21] },
-    { "id": "century-sacrifice", "game": "century", "say": "Explain the queen sacrifice and show me the line.", "ply": [33, 34] },
-    { "id": "century-instead", "game": "century", "say": "What could White have done instead of eighteen bishop takes b6?", "ply": [34] },
-    { "id": "century-vague", "game": "century", "say": "What about the night on a four?", "ply": [21, 22] }
+    {
+      "id": "opera-mistake",
+      "game": "opera",
+      "say": "What was wrong with Black's third move? Show me.",
+      "ply": [
+        5,
+        6
+      ],
+      "arrows": [
+        "c8-g4"
+      ]
+    },
+    {
+      "id": "opera-why-b5",
+      "game": "opera",
+      "say": "Why was nine b5 bad?",
+      "ply": [
+        17,
+        18
+      ],
+      "arrows": [
+        "b7-b5"
+      ]
+    },
+    {
+      "id": "opera-sequence",
+      "game": "opera",
+      "say": "Show me the sequence starting with knight takes b5.",
+      "ply": [
+        18
+      ],
+      "sequence": [
+        "c3-b5",
+        "c6-b5",
+        "c4-b5"
+      ]
+    },
+    {
+      "id": "opera-alternative",
+      "game": "opera",
+      "say": "What should Black have played instead of nine b5?",
+      "ply": [
+        17
+      ]
+    },
+    {
+      "id": "opera-finish",
+      "game": "opera",
+      "say": "Show me how the game ended from move sixteen.",
+      "ply": [
+        30
+      ],
+      "sequence": [
+        "b3-b8",
+        "d7-b8",
+        "d1-d8"
+      ]
+    },
+    {
+      "id": "opera-followup",
+      "game": "opera",
+      "say": "That's the wrong move on the board.",
+      "follow": true
+    },
+    {
+      "id": "century-mistake",
+      "game": "century",
+      "say": "Was eleven bishop g5 a mistake? Show me the better move.",
+      "ply": [
+        20,
+        21
+      ]
+    },
+    {
+      "id": "century-sacrifice",
+      "game": "century",
+      "say": "Explain the queen sacrifice and show me the line.",
+      "ply": [
+        33,
+        34
+      ]
+    },
+    {
+      "id": "century-instead",
+      "game": "century",
+      "say": "What could White have done instead of eighteen bishop takes b6?",
+      "ply": [
+        34
+      ]
+    },
+    {
+      "id": "century-vague",
+      "game": "century",
+      "say": "What about the night on a four?",
+      "ply": [
+        21,
+        22
+      ]
+    },
+    {
+      "id": "qf6-summary",
+      "game": "queenf6",
+      "say": "Give me a summary of the game.",
+      "ply": [
+        18
+      ]
+    },
+    {
+      "id": "qf6-showing",
+      "game": "queenf6",
+      "say": "No, what are you showing me on the screen?",
+      "follow": true
+    },
+    {
+      "id": "qf6-confirm",
+      "game": "queenf6",
+      "say": "So the queen went to the wrong place?",
+      "follow": true,
+      "ply": [
+        18
+      ]
+    },
+    {
+      "id": "rxd4-how",
+      "game": "rookd4",
+      "say": "So how was the game?",
+      "ply": [
+        52
+      ]
+    },
+    {
+      "id": "rxd4-what",
+      "game": "rookd4",
+      "say": "What could White play after that, exactly?",
+      "follow": true
+    },
+    {
+      "id": "rxd4-seq",
+      "game": "rookd4",
+      "say": "Please show me the sequence step by step.",
+      "follow": true
+    },
+    {
+      "id": "g5-black",
+      "game": "pawng5",
+      "say": "So how was the game from Black's perspective?",
+      "ply": [
+        32
+      ]
+    },
+    {
+      "id": "g5-first",
+      "game": "pawng5",
+      "say": "When was Black's first mistake?",
+      "follow": true
+    }
   ]
 }

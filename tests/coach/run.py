@@ -3,8 +3,9 @@
   ANTHROPIC_API_KEY=... python3 tests/coach/run.py OUTPUT_DIR     real model
   python3 tests/coach/run.py OUTPUT_DIR --mock                    canned reply, to test the harness
 
-Automatic checks cover the board (position shown, arrows, legality, colours).
-Chess claims in the replies are not judged here: read them in report.md.
+Automatic checks cover the board (position shown, arrows, legality, colours) and the owner's standard
+for every reply (src/assistant/replyCheck.js): short, plain chess talk with no engine talk, not preachy,
+one game move, and every move it names drawn on the board. Chess claims are not judged: read report.md.
 """
 import json, os, pathlib, re, subprocess, sys, time, urllib.parse
 from playwright.sync_api import sync_playwright
@@ -41,7 +42,9 @@ def mock_reply(route):
 
 def expose_runner(route):
     src = (ROOT / 'src/commands/CommandRunner.js').read_text()
-    route.fulfill(content_type='text/javascript', body=src.replace("board.on('clear'", "window.__cr = this; board.on('clear'", 1))
+    src = src.replace("board.on('clear'", "window.__cr = this; board.on('clear'", 1)
+    src = src.replace("async run(text) {", "async run(text) { window.__lastCmds = String(text || '');", 1)
+    route.fulfill(content_type='text/javascript', body=src)
 
 def ask(page, case):
     before = page.locator('#coach-log .coach-msg.coach').count()
@@ -85,6 +88,9 @@ def check(page, case, reply, status):
     spoken += [m for m in re.findall(r'\b(?:[KQRBN][a-h1-8]?x?|[a-h]x)([a-h][1-8])\b', reply)]
     for sq in sorted({s.lower() for s in spoken} - targets):
         warns.append(f'mentions a move to {sq} with no arrow there')
+    grade = page.evaluate("""async (reply) => { const m = await import('/src/assistant/replyCheck.js');
+        return m.gradeReply(reply, window.__lastCmds || '').map(i => `${i.rule}: ${i.detail}`); }""", reply)
+    fails += [f'standard: {g}' for g in grade]
     return state, fails, warns
 
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8766', '-d', str(ROOT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -112,6 +118,7 @@ try:
                 page.click('#coach-use-key')
             elif not case.get('follow'):
                 page.evaluate("async () => { document.querySelector('#coach-reset').click(); await window.__cr.run('show 0\\nclear'); }")
+            page.evaluate("() => { window.__lastCmds = ''; }")  # grade only this reply's own block
             reply, status = ask(page, case)
             state, fails, warns = check(page, case, reply, status)
             page.evaluate('() => window.scrollTo(0, 0)')

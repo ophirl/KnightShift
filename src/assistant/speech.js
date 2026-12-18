@@ -56,6 +56,16 @@ export function splitSentences(text) {
 }
 
 /**
+ * The voice must say exactly what the bubble shows. The bubble is cut to the reply limit (limitReply),
+ * so a spoken sentence is allowed only while the cut text still has that many sentences
+ * (transcript 2026-12-18T2332: the bubble showed four sentences, the voice read on for seven).
+ * `index` counts this reply's spoken sentences from 0; `cappedText` is the bubble text at that moment.
+ */
+export function speakable(index, cappedText) {
+    return index < splitSentences(cappedText).length;
+}
+
+/**
  * Group sentences into short pages for the speech bubble (about 3 to 4 lines each).
  * A sentence longer than maxChars is cut at a comma or space. Each page records the
  * first and last sentence index it holds, so the bubble can follow the voice.

@@ -79,8 +79,8 @@ await ta('errors never contain key', async () => {
 
 t('numbers are rare and measured from the right position', () => {
   const rules = buildSystem('D')[0].text;
-  assert.match(rules, /Do not quote evaluation numbers unless one is crucial/);
-  assert.match(rules, /position before that move, not after it/);
+  assert.match(rules, /Never quote a score/);
+  assert.match(rules, /The better move for a game move is measured from the position before that move/);
 });
 
 t('limitReply caps paragraphs and words', async () => {
@@ -96,17 +96,17 @@ t('follow-ups stay on the move being discussed', () => {
   assert.match(buildSystem('D')[0].text, /never jump to a different move of the game/);
 });
 
-t('coach ties mistakes to the three-step routine', () => {
+t('the three-step routine is used only when asked how to avoid a mistake', () => {
   const rules = buildSystem('D')[0].text;
-  for (const q of ['Opponent scan', 'Strategic scan', 'Blunder check']) assert.ok(rules.includes(q), q);
+  for (const q of ['opponent scan', 'strategic scan', 'blunder check']) assert.ok(rules.includes(q), q);
   assert.ok(!/Tactical scan|checks, captures/i.test(rules), 'checks/captures/threats routine step is gone');
-  assert.match(rules, /Do not recite all three steps/);
+  assert.match(rules, /unless the person asks how to avoid the mistake/);
 });
 
 t('answers are kept short', () => {
   const rules = buildSystem('D')[0].text;
-  assert.match(rules, /at most two short paragraphs, each of two or three sentences/);
-  assert.match(rules, /answer the question that was asked/);
+  assert.match(rules, /At most three sentences and about 40 words, in one paragraph/);
+  assert.match(rules, /First sentence answers the question/);
   assert.ok(buildRequestBody({ dossierMarkdown: 'D', messages: [] }).max_tokens <= 2000);
 });
 
