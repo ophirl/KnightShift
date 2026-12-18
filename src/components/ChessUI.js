@@ -40,8 +40,8 @@ export class ChessUI {
         // Load the board with settings from cookies
         this.board = new Chessboard("#chessboard", {
             theme: {
-                boardDarkSquareColor: this.settingsMenu.getSettingValue('theme.boardDarkSquareColor') || 'rgba(110, 161, 118, 1)',
-                boardLightSquareColor: this.settingsMenu.getSettingValue('theme.boardLightSquareColor') || 'rgba(224, 224, 224, 1)',
+                boardDarkSquareColor: this.settingsMenu.getSettingValue('theme.boardDarkSquareColor') || '#6e7f94',
+                boardLightSquareColor: this.settingsMenu.getSettingValue('theme.boardLightSquareColor') || '#e7e1d3',
                 pieceFolderName: this.settingsMenu.getSettingValue('pieceTheme') || 'staunty'
             },
             showBoardLabels: this.settingsMenu.getSettingValue('theme.boardLabels') === 'letter' || true
@@ -140,6 +140,8 @@ export class ChessUI {
         else if (me && me === String(this.game.white?.name || '').toLowerCase()) $('#user-side').val('white');
 
         if (hasMoves) {
+            // Board first: a newly loaded game opens on the board, not on the list it came from
+            window.scrollTo({ top: 0, behavior: 'instant' });
             $('.analysis-overlay').addClass('active');
             $('.tab-content, .bottom-content').addClass('blur-content');
         }
