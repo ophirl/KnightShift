@@ -4308,3 +4308,7 @@ details.coach-memory:not([open]) { display: none !important; }
 @keyframes rf-wag-r { from { transform: rotate(9deg); } to { transform: rotate(-10deg); } }
 @keyframes rf-beak { from { transform: translateY(0); } to { transform: translateY(7px); } }
 @keyframes rf-bob { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+
+/* Bubble chip: how much the shown move lost (red) or gained (blue) */
+.stage-chip.loss { background: #c9384a; }
+.stage-chip.gain { background: #2f6fd1; }
