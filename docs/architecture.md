@@ -25,3 +25,9 @@ Where things live and what each part does. Update this file when a module is add
 - Chess K-MAPS (lichess blog "open-sourced-k-maps"): five factor scores, no outposts or holes.
 - Stockfish 17 has no classical evaluation trace, so Layer 3 is computed here.
 - How the wiki structures evaluation (Evaluation, Tactics, Strategy, Tapered_Eval pages): no tactics/positional/plans split. It lists basic features (material, piece-square tables, pawn structure, pieces, patterns, mobility, centre control, connectivity, trapped pieces, king safety, space, tempo) and treats game phase as a separate axis (tapered eval). It says tactics are the domain of search and strategy (long-term plans, pawn structure, king safety) the domain of evaluation. Our four layers are our own grouping, not a standard; game phase is a cross-cutting axis (`facts.js` phases).
+
+## Tests
+
+- `node tests/run.mjs` runs every unit test (`tests/*.test.mjs`) and the engine tests (`tests/engine/`), which run the app's own Stockfish builds under Node through `tests/helpers/nodeWorker.mjs` (a fake Web Worker that delivers each engine line as its own task, like a browser).
+- `tests/e2e/*.cjs` are Playwright browser tests against the local server; `app.cjs` covers the report, navigation and layout at phone, tablet and desktop sizes, `coach-mock.cjs` covers the coach with a fake Anthropic API.
+- `.github/workflows/tests.yml` runs all of them on every pull request, with no secrets. `coach-test.yml` (real API, owner's key) stays manual and now fails when any conversation fails.

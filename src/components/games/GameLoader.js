@@ -9,11 +9,13 @@ export class GameLoader {
 
     static parsePGN(pgn) {
         const data = {};
-        const metadataRegex = /\[(\w+)\s+"([^"]+)"\]/g;
+        // Tag pairs like [White "Name"]; values may contain escaped quotes (\") and backslashes (\\)
+        const metadataRegex = /\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]/g;
         let match;
         
-        while ((match = metadataRegex.exec(pgn)) !== null) {
-            data[match[1].toLowerCase()] = match[2];
+        while ((match = metadataRegex.exec(String(pgn || ''))) !== null) {
+            const value = match[2].replace(/\\(.)/g, '$1').trim();
+            if (value) data[match[1].toLowerCase()] = value;
         }
         
         return data;

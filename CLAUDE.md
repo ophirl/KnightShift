@@ -5,7 +5,7 @@ Static ES modules + jQuery, no build step, no backend. Stockfish (WASM) runs in 
 Live: GitHub Pages from `main`.
 
 ## Commands
-- All unit tests: `for t in tests/*.mjs; do node $t; done` (must pass before any PR)
+- All unit and engine tests: `node tests/run.mjs` (must pass before any PR; GitHub runs it and the browser tests on every PR)
 - Local server for browser checks: `python3 -m http.server 8161 -d <dir containing a "centichess" symlink to this repo>`
 - Browser tests (Playwright, need the server): `node tests/e2e/<name>.cjs`
 

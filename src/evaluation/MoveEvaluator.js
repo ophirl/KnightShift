@@ -4,6 +4,7 @@ import { MoveAnnotator } from "../classification/MoveAnnotator.js";
 import { MoveClassifier, Classification } from "../classification/MoveClassifier.js";
 import { Engine } from "./Engine.js";
 import { buildGameFacts } from "../analysis/facts.js";
+import { gameAccuracy, averageCpl, estimateElo } from "../classification/gameScore.js";
 
 
 // import { Engine } from './Engine.js';
@@ -92,7 +93,8 @@ export class MoveEvaluator {
         const queue = history.map((move, i) => {
             const moveObj = game.move(move);
             const fen = game.fen();
-            const uciMove = moveObj.from + moveObj.to;
+            // Same form as the engine's moves: promotions carry the piece (e7e8q)
+            const uciMove = moveObj.from + moveObj.to + (moveObj.promotion || '');
 
             return { move, fen, i, uciMove };
         });
@@ -264,7 +266,8 @@ export class MoveEvaluator {
         for (let i = 1; i < moves.length; i++) {
             const move = moves[i];
             const previous = moves[i - 1];
-            const movesUpToCurrent = moves.slice(0, i).map(m => m.move);
+            // Up to and including this move: a move is theory only if the line with it is in the book
+            const movesUpToCurrent = moves.slice(0, i + 1).map(m => m.move);
 
             MoveClassifier.classifyMove(move, previous, movesUpToCurrent);
         }
@@ -274,8 +277,8 @@ export class MoveEvaluator {
         // Calculate accuracy
         const whiteMoves = moves.filter(move => move.fen.includes(' b '));
         const blackMoves = moves.filter(move => move.fen.includes(' w '));
-        const whiteAccuracy = whiteMoves.reduce((sum, move) => sum + (move.moveAccuracy ?? move.classification.accuracy), 0) / whiteMoves.length;
-        const blackAccuracy = blackMoves.reduce((sum, move) => sum + (move.moveAccuracy ?? move.classification.accuracy), 0) / blackMoves.length;
+        const whiteAccuracy = gameAccuracy(whiteMoves);
+        const blackAccuracy = gameAccuracy(blackMoves);
 
         // Calculate counts of each classification type
         const whiteCounts = whiteMoves.reduce((counts, move) => {
@@ -287,43 +290,15 @@ export class MoveEvaluator {
             return counts;
         }, {});
 
-        // Calculate estimated Elo from centipawn loss
-        const whiteCpl = whiteMoves.reduce((sum, move) => sum + move.centipawnLoss || 0, 0) / whiteMoves.length;
-        const blackCpl = blackMoves.reduce((sum, move) => sum + move.centipawnLoss || 0, 0) / blackMoves.length;
-
-        const getEloFromAverageCpl = (averageCpl) => {
-            const cpl = Math.max(Math.min(averageCpl, 300), 0) / 100;
-            return -958.03125 * Math.pow(cpl, 3) + 3395.605 * Math.pow(cpl, 2) - 4216.92255 * cpl + 2574.1609;
-        }
-        
-        const getAverageCplFromElo = (elo) => {
-            return 2.09951 * Math.pow(0.998681, Math.max(Math.min(elo, 2800), 100));
-        }
-        const getEloFromRatingAndCpl = (gameCpl, rating, backUpRating) => {
-            if (!rating || rating === 'Unrated') rating = backUpRating;
-
-            const eloFromCpl = getEloFromAverageCpl(gameCpl);
-            if (!rating) return eloFromCpl;
-            
-            const expectedCpl = getAverageCplFromElo(rating);
-            const cplDiff = gameCpl - expectedCpl;
-            if (cplDiff === 0) return eloFromCpl;
-
-            if (cplDiff > 0) {
-                return rating * Math.exp(-0.005 * cplDiff);
-            } else {
-                return rating / Math.exp(-0.005 * -cplDiff);
-            }
-        };
+        // Estimated Elo from average centipawn loss (and the players' ratings when the PGN has them)
+        const whiteCpl = averageCpl(whiteMoves);
+        const blackCpl = averageCpl(blackMoves);
 
         const phases = GamePhase.getPhases(moves.map(m => m.move));
         const hasEndgame = phases[1] !== undefined;
         
         // Helper function to calculate accuracy for a set of moves
-        const calculateAccuracy = (movesArray) => {
-            if (movesArray.length === 0) return 0;
-            return movesArray.reduce((sum, move) => sum + (move.moveAccuracy ?? move.classification.accuracy), 0) / movesArray.length;
-        };
+        const calculateAccuracy = gameAccuracy;
         
         // Helper function to determine classification based on accuracy and special moves
         const getClassification = (accuracy, hasBrilliant, hasGreat) => {
@@ -384,12 +359,12 @@ export class MoveEvaluator {
             white: {
                 accuracy: whiteAccuracy,
                 counts: whiteCounts,
-                elo: getEloFromRatingAndCpl(whiteCpl, game.white.elo, game.black.elo)
+                elo: estimateElo(whiteCpl, game.white?.elo, game.black?.elo)
             },
             black: {
                 accuracy: blackAccuracy,
                 counts: blackCounts,
-                elo: getEloFromRatingAndCpl(blackCpl, game.black.elo, game.white.elo)
+                elo: estimateElo(blackCpl, game.black?.elo, game.white?.elo)
             },
             phaseClassifications,
             moves: moves

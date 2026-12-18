@@ -2,7 +2,7 @@ import { Chess } from '../../libs/chess.js';
 import { EvaluationBar } from '../components/board/EvaluationBar.js';
 import { chessOpeningTree } from '../data/openings.js';
 import { MoveAnnotator } from './MoveAnnotator.js';
-import { expectedPointsLoss, labelForLoss, moveAccuracy, stableLoss } from './winChance.js';
+import { expectedPointsLoss, labelForLoss, moveAccuracy, stableLoss, LOSS_LIMITS } from './winChance.js';
 
 export const ClasifCss = {
 	MOVE_THEORY: "theory-move",
@@ -494,6 +494,15 @@ export class MoveClassifier {
      * @param {Array} moves - Array of all moves (strings) played up to (and including) the current move
      * @returns {Object} - Classification object for the move
      */
+    /** True when a book move lets the mover get mated or costs more than a mistake's worth of winning chances. */
+    static isBookTrap(prevBestLine, bestLine, isBlack) {
+        if (!prevBestLine || !bestLine) return false;
+        const moverView = score => score * (isBlack ? 1 : -1);  // isBlack: Black is to move, so White moved
+        if (bestLine.type === 'mate') return moverView(bestLine.score) < 0 && !(prevBestLine.type === 'mate' && moverView(prevBestLine.score) < 0);
+        if (prevBestLine.type !== 'cp') return false;
+        return expectedPointsLoss(prevBestLine.score, bestLine.score, !isBlack) > LOSS_LIMITS.inaccuracy;
+    }
+
     static classifyMove(move, previous, moves) {
         // Prepare a default classification to return
         let classification = Classification.GOOD;
@@ -521,15 +530,15 @@ export class MoveClassifier {
                 move.graph = 50;
                 move.win = 0; // You can't win/lose if it's a draw
                 if (board.isStalemate()) {
-                    classification = Classification.MISS;
+                    // Stalemating the opponent throws away a win only if the mover was winning before
+                    const prevTop = previous && previous.lines && previous.lines.find(line => line.id === 1);
+                    const moverView = prevTop ? prevTop.score * (isBlack ? 1 : -1) : 0;
+                    const wasWinning = prevTop && ((prevTop.type === 'mate' && moverView > 0) || (prevTop.type !== 'mate' && moverView >= 200));
+                    classification = wasWinning ? Classification.MISS : Classification.PERFECT;
                     move.commentType = CommentType.STALEMATE;
                 } else {
-                    // If it's a draw by repetition, and we're not in check and were winning, it's a blunder
-                    if (board.isThreefoldRepetition() && !board.inCheck() && absEval > 0) {
-                        classification = Classification.BLUNDER;
-                    } else {
-                        classification = Classification.PERFECT;
-                    }
+                    // Other draws (insufficient material). Repetition cannot be seen from a single position.
+                    classification = Classification.PERFECT;
                 }
             }
             move.classification = classification;
@@ -545,7 +554,10 @@ export class MoveClassifier {
         move.graph = 100 - EvaluationBar.scoreToPercentage(bestLine.score);
         
         // Check if the move is part of opening theory
-        if (previous.classification == Classification.THEORY && moves.length > 0 && this.isInOpeningTheory(moves)) {
+        // A book line can still be a trap (the book has Fool's mate): a move that the engine says
+        // walks into mate or throws the game away is judged as a normal move, not as theory.
+        if (previous.classification == Classification.THEORY && moves.length > 0 && this.isInOpeningTheory(moves)
+            && !this.isBookTrap(prevBestLine, bestLine, isBlack)) {
             classification = Classification.THEORY;
             move.classification = classification;
             move.centipawnLoss = 0;
@@ -646,10 +658,8 @@ export class MoveClassifier {
                 move.commentData = { mateIn: absEval, prevMateIn: prevAbsEval }
                 move.commentType = CommentType.WILL_MATE;
                 if (prevAbsEval > 0) {
-                    if (absEval <= -4) {
-                        // There was a faster way to mate
-                        classification = Classification.MISTAKE;
-                    } else if (absEval < 0) {
+                    if (absEval < 0) {
+                        // Had a forced mate and now gets mated instead
                         classification = Classification.BLUNDER;
                     } else if (absEval < prevAbsEval) {
                         classification = Classification.PERFECT;
@@ -701,13 +711,9 @@ export class MoveClassifier {
             }
         }
 
-        if (!secondLine) {
-            move.classification = classification;
-            return classification;
-        }
-
-        const secondAbsEval = secondLine.score * (isBlack ? 1 : -1);
-        if (classification === Classification.PERFECT || classification === Classification.GREAT || classification === Classification.EXCELLENT) {
+        // Brilliant check needs the second line; without one (only one reply) the later steps still run
+        const secondAbsEval = secondLine ? secondLine.score * (isBlack ? 1 : -1) : 0;
+        if (secondLine && (classification === Classification.PERFECT || classification === Classification.GREAT || classification === Classification.EXCELLENT)) {
             // If the position is already overwhelmingly winning (e.g. mate scenarios or huge centipawn advantage)
             const winningAnyways = (secondAbsEval >= 900 && bestLine.type == "cp") || 
                                    (bestLine.type == "mate" && secondLine.type == "mate");
@@ -755,7 +761,9 @@ export class MoveClassifier {
         // Do not allow blunder if the game is still completely winning or losing
         const prevWin = 100 - (50 + 50 * (2 / (1 + Math.exp(-0.00368208 * (prevBestLine.score * (!isBlack ? -1 : 1)))) - 1));
         const prevOppositeWin = 100 - prevWin;
-        if (classification == Classification.BLUNDER && (prevOppositeWin > 80 || prevOppositeWin < 20) && (win > 80 || win < 20)) {
+        // Only when the game stays on the same side of decided: winning to losing is still a blunder
+        const stillDecided = (prevOppositeWin > 80 && win > 80) || (prevOppositeWin < 20 && win < 20);
+        if (classification == Classification.BLUNDER && stillDecided) {
             classification = Classification.INACCURACY;
             move.commentType = CommentType.STILL_WINNING;
         }
@@ -764,6 +772,11 @@ export class MoveClassifier {
         if (noMate && move.winLoss !== undefined && [Classification.PERFECT, Classification.EXCELLENT, Classification.GOOD, Classification.INACCURACY, Classification.MISTAKE, Classification.BLUNDER].includes(classification)) {
             move.moveAccuracy = moveAccuracy(move.winLoss);
         }
+
+        // Centipawn loss for the Elo estimate: never negative, and mate scores are not centipawns
+        if (noMate) move.centipawnLoss = Math.max(0, evalLoss);
+        else move.centipawnLoss = (classification === Classification.BLUNDER || classification === Classification.MISS) ? 300
+            : classification === Classification.MISTAKE ? 150 : 0;
 
         // Store the classification on the move object for reference
         move.classification = classification;

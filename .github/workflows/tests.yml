@@ -1,0 +1,58 @@
+name: Tests
+
+# Runs the whole test suite on every pull request and every push to main.
+# Uses no secrets: the coach is tested against a fake API (the real-API run is coach-test.yml).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: Unit and engine tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/run.mjs
+
+  browser:
+    name: Browser tests (phone, tablet, desktop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Serve the site like GitHub Pages (under /centichess/)
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/site/centichess"
+          python3 -m http.server 8161 -d "$RUNNER_TEMP/site" >/dev/null 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8161/centichess/index.html >/dev/null && break; sleep 1; done
+      - name: Run the browser tests
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          status=0
+          for t in tests/e2e/*.cjs; do
+            echo "::group::$t"
+            node "$t"; code=$?
+            echo "::endgroup::"
+            if [ $code -eq 0 ]; then echo "pass $t"; else echo "::error::$t failed"; status=1; fi
+          done
+          exit $status

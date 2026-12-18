@@ -13,6 +13,10 @@ Things known to be unfinished or unverified. Remove an item when done.
 - Check the next Mic log: no `INTERRUPT` on the coach's own words (squares), one-word answers such as "sure" are submitted at once, and a `mic: start failed (n/3)` line is followed by a working restart. Not tried on a phone.
 - Transcript 2026-12-17T2128: the coach said "Before moves like this, ask the blunder-check question" unprompted; watch for the coach reciting its own routine.
 - The bubble chip now shows the change (red/blue); checked in headless Chromium only. The eval bar and the move list still show raw scores, and mate moves show the plain score.
+- Games that start from a set-up position (PGN with [FEN]/[SetUp "1"]) are analysed from the normal start position, so their report is wrong.
+- Lichess cloud castling written as king-takes-rook (e1h1) is now converted to e1g1; not yet checked against a live Lichess answer.
+- `MoveClassifier`'s `matchingTopLine` looks in the opponent's reply lines, so it never matches; fixing it would change the accuracy calibration, so it is left as is.
+- On phones the panel under the board shows little before scrolling (see the `info` line in the browser test output).
 
 ## Failed approaches
 Things tried that did not work, so they are not tried again. One line each: what, and why it failed.

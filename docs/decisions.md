@@ -18,7 +18,7 @@ mark it superseded instead.
 | Voice | Tap the mic once for conversation mode; Stop ends it; talk-over always on | Owner's request |
 | Echo | The microphone hears the coach clearly, so its own words are filtered by comparing with the last 90 s of spoken text; pause-split pieces are sent as one utterance after 1.4 s; mic restarts back off to 30 s | Found with the mic log in transcript 2026-12-16T1225 |
 | Diagnostics | "Mic test" button and a "Mic log" section in every saved transcript | To find out what the phone microphone really does instead of guessing |
-| Testing | No replay test set for the coach; read the code before shipping | Owner's decision: too much machinery for the size of the app |
+| Testing | Full automated suite: `node tests/run.mjs` (unit + engine), browser tests in `tests/e2e/`, all run by `.github/workflows/tests.yml` on every PR; the coach is tested against a fake API | Owner asked for a comprehensive test suite (Dec 16), replacing the earlier "no replay test set" decision |
 | Transcripts | Keep all; archive rather than delete if tidying | Future analysis and history |
 | Positional + plans | Own `positional.js` and rule-based `plans.js`, no library; plans are offered only with measured evidence and presented as ideas to check | No suitable library exists (Chess K-MAPS scores five factors only; Stockfish 17 has no classical eval trace); the coach must not invent plans |
 | Plans by phase | Plans are ranked by a weight per phase (opening / middlegame / endgame, from pieces left and move number), tapered-eval idea from the wiki; plans with weight 0 in a phase are dropped | The wiki treats game phase as a separate axis; development matters in the opening, passed pawns and the king in the endgame |
