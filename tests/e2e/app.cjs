@@ -48,14 +48,16 @@ async function reachable(page, selector) {
     return page.evaluate(sel => {
         const el = document.querySelector(sel);
         if (!el) return { ok: false, why: 'missing' };
-        el.scrollIntoView({ block: 'center', inline: 'center' });
+        // instant: the page scrolls smoothly, and a smooth scroll is still moving when we measure
+        el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) return { ok: false, why: 'not shown' };
         const x = r.left + r.width / 2, y = r.top + r.height / 2;
         if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) return { ok: false, why: `off screen at ${Math.round(x)},${Math.round(y)}` };
         const hit = document.elementFromPoint(x, y);
         if (hit === el || el.contains(hit)) return { ok: true };
-        const name = hit ? (hit.id ? '#' + hit.id : hit.className ? '.' + String(hit.className).split(' ')[0] : hit.tagName) : 'nothing';
+        const cls = hit && hit.getAttribute('class');
+        const name = hit ? (hit.id ? '#' + hit.id : cls ? '.' + cls.split(' ')[0] : hit.tagName) : 'nothing';
         return { ok: false, why: `covered by ${name}` };
     }, selector);
 }
@@ -86,23 +88,26 @@ async function checkViewport(browser, vp) {
     // Stepping through the game moves the counter
     const counter = () => page.$eval('#move-counter', el => el.innerText.trim());
     const click = async sel => { await page.locator(sel).click(); await page.waitForTimeout(150); };
-    await click('#restart');
+    // Phones have no Start and End buttons (hidden on purpose to make room), only back and forward
+    if (!vp.phone) await click('#restart');
     const atStart = await counter();
     await click('#forward');
     const afterOne = await counter();
-    await click('#skip-to-end');
+    if (vp.phone) await click('#forward');
+    else await click('#skip-to-end');
     const atEnd = await counter();
     await click('#backward');
     const backOne = await counter();
-    if (!/^Start/.test(atStart)) fail(where, `restart shows "${atStart}"`);
+    if (!/^Start/.test(atStart)) fail(where, `the game does not open at the start: "${atStart}"`);
     else if (afterOne === atStart) fail(where, 'forward did not move');
-    else if (atEnd === afterOne || backOne === atEnd) fail(where, `skip/back did not move: ${afterOne} → ${atEnd} → ${backOne}`);
+    else if (atEnd === afterOne || backOne === atEnd) fail(where, `forward/back did not move: ${afterOne} → ${atEnd} → ${backOne}`);
     else ok(where, `navigation: ${atStart} → ${afterOne} → ${atEnd} → ${backOne}`);
 
     // Every button of the coach panel can be reached and pressed (not hidden under the move buttons)
     await page.click('.tab-button[data-tab="coach"]');
     await page.evaluate(() => document.querySelectorAll('#coach-tab details').forEach(d => { d.open = true; }));
-    for (const sel of ['#coach-key', '#coach-use-key', '#coach-reset', '#coach-report', '#coach-mictest']) {
+    // (#coach-reset is hidden on purpose, so it is not in this list)
+    for (const sel of ['#coach-key', '#coach-use-key', '#coach-report', '#coach-mictest']) {
         const r = await reachable(page, sel);
         if (r.ok) ok(where, `${sel} can be pressed`);
         else fail(where, `${sel} ${r.why}`);

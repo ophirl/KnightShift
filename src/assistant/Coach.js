@@ -166,8 +166,10 @@ export class Coach {
         });
         $('#coach-report').on('click', () => this.#sendReport());
         $('#coach-mictest').on('click', () => this.#micTest());
-        // small print at the top of the page: which engine is analysing (settings can change, so refresh)
-        const badge = $('<div id="engine-badge" aria-hidden="true"></div>').appendTo('body');
+        // small print under the header: which engine is analysing (settings can change, so refresh).
+        // It sits inside the header so it never covers the board.
+        const $header = $('.header').first();
+        const badge = $('<div id="engine-badge" aria-hidden="true"></div>').appendTo($header.length ? $header : 'body');
         const refreshBadge = () => { try { const t = this.#engineName(); if (badge.text() !== t) badge.text(t); } catch { /* settings not ready */ } };
         refreshBadge();
         setInterval(refreshBadge, 2000);

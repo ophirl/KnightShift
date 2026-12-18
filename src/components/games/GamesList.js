@@ -40,6 +40,11 @@ export class GamesList {
         this.allGames = [];
         this.displayedGames = [];
         this.lastFetchedTimestamp = null; // For Lichess pagination
+        this.chesscomArchives = []; // Chess.com month archives not fetched yet, newest first
+        this.loadToken = 0; // bumped on every new load or tab switch, so late answers are ignored
+        this.abortController = null;
+        this.fetchTimeoutMs = 12000;
+        this.minGamesPerLoad = 40;
 
         this.currentUsername = '';
         this.gamesPerPage = 15;
@@ -254,6 +259,8 @@ export class GamesList {
                 this.$searchField.val(lastUser);
                 this.$container.empty();
                 this.loadGamesForUser(lastUser);
+            } else {
+                this.showHint();
             }
         }
     }
@@ -295,8 +302,12 @@ export class GamesList {
                     this.currentPlatform = Platform.PGN;
                 }
                 
+                // Stop any load that is still running for the old tab
+                this.cancelLoad();
+
                 // Clear current games and search field
                 this.allGames = [];
+                this.chesscomArchives = [];
                 this.displayedGames = [];
                 this.lastFetchedTimestamp = null;
                 this.$container.empty();
@@ -312,17 +323,61 @@ export class GamesList {
     }
 
     handleSearch() {
-        if (this.isLoading) return;
-        
         const username = this.$searchField.val().trim();
-        if (!username) return;
+        if (!username || this.currentPlatform === Platform.PGN) return;
 
         this.setCookie(this.cookieNames[this.currentPlatform], username);
         this.loadGamesForUser(username);
     }
 
-    async loadGamesForUser(username) {
+    /** Starts a new load: stops the one before it and returns its token and abort signal. */
+    beginLoad() {
+        this.cancelLoad();
+        this.abortController = new AbortController();
         this.isLoading = true;
+        return { token: this.loadToken, signal: this.abortController.signal, platform: this.currentPlatform };
+    }
+
+    /** Stops the running load, if any; its answers will be ignored. */
+    cancelLoad() {
+        this.loadToken++;
+        if (this.abortController) this.abortController.abort();
+        this.abortController = null;
+        this.isLoading = false;
+    }
+
+    isCurrentLoad(load) {
+        return load.token === this.loadToken && load.platform === this.currentPlatform;
+    }
+
+    /** fetch with a time limit; also stops when the load is cancelled. */
+    async fetchWithTimeout(url, signal, options = {}) {
+        const controller = new AbortController();
+        const stop = () => controller.abort();
+        const timer = setTimeout(stop, this.fetchTimeoutMs);
+        if (signal) {
+            if (signal.aborted) stop();
+            else signal.addEventListener('abort', stop, { once: true });
+        }
+        try {
+            return await fetch(url, { ...options, signal: controller.signal });
+        } catch (error) {
+            if (signal?.aborted) throw error;
+            if (controller.signal.aborted) throw new Error('timeout');
+            throw error;
+        } finally {
+            clearTimeout(timer);
+            if (signal) signal.removeEventListener('abort', stop);
+        }
+    }
+
+    async loadGamesForUser(username) {
+        const load = this.beginLoad();
+        this.allGames = [];
+        this.displayedGames = [];
+        this.lastFetchedTimestamp = null;
+        this.chesscomArchives = [];
+        this.lichessDone = false;
         this.showStatus('loading', 'Loading games...', `
             <svg class="loading-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
                 <path d="M463.5 224l8.5 0c13.3 0 24-10.7 24-24l0-128c0-9.7-5.8-18.5-14.8-22.2s-19.3-1.7-26.2 5.2L413.4 96.6c-87.6-86.5-228.7-86.2-315.8 1c-87.5 87.5-87.5 229.3 0 316.8s229.3 87.5 316.8 0c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0c-62.5 62.5-163.8 62.5-226.3 0s-62.5-163.8 0-226.3c62.2-62.2 162.7-62.5 225.3-1L327 183c-6.9 6.9-8.9 17.2-5.2 26.2s12.5 14.8 22.2 14.8l119.5 0z" fill="currentColor"/>
@@ -330,23 +385,64 @@ export class GamesList {
         `);
 
         try {
-            const games = await this.fetchAllGames(username);
-            this.allGames = games.map(game => this.processGameData(game, username));
+            const games = await this.fetchAllGames(username, load);
+            if (!this.isCurrentLoad(load)) return;
+            this.allGames = this.processGames(games, username, load.platform);
             this.currentUsername = username;
             this.displayedGames = [];
+            if (!this.allGames.length) {
+                this.showStatus('error', `No games found for ${escapeHtml(username)} on ${this.platformName(load.platform)}.`);
+                return;
+            }
             this.filterAndRenderGames(true);
         } catch (error) {
+            if (!this.isCurrentLoad(load)) return;
             console.error('Error loading games:', error);
-            this.showStatus('error', 'Error loading games. Please try again.')
+            this.showStatus('error', this.loadErrorMessage(error, username, load.platform));
         } finally {
-            this.isLoading = false;
+            if (load.token === this.loadToken) {
+                this.isLoading = false;
+                this.abortController = null;
+            }
         }
     }
 
+    /** Turns raw games into list items, skipping any that can't be read. */
+    processGames(games, username, platform) {
+        const out = [];
+        for (const game of games) {
+            try {
+                const item = this.processGameData(game, username, platform);
+                if (item) out.push(item);
+            } catch (error) {
+                console.warn('Skipping a game that could not be read:', error);
+            }
+        }
+        return out;
+    }
+
+    platformName(platform = this.currentPlatform) {
+        return platform === Platform.LICHESS ? 'Lichess' : 'Chess.com';
+    }
+
+    loadErrorMessage(error, username, platform) {
+        const site = this.platformName(platform);
+        const who = escapeHtml(username);
+        const msg = String(error?.message || '');
+        if (msg === 'not-found') return `Couldn't find a ${site} player called ${who}. Check the spelling.`;
+        if (msg === 'timeout') return `${site} is taking too long to answer. Please try again.`;
+        if (msg === 'rate-limited') return `${site} is busy right now. Please wait a minute and try again.`;
+        return `Couldn't load games from ${site}. Please try again.`;
+    }
+
+    showHint() {
+        if (this.currentPlatform === Platform.PGN) return;
+        this.showStatus('hint', `Type a ${this.platformName()} username and tap search.`);
+    }
+
     showStatus(type, message = '', icon = '') {
-        const platformName = this.currentPlatform === Platform.LICHESS ? 'Lichess' : 'Chess.com';
         if (type === 'loading') {
-            message = `Loading ${platformName} games...`;
+            message = `Loading ${this.platformName()} games...`;
         }
         
         this.$container.html(`
@@ -359,32 +455,57 @@ export class GamesList {
         `);
     }
 
-    async fetchAllGames(username) {
-        if (this.currentPlatform === Platform.LICHESS) {
-            return this.fetchLichessGames(username);
+    async fetchAllGames(username, load) {
+        if (load.platform === Platform.LICHESS) {
+            return this.fetchLichessGames(username, load);
         }
         
-        // Chess.com API
-        const archivesResponse = await fetch(`https://api.chess.com/pub/player/${username}/games/archives`);
+        // Chess.com API: one archive per month. Fetch the newest months first, a few at a
+        // time, and keep the older ones for "Load More" (fetching every month at once made
+        // Chess.com refuse most of them and left the list spinning).
+        const name = encodeURIComponent(username.trim().toLowerCase());
+        const archivesResponse = await this.fetchWithTimeout(`https://api.chess.com/pub/player/${name}/games/archives`, load.signal);
+        if (archivesResponse.status === 404) throw new Error('not-found');
+        if (archivesResponse.status === 429) throw new Error('rate-limited');
         if (!archivesResponse.ok) throw new Error(`Failed to fetch archives: ${archivesResponse.status}`);
         
         const { archives = [] } = await archivesResponse.json();
-        if (!archives.length) return [];
-        
-        const archivePromises = archives.sort().reverse().map(async url => {
-            try {
-                const response = await fetch(url);
-                return response.ok ? (await response.json()).games || [] : [];
-            } catch {
-                return [];
-            }
-        });
-        
-        const allGames = (await Promise.all(archivePromises)).flat();
-        return allGames.sort((a, b) => new Date(b.end_time) - new Date(a.end_time));
+        this.chesscomArchives = [...archives].sort().reverse();
+        return this.fetchMoreChessComGames(load, this.minGamesPerLoad);
     }
 
-    async fetchLichessGames(username) {
+    /** Fetches month archives (newest first) until at least `wanted` games arrive or none are left. */
+    async fetchMoreChessComGames(load, wanted) {
+        const games = [];
+        let failures = 0;
+        let lastError = null;
+        while (games.length < wanted && this.chesscomArchives.length) {
+            if (!this.isCurrentLoad(load)) return games;
+            const url = this.chesscomArchives.shift();
+            try {
+                const response = await this.fetchWithTimeout(url, load.signal);
+                if (response.status === 429) throw new Error('rate-limited');
+                if (!response.ok) throw new Error(`Failed to fetch archive: ${response.status}`);
+                const monthGames = ((await response.json()).games || []).filter(g => g && g.pgn);
+                games.push(...monthGames.sort((a, b) => (b.end_time || 0) - (a.end_time || 0)));
+                failures = 0;
+            } catch (error) {
+                if (load.signal?.aborted) return games;
+                lastError = error;
+                // A slow or busy site won't get better by asking again right away
+                const giveUp = error?.message === 'timeout' || error?.message === 'rate-limited';
+                if (giveUp || ++failures >= 2) {
+                    // Put it back so "Load More" can try again later
+                    this.chesscomArchives.unshift(url);
+                    break;
+                }
+            }
+        }
+        if (!games.length && lastError) throw lastError;
+        return games;
+    }
+
+    async fetchLichessGames(username, load = null) {
         const maxGames = this.gamesPerPage;
         const since = this.lastFetchedTimestamp || undefined;
         
@@ -397,26 +518,30 @@ export class GamesList {
         });
         if (since) params.append('until', since);
 
-        try {
-            const response = await fetch(`https://lichess.org/api/games/user/${username}?${params}`, {
-                headers: { 'Accept': 'application/x-ndjson' }
-            });
+        const name = encodeURIComponent(username.trim());
+        const response = await this.fetchWithTimeout(`https://lichess.org/api/games/user/${name}?${params}`, load?.signal, {
+            headers: { 'Accept': 'application/x-ndjson' }
+        });
 
-            if (!response.ok) throw new Error(`Failed to fetch Lichess games: ${response.status}`);
+        if (response.status === 404) throw new Error('not-found');
+        if (response.status === 429) throw new Error('rate-limited');
+        if (!response.ok) throw new Error(`Failed to fetch Lichess games: ${response.status}`);
 
-            const text = await response.text();
-            const games = text.trim().split('\n').map(line => JSON.parse(line));
-            
-            if (games.length > 0) {
-                const lastGame = games[games.length - 1];
-                this.lastFetchedTimestamp = new Date(lastGame.createdAt).getTime();
-            }
-
-            return games;
-        } catch (error) {
-            console.error('Error fetching Lichess games:', error);
-            throw error;
+        const text = await response.text();
+        const games = [];
+        for (const line of text.split('\n')) {
+            if (!line.trim()) continue;
+            try { games.push(JSON.parse(line)); } catch { /* skip a broken line */ }
         }
+        
+        this.lichessDone = games.length < maxGames;
+        if (games.length > 0) {
+            const lastGame = games[games.length - 1];
+            // "until" is inclusive, so step back one millisecond to avoid repeating the last game
+            this.lastFetchedTimestamp = new Date(lastGame.createdAt).getTime() - 1;
+        }
+
+        return games;
     }
 
     parsePGN(pgn) {
@@ -436,14 +561,15 @@ export class GamesList {
         return 'rapid';
     }
 
-    processGameData(game, username) {
-        if (this.currentPlatform === Platform.LICHESS) {
+    processGameData(game, username, platform = this.currentPlatform) {
+        if (platform === Platform.LICHESS) {
             return this.processLichessGame(game, username);
         }
 
         // Process Chess.com game
+        if (!game?.pgn) return null;
         const pgnData = this.parsePGN(game.pgn);
-        const isWhite = pgnData.white.toLowerCase() === username.toLowerCase();
+        const isWhite = String(pgnData.white || '').toLowerCase() === username.toLowerCase();
         
         let result = 'draw';
         if (pgnData.result === '1-0') result = isWhite ? 'win' : 'loss';
@@ -453,10 +579,10 @@ export class GamesList {
         const accuracy = game.accuracies?.[isWhite ? 'white' : 'black'];
 
         return {
-            gameId: game.url.split('/').pop(),
-            white: pgnData.white,
+            gameId: String(game.url || '').split('/').pop(),
+            white: pgnData.white || 'White',
             whiteRating: parseInt(pgnData.whiteelo) || 0,
-            black: pgnData.black,
+            black: pgnData.black || 'Black',
             blackRating: parseInt(pgnData.blackelo) || 0,
             result,
             time: gameTime,
@@ -465,12 +591,13 @@ export class GamesList {
             isWhite,
             rated: game.rated,
             endTime: game.end_time,
-            platform: Platform.CHESSCOM
+            platform: Platform.CHESSCOM,
+            pgn: game.pgn
         };
     }
 
     processLichessGame(game, username) {
-        const isWhite = game.players.white.user?.name?.toLowerCase() === username.toLowerCase();
+        const isWhite = game.players?.white?.user?.name?.toLowerCase() === username.toLowerCase();
         
         let result = 'draw';
         if (game.winner === 'white') result = isWhite ? 'win' : 'loss';
@@ -589,22 +716,46 @@ export class GamesList {
             this.displayedGames = filteredGames.slice(0, this.gamesPerPage);
             this.renderGames(this.displayedGames, filteredGames.length);
         } else {
-            if (this.currentPlatform === Platform.LICHESS) {
-                // For Lichess, check if we need to fetch more games
-                if (this.displayedGames.length >= filteredGames.length) {
-                    const newGames = await this.fetchLichessGames(this.currentUsername);
-                    if (newGames.length > 0) {
-                        const processedGames = newGames.map(game => this.processLichessGame(game, this.currentUsername));
-                        this.allGames = [...this.allGames, ...processedGames];
-                        return this.filterAndRenderGames(false);
-                    }
-                }
+            // Fetch more from the site when everything fetched so far is already shown
+            if (this.displayedGames.length >= filteredGames.length && !this.isLoading) {
+                const fetched = await this.fetchMoreGames();
+                if (fetched === 'error') return;
+                if (fetched) return this.filterAndRenderGames(false);
             }
             
             const currentCount = this.displayedGames.length;
             const nextBatch = filteredGames.slice(currentCount, currentCount + this.loadMoreSize);
             this.displayedGames = [...this.displayedGames, ...nextBatch];
             this.appendGames(nextBatch, filteredGames.length);
+        }
+    }
+
+    /** Fetches the next page of games for "Load More". Returns true when new games arrived. */
+    async fetchMoreGames() {
+        const platform = this.currentPlatform;
+        if (platform === Platform.PGN) return false;
+        if (platform === Platform.CHESSCOM && !this.chesscomArchives.length) return false;
+        const load = this.beginLoad();
+        const $button = this.$container.find('.load-more-button');
+        $button.prop('disabled', true).text('Loading...');
+        try {
+            const games = platform === Platform.LICHESS
+                ? await this.fetchLichessGames(this.currentUsername, load)
+                : await this.fetchMoreChessComGames(load, this.loadMoreSize);
+            if (!this.isCurrentLoad(load)) return false;
+            const processed = this.processGames(games, this.currentUsername, platform);
+            this.allGames = [...this.allGames, ...processed];
+            return processed.length > 0;
+        } catch (error) {
+            if (!this.isCurrentLoad(load)) return false;
+            console.error('Error loading more games:', error);
+            $button.prop('disabled', false).text('Couldn\'t load more. Tap to try again');
+            return 'error';
+        } finally {
+            if (load.token === this.loadToken) {
+                this.isLoading = false;
+                this.abortController = null;
+            }
         }
     }
 
@@ -636,7 +787,11 @@ export class GamesList {
     }
 
     appendGames(games, totalCount) {
-        if (!games.length) return;
+        if (!games.length) {
+            // Nothing new: refresh the button so it doesn't stay on "Loading..."
+            this.addLoadMoreButton(this.displayedGames.length, totalCount);
+            return;
+        }
         
         this.$container.find('.load-more-container').remove();
         
@@ -653,9 +808,9 @@ export class GamesList {
         
         let buttonHtml = '';
         if (this.currentPlatform === Platform.CHESSCOM) {
-            if (currentCount < totalCount) {
+            if (currentCount < totalCount || this.chesscomArchives.length) {
                 buttonHtml = `<li class="load-more-container">
-                    <button class="load-more-button">Load More Games (${currentCount}/${totalCount})</button>
+                    <button class="load-more-button">Load More Games</button>
                 </li>`;
             } else if (totalCount > 0) {
                 buttonHtml = `<li class="load-more-container">
@@ -664,9 +819,13 @@ export class GamesList {
             }
         } else {
             // Lichess - simpler load more button without counts, since their api is slow as hell
-            if (this.allGames.length > 0) {
+            if (this.allGames.length > 0 && !this.lichessDone) {
                 buttonHtml = `<li class="load-more-container">
                     <button class="load-more-button">Load More Games</button>
+                </li>`;
+            } else if (this.allGames.length > 0) {
+                buttonHtml = `<li class="load-more-container">
+                    <div class="all-loaded-message">All ${this.allGames.length} games loaded</div>
                 </li>`;
             }
         }
@@ -746,6 +905,15 @@ export class GamesList {
     }
 
     bindPGNGameEvents() {
+        // Remember the clicked game's PGN so the analysis page can open it without fetching it again
+        const games = this.allGames;
+        this.$container.find('a.game-item').off('click.cache').on('click.cache', function() {
+            try {
+                const id = new URL(this.href, location.href).searchParams.get('id');
+                const game = games.find(g => g.gameId === id && g.pgn);
+                if (game) sessionStorage.setItem(`centichess.game.${game.platform}.${id}`, game.pgn);
+            } catch { /* storage blocked */ }
+        });
         // Bind click events for PGN games
         this.$container.find('.pgn-game-item').off('click').on('click', function(e) {
             e.preventDefault();
@@ -777,7 +945,7 @@ export class GamesList {
             }
 
             try {
-                const response = await fetch(`https://api.chess.com/pub/player/${username}`);
+                const response = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(String(username).toLowerCase())}`);
                 if (response.ok) {
                     const { avatar } = await response.json();
                     if (avatar) {

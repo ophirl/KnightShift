@@ -23,7 +23,7 @@ export class GameLoader {
 
     static async fetchSingleLichessGame(gameId) {
         try {
-            const response = await fetch(`https://lichess.org/game/export/${gameId}`, {
+            const response = await fetch(`https://lichess.org/game/export/${encodeURIComponent(gameId)}`, {
                 headers: { 'Accept': 'application/x-chess-pgn' }
             });
             
@@ -44,17 +44,18 @@ export class GameLoader {
 
     static async fetchSingleChessComGame(username, gameId) {
         try {
-            const archivesResponse = await fetch(`https://api.chess.com/pub/player/${username}/games/archives`);
+            const name = encodeURIComponent(String(username).trim().toLowerCase());
+            const archivesResponse = await fetch(`https://api.chess.com/pub/player/${name}/games/archives`);
             if (!archivesResponse.ok) throw new Error(`Failed to fetch archives: ${archivesResponse.status}`);
             
             const { archives = [] } = await archivesResponse.json();
-            for (const archiveUrl of archives.reverse()) {
+            for (const archiveUrl of [...archives].sort().reverse()) {
                 try {
                     const archiveResponse = await fetch(archiveUrl);
                     if (!archiveResponse.ok) continue;
                     
                     const archiveData = await archiveResponse.json();
-                    const game = archiveData.games?.find(g => g.url?.includes(gameId));
+                    const game = archiveData.games?.find(g => g.url && String(g.url).split('/').pop() === String(gameId));
                     
                     if (game) {
                         return {
@@ -74,6 +75,11 @@ export class GameLoader {
     }
 
     static async fetchSingleGame(username, gameId, platform = Platform.CHESSCOM) {
+        // The games list remembers the PGN of the game you tapped, so it needn't be fetched again
+        try {
+            const cached = sessionStorage.getItem(`centichess.game.${platform}.${gameId}`);
+            if (cached && cached.trim()) return { pgn: cached };
+        } catch { /* storage blocked */ }
         try {
             if (platform === Platform.LICHESS) {
                 return await this.fetchSingleLichessGame(gameId);
@@ -92,7 +98,7 @@ export class GameLoader {
                 // Lichess doesn't have profile pictures
                 return null;
             } else {
-                const response = await fetch(`https://api.chess.com/pub/player/${username}`);
+                const response = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(String(username).toLowerCase())}`);
                 if (response.ok) {
                     const data = await response.json();
                     return data.avatar;
