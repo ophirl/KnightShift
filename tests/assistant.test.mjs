@@ -125,6 +125,11 @@ t('bubble pages are short and follow sentence indexes', () => {
   assert.deepEqual(splitSentences('After 13. f4, you took the pawn. Then 13... e takes f4. Fine.'), ['After 13. f4, you took the pawn.', 'Then 13... e takes f4.', 'Fine.']);
   assert.deepEqual(splitSentences('Should I move on to 13... e takes f4 instead?'), ['Should I move on to 13... e takes f4 instead?']);
   assert.deepEqual(splitSentences('You were winning at move 34.'), ['You were winning at move 34.']);
+  // the streamed voice keeps a move number with its move too (screen recording 2026-12-18: "On screen is 26." alone)
+  { const f = new SpokenTextFilter(); const got = [];
+    for (const part of ['On screen is 26.', '.. ', 'Rxd4, the red arrow. Your rook', ' left.']) got.push(...f.push(part));
+    got.push(...f.flush());
+    assert.equal(got.length, 2); assert.match(got[0], /^On screen is 26\.\.\. .*red arrow\.$/); assert.match(got[1], /^Your rook left\.$/); }
   const long = 'This is a long first sentence about the pin on the e file, and it keeps going on and on with more detail than fits in a small bubble at all, honestly.';
   const pages = pageSentences(['Short one.', long, 'Last.'], 130);
   assert.ok(pages.length >= 3 && pages.every(p => p.text.length <= 130), JSON.stringify(pages));

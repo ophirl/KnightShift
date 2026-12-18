@@ -105,11 +105,17 @@ export class SpokenTextFilter {
     _sentences(final) {
         const res = [];
         let t = this.pending || '';
-        let m;
+        let m, carry = '';
         while ((m = t.match(/^([\s\S]*?[.!?])(\s+|$)/)) && (final || m[2] !== '' )) {
-            const s = clean(m[1]); if (s) res.push(s);
+            const whole = carry + m[1];
             t = t.slice(m[0].length);
+            // "26." and "26..." are move numbers, not sentence ends: keep them with the move that follows, as
+            // splitSentences does (screen recording 2026-12-18: the voice said "On screen is 26." then paused)
+            if (/(^|\s)\d+\.{1,3}$/.test(whole)) { carry = whole + m[2]; continue; }
+            carry = '';
+            const s = clean(whole); if (s) res.push(s);
         }
+        t = carry + t;
         if (final) { const s = clean(t); if (s) res.push(s); t = ''; }
         this.pending = t;
         return res;
