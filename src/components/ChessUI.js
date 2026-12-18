@@ -113,9 +113,19 @@ export class ChessUI {
         // Set initial clocks before analysis starts
         Clock.setInitialClocks(this.moveTree, this.game.pgn);
 
-        SidebarOverlay.show();
-        SidebarOverlay.startFactCycling();
-        SidebarOverlay.updateEvaluationProgress(0);
+        // A game with no moves (a plain visit) needs no "Analyzing Game" screen
+        const hasMoves = this.moveTree.mainline.length > 1;
+        if (hasMoves) {
+            SidebarOverlay.show();
+            SidebarOverlay.startFactCycling();
+            SidebarOverlay.updateEvaluationProgress(0);
+        } else {
+            SidebarOverlay.hide();
+            SidebarOverlay.stopFactCycling();
+            SidebarOverlay.isAnalysisOverlayActive = false;
+            $('.analysis-overlay, .board-overlay').removeClass('active');
+            $('.tab-content, .bottom-content').removeClass('blur-content');
+        }
 
         this.board.fen(this.moveTree.mainline[0].fen);
 
@@ -129,8 +139,10 @@ export class ChessUI {
         if (me && userIsBlack) $('#user-side').val('black');
         else if (me && me === String(this.game.white?.name || '').toLowerCase()) $('#user-side').val('white');
 
-        $('.analysis-overlay').addClass('active');
-        $('.tab-content, .bottom-content').addClass('blur-content');
+        if (hasMoves) {
+            $('.analysis-overlay').addClass('active');
+            $('.tab-content, .bottom-content').addClass('blur-content');
+        }
         this.board.setOption({ isInteractive: false });
 
         const engineType = this.settingsMenu.getSettingValue('engineType');
@@ -139,7 +151,7 @@ export class ChessUI {
         const analysis = await MoveEvaluator.analyzeGame(
             this.game, 
             (progress) => {
-                SidebarOverlay.updateEvaluationProgress(progress);
+                if (hasMoves) SidebarOverlay.updateEvaluationProgress(progress);
             },
             { engineType, engineDepth }
         );

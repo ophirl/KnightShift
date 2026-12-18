@@ -3112,7 +3112,8 @@ select {
 
 /* Game list loading and error states */
 .loading-container, 
-.error-container {
+.error-container,
+.hint-container {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3123,18 +3124,21 @@ select {
 }
 
 .loading-text, 
-.error-text {
+.error-text,
+.hint-text {
     color: var(--text-secondary);
     font-style: italic;
 }
 
 .error-item,
-.loading-item {
+.loading-item,
+.hint-item {
     background-color: var(--transparent-bg);
 }
 
 .error-item:hover,
-.loading-item:hover {
+.loading-item:hover,
+.hint-item:hover {
     background-color: var(--transparent-bg);
     transform: translateY(0px);
     box-shadow: none;
@@ -4284,7 +4288,9 @@ details.coach-memory:not([open]) { display: none !important; }
 @media (max-width: 655px) { .coach-stage-main { height: 8.2em; } }
 
 /* Which engine is analysing, in small print at the very top of the page */
-#engine-badge { position: fixed; top: 0; left: 0; right: 0; z-index: 99999; text-align: center; font-size: 10px; line-height: 12px; padding: 1px 4px; color: #8a8a8a; background: rgba(0,0,0,.35); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* It sits inside the header (as its last line), so it never covers the board. */
+#engine-badge { display: block; text-align: center; font-size: 11px; line-height: 14px; padding: 2px 4px 0; color: #9a9a9a; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body > #engine-badge { position: fixed; top: 0; left: 0; right: 0; z-index: 99999; background: rgba(0,0,0,.35); }
 
 /* Rooster avatar: comb, wattles and beak move while the coach speaks (class "talking" set by Coach.js) */
 .rooster .rf-comb-l { transform-origin: 392px 350px; }
@@ -4312,3 +4318,12 @@ details.coach-memory:not([open]) { display: none !important; }
 /* Bubble chip: how much the shown move lost (red) or gained (blue) */
 .stage-chip.loss { background: #c9384a; }
 .stage-chip.gain { background: #2f6fd1; }
+
+/* Phones: leave exactly the header's measured height above the page (set by analysis.js as --header-h),
+   so the top of the board is never hidden under the header, whatever the phone's text size. */
+@media (min-width: 656px) {
+    .main-panel { padding-top: max(70px, calc(var(--header-h, 0px) + 8px)); }
+}
+@media (max-width: 655px) {
+    .main-panel { padding-top: calc(var(--header-h, 42px) + 2px); }
+}

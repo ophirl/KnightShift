@@ -29,6 +29,20 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+// Open at the top of the page, not where the last visit was scrolled to (that hid the board's top rows)
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+// The header is fixed, so the page leaves room for it. Its height changes with the phone's text
+// size and the engine line, so measure it instead of guessing; the CSS reads --header-h.
+function trackHeaderHeight() {
+    const header = document.querySelector('.header');
+    if (!header) return;
+    const set = () => document.documentElement.style.setProperty('--header-h', `${Math.ceil(header.getBoundingClientRect().height)}px`);
+    set();
+    if ('ResizeObserver' in window) new ResizeObserver(set).observe(header);
+    window.addEventListener('resize', set);
+}
+
 // When a game cannot be read or analysed, say so instead of showing "Analyzing" forever.
 function showLoadError(err) {
     console.error(err);
@@ -36,6 +50,14 @@ function showLoadError(err) {
     const box = $('.analysis-overlay .analysis-content');
     box.find('h2').text('This game could not be analysed');
     box.find('p').first().text(`${msg}. Check the game (PGN) and load it again.`);
+    box.find('.analysis-progress, .fun-fact').hide();
+    $('.analysis-overlay').addClass('active');
+}
+
+function showLoadingGame() {
+    const box = $('.analysis-overlay .analysis-content');
+    box.find('h2').text('Loading game');
+    box.find('p').first().text('Fetching your game...');
     box.find('.analysis-progress, .fun-fact').hide();
     $('.analysis-overlay').addClass('active');
 }
@@ -51,6 +73,8 @@ function resetLoadError() {
 $(document).ready(async () => {
     const chessUI = new ChessUI();
     chessUI.coach = new Coach(chessUI);
+    trackHeaderHeight();
+    window.scrollTo(0, 0);
     let game;
     let openedEmpty = false;
     
@@ -58,6 +82,9 @@ $(document).ready(async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const pgnParam = urlParams.get('pgn');
     
+    // Only a link that carries a game gets the loading screen; a plain visit opens straight away
+    if (pgnParam || (urlParams.get('user') && urlParams.get('id'))) showLoadingGame();
+
     if (pgnParam) {
         // Load game from PGN parameter
         game = GameLoader.loadGameFromPGN(pgnParam);

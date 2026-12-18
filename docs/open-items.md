@@ -22,3 +22,5 @@ Things known to be unfinished or unverified. Remove an item when done.
 Things tried that did not work, so they are not tried again. One line each: what, and why it failed.
 
 - Racing the Lichess lookup against the local engine without cancelling the local search when it had not started yet: when lookups answered fast, unwatched searches piled up in the worker and crashed the browser tab. Each search now has a cancel ticket, and a unit check counts the searches started.
+- Games list fixes (Dec 18: Chess.com loads the newest months first with a 12 s limit, Lichess tab hint, clear "no games" / "not found" / "busy" messages) are checked in headless Chromium with made-up Chess.com and Lichess answers only; the real sites can't be reached from the test machine. Try both usernames on the phone.
+- The board's top is now kept below the header by measuring the header's height (`--header-h`, set in analysis.js). Checked in headless Chromium at 360, 412, 768 and 1280 px wide and with a taller header; not yet on the phone that showed the cut-off.
