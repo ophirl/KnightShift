@@ -125,6 +125,18 @@ t('bubble pages are short and follow sentence indexes', () => {
   assert.deepEqual(splitSentences('After 13. f4, you took the pawn. Then 13... e takes f4. Fine.'), ['After 13. f4, you took the pawn.', 'Then 13... e takes f4.', 'Fine.']);
   assert.deepEqual(splitSentences('Should I move on to 13... e takes f4 instead?'), ['Should I move on to 13... e takes f4 instead?']);
   assert.deepEqual(splitSentences('You were winning at move 34.'), ['You were winning at move 34.']);
+  // the streamed voice keeps a move number with its move too (screen recording 2026-12-18: "On screen is 26." alone)
+  { const f = new SpokenTextFilter(); const got = [];
+    for (const part of ['On screen is 26.', '.. ', 'Rxd4, the red arrow. Your rook', ' left.']) got.push(...f.push(part));
+    got.push(...f.flush());
+    assert.equal(got.length, 2); assert.match(got[0], /^On screen is 26\.\.\. .*red arrow\.$/); assert.match(got[1], /^Your rook left\.$/); }
+  // a list of moves: each move number starts its own piece (in the voice and the bubble alike), so a played line
+  // can step the board as each number is said, and no piece ends on a bare number
+  { const text = 'The moves are: 15. Bxg6 Qb6, 16. Bd3 Nd7, 17. Ng3 Nxe5. You end up worse.';
+    const f = new SpokenTextFilter(), got = [];
+    for (const part of text.match(/.{1,6}/gs)) got.push(...f.push(part)); got.push(...f.flush());
+    assert.deepEqual(got, ['The moves are:', '15. bishop takes g6 queen to b6,', '16. bishop to d3 knight to d7,', '17. knight to g3 knight takes e5.', 'You end up worse.']);
+    assert.equal(splitSentences(text).length, got.length); }
   const long = 'This is a long first sentence about the pin on the e file, and it keeps going on and on with more detail than fits in a small bubble at all, honestly.';
   const pages = pageSentences(['Short one.', long, 'Last.'], 130);
   assert.ok(pages.length >= 3 && pages.every(p => p.text.length <= 130), JSON.stringify(pages));
