@@ -1,3 +1,11 @@
+
+/** Switch between the Night and Day palettes of the After Hours design (assets/css/afterhours.css). */
+export function applyDayTheme(on) {
+    if (typeof document === 'undefined') return;
+    document.body.classList.toggle('day_theme', !!on);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', on ? '#F6F4EF' : '#0E1118');
+}
 export class SettingsMenu {
     constructor(containerSelector) {
         this.container = document.querySelector(containerSelector);
@@ -31,9 +39,18 @@ export class SettingsMenu {
                         type: 'visual-list',
                         label: 'Board Theme',
                         description: 'Choose your preferred board style',
-                        defaultValue: 'green',
+                        defaultValue: 'dusk',
                         path: 'theme.boardColors',
                         options: [
+                            {
+                                value: 'dusk',
+                                label: 'Dusk',
+                                preview: { type: 'board', light: '#e7e1d3', dark: '#6e7f94' },
+                                actions: [
+                                    { path: 'theme.boardLightSquareColor', value: '#e7e1d3' },
+                                    { path: 'theme.boardDarkSquareColor', value: '#6e7f94' }
+                                ]
+                            },
                             { 
                                 value: 'classic', 
                                 label: 'Classic',
@@ -395,6 +412,14 @@ export class SettingsMenu {
                                 description: 'Display file and rank labels around the board',
                                 defaultValue: true,
                                 path: 'showBoardLabels'
+                            },
+                            {
+                                key: 'dayTheme',
+                                type: 'toggle',
+                                label: 'Day Theme',
+                                description: 'Light paper colours instead of Night',
+                                defaultValue: false,
+                                path: 'app.dayTheme'
                             },
                             {
                                 key: 'audioEnabled',
@@ -1150,6 +1175,11 @@ export class SettingsMenu {
      * Update chessboard settings
      */
     _updateChessboardSetting(path, value) {
+        // The app theme (Night or Day) is a page setting, not a board one
+        if (path === 'app.dayTheme') {
+            applyDayTheme(value === true || value === 'true');
+            return;
+        }
         if (this.chessboard && this.chessboard.setOption) {
             this.chessboard.setOption(path, value);
         }

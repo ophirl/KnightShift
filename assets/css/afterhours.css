@@ -1,0 +1,479 @@
+/*===================================*\
+ * After Hours: the KnightShift design language
+ *
+ * A quiet chess study at night. Four rules:
+ * 1. The board is always there: nothing covers it.
+ * 2. One lamp per screen: amber marks the main action only.
+ * 3. Colour means move quality: bright colours are for move ratings and nothing else.
+ * 4. The coach has one voice: one card, and analysis runs in a thin line at the top, never a pop-up.
+ *
+ * Loaded after style.css, so it restyles the app through the same variables and classes.
+ * Night is the default; Settings > Quick Toggles > Day theme adds body.day_theme.
+\*===================================*/
+
+body.dark_theme {
+    /* Night palette */
+    --ah-ink: #0E1118;
+    --ah-slate: #161B26;
+    --ah-raised: #1F2633;
+    --ah-raised-2: #273042;
+    --ah-line: #2C3444;
+    --ah-line-strong: #3A4356;
+    --ah-text: #ECEEF2;
+    --ah-muted: #9AA3B5;
+    --ah-lamp: #E8B04B;
+    --ah-lamp-text: #E8B04B;
+    --ah-on-lamp: #14171F;
+    --ah-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+
+    /* Type: bundled Jost for reading and tapping, a serif for titles, tabular figures for numbers */
+    --ah-serif: "Fraunces", "Noto Serif", "Droid Serif", Georgia, ui-serif, serif;
+    --ah-mono: "JetBrains Mono", "Roboto Mono", "Droid Sans Mono", ui-monospace, monospace;
+
+    /* Shape and motion */
+    --ah-r-chip: 6px;
+    --ah-r: 12px;
+    --ah-r-sheet: 20px;
+    --ah-fast: 140ms;
+    --ah-ease: 180ms cubic-bezier(0.2, 0, 0, 1);
+
+    /* Map the app's own variables onto the palette */
+    --bg-primary: var(--ah-ink);
+    --bg-secondary: var(--ah-slate);
+    --bg-accent: transparent;
+    --sidebar-base: var(--ah-slate);
+    --sidebar-inner-base: var(--ah-raised);
+    --turn-bg: var(--ah-raised);
+    --sidebar-inactive: var(--ah-raised);
+    --stats-label: var(--ah-muted);
+    --stats-divider: var(--ah-line);
+    --text-primary: var(--ah-text);
+    --text-secondary: var(--ah-muted);
+    --color-primary: var(--ah-text);
+    --color-secondary: var(--ah-muted);
+    --light-btn: var(--ah-raised);
+    --light-btn-hover: var(--ah-raised-2);
+    --btn-secondary: var(--ah-raised);
+    --selected-blue: rgba(232, 176, 75, 0.22);
+    --hover-accent: var(--ah-lamp);
+    --hover-button: var(--ah-raised-2);
+    --hover-light: rgba(236, 238, 242, 0.08);
+    --scrollbar: var(--ah-slate);
+    --scroll-thumb: var(--ah-line-strong);
+    --input-bg: var(--ah-ink);
+    --card-shadow: rgba(0, 0, 0, 0.35);
+    --shadow-1: none;
+    --dark-surface-1: var(--ah-raised);
+    --dark-surface-2: var(--ah-raised-2);
+    --dark-border: var(--ah-line);
+    --dark-border-hover: var(--ah-line-strong);
+    --dark-text-muted: var(--ah-muted);
+    --dark-overlay: rgba(14, 17, 24, 0.92);
+    --analysis-bg: var(--ah-raised);
+    --analysis-progress-bg: var(--ah-line);
+    --analysis-text: var(--ah-text);
+    --engine-progress: var(--ah-lamp);
+    --nameplate-bg: transparent;
+    --section-border: var(--ah-line);
+    --toggle-border: var(--ah-line);
+    --engine-black-bg: var(--ah-raised-2);
+
+    /* Move quality: the only bright colours in the app */
+    --brilliant-cyan: #2FC4B2;
+    --great-blue: #5B9BF0;
+    --excellent-green: #7CC36A;
+    --inaccuracy-yellow: #E6C34A;
+    --mistake-orange: #EE8A3C;
+    --blunder-red: #E5534B;
+    --miss-red: #E5534B;
+    --theory-yellow: #C9A46A;
+
+    color: var(--ah-text);
+}
+
+/* Day palette: same rules, paper and ink */
+body.dark_theme.day_theme {
+    --ah-ink: #F6F4EF;
+    --ah-slate: #FFFFFF;
+    --ah-raised: #EFECE5;
+    --ah-raised-2: #E6E2D9;
+    --ah-line: #DDD8CD;
+    --ah-line-strong: #C9C3B6;
+    --ah-text: #1A1D24;
+    --ah-muted: #5C6475;
+    --ah-lamp-text: #8A5D0E;
+    --ah-shadow: 0 -8px 24px rgba(26, 29, 36, 0.12);
+    --dark-overlay: rgba(246, 244, 239, 0.94);
+    --hover-light: rgba(26, 29, 36, 0.06);
+    --card-shadow: rgba(26, 29, 36, 0.12);
+    --engine-white-bg: #FFFFFF;
+    --engine-black-bg: #1A1D24;
+}
+
+/*---------- Base ----------*/
+
+html, body {
+    background-color: var(--ah-ink);
+    background-image: none;
+}
+
+body.dark_theme ::selection { background: rgba(232, 176, 75, 0.35); }
+
+/* Numbers line up: evals, clocks, ratings, stats */
+.stage-chip, .eval-text, .eval-card-value, .clock-time, .rating, .stats-count, .stats-box,
+.move-strip, .move-counter, .setting-input, .slider-value {
+    font-variant-numeric: tabular-nums;
+}
+.stage-chip, .eval-text, .eval-card-value, .clock-time, .move-strip, .move-counter { font-family: var(--ah-mono); }
+
+/* Titles in the serif */
+.header .logo a, .settings-group-title, .analysis-content h2, .dossier-title, .command-title,
+.nameplate .name {
+    font-family: var(--ah-serif);
+    letter-spacing: 0;
+}
+
+/* Every button: real touch size, soft corners, quiet by default */
+body.dark_theme button { font-family: inherit; }
+
+/*---------- Header and full-screen safe areas ----------*/
+
+.header {
+    background-color: var(--ah-ink) !important;
+    border-bottom: 1px solid var(--ah-line);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+}
+.header .logo, .header .logo a { color: var(--ah-text); }
+.header .logo svg { color: var(--ah-lamp); }
+
+main, .container {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+}
+
+/*---------- Board frame ----------*/
+
+.chess-box #chessboard { border-radius: 8px; overflow: hidden; }
+
+.eval-bar { border-radius: 4px; background-color: var(--ah-line); }
+.eval-text { font-size: 11px; font-weight: 500; }
+
+/* Player bars: one quiet line above and below the board */
+.nameplate {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    min-height: 32px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+.nameplate .profile { gap: 8px; align-items: center; }
+.nameplate .profile-picture { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--ah-line-strong); }
+.nameplate .name { font-size: 15px; font-weight: 600; color: var(--ah-text); }
+.nameplate .rating { font-family: var(--ah-mono); font-size: 12px; color: var(--ah-muted); }
+.clock-time {
+    background: var(--ah-raised) !important;
+    color: var(--ah-text) !important;
+    border-radius: var(--ah-r-chip);
+    font-size: 13px;
+}
+
+/* Move strip under the board: notation in mono, the current move underlined in amber */
+.move-strip { color: var(--ah-muted); }
+.move-strip button {
+    font-family: var(--ah-mono);
+    color: var(--ah-muted);
+    background: transparent;
+    border-radius: var(--ah-r-chip);
+    transition: background-color var(--ah-ease), color var(--ah-ease);
+}
+.move-strip button[aria-current="true"], .move-strip button.current, .move-strip button.active {
+    color: var(--ah-text);
+    background: var(--ah-raised);
+    box-shadow: inset 0 -2px 0 var(--ah-lamp);
+}
+
+/*---------- The coach card: the only place the coach speaks ----------*/
+
+.coach-avatar { box-shadow: 0 0 0 1px var(--ah-line-strong); }
+.coach-msg.coach,
+.coach-stage .coach-msg.coach {
+    background: var(--ah-raised);
+    color: var(--ah-text);
+    border: 1px solid var(--ah-line);
+    border-radius: var(--ah-r);
+}
+.stage-head-row { font-weight: 600; }
+.stage-chip { font-family: var(--ah-mono); font-weight: 500; background: var(--ah-raised-2); color: var(--ah-text); border-radius: var(--ah-r-chip); }
+/* The owner chose red for a loss and blue for a gain (docs/decisions.md): kept, in the palette's shades */
+.stage-chip.loss { background: #C9384A; color: #fff; }
+.stage-chip.gain { background: #2F6FD1; color: #fff; }
+.coach-msg.coach.thinking,
+.coach-stage .coach-msg.coach.thinking {
+    background: var(--ah-raised);
+    border: 1px dashed var(--ah-line-strong);
+}
+.coach-msg.coach.thinking::after { color: var(--ah-lamp); }
+.coach-msg.user { background: var(--ah-raised); color: var(--ah-text); }
+
+/* Coach setup: one card, one amber button */
+.coach-panel {
+    background: var(--ah-slate);
+    border: 1px solid var(--ah-line);
+    border-radius: var(--ah-r);
+    box-shadow: none;
+}
+.coach-panel button, .dossier-buttons button {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: var(--ah-r);
+    border: 1px solid var(--ah-line-strong);
+    outline: 0;
+    background: transparent;
+    color: var(--ah-text);
+    box-shadow: none;
+    font-weight: 500;
+}
+#coach-use-key, #coach-use-token, #cmd-run, #dossier-copy-md {
+    background: var(--ah-lamp);
+    border-color: var(--ah-lamp);
+    color: var(--ah-on-lamp);
+    font-weight: 600;
+}
+#coach-key-row .dossier-buttons, #coach-token-row .dossier-buttons { margin-top: 4px; }
+#coach-key-row .dossier-buttons button { flex: 1; }
+#coach-key, #coach-token, #coach-text, .cmd-input, .search-field, .setting-input {
+    background: var(--ah-ink) !important;
+    color: var(--ah-text) !important;
+    border: 1px solid var(--ah-line) !important;
+    border-radius: var(--ah-r) !important;
+    box-shadow: none !important;
+    min-height: 44px;
+}
+#coach-key:focus, #coach-token:focus, #coach-text:focus, .cmd-input:focus, .search-field:focus {
+    outline: none;
+    border-color: var(--ah-lamp) !important;
+}
+.coach-mic.live { background: var(--blunder-red) !important; color: #fff; }
+
+/*---------- Panels and cards ----------*/
+
+.sidebar, .sidebar-header, .tab-content { background-color: var(--ah-ink); }
+.top-content {
+    background-color: var(--ah-slate) !important;
+    border: 1px solid var(--ah-line);
+    border-radius: var(--ah-r);
+    box-shadow: none;
+}
+.eval-card-title { color: var(--ah-muted); letter-spacing: 0.08em; }
+
+/*---------- Bottom navigation: amber marks where you are ----------*/
+
+.tab-buttons { background-color: var(--ah-slate); border-top: 1px solid var(--ah-line); }
+.tab-button { background-color: transparent; color: var(--ah-muted); transition: color var(--ah-ease); }
+.tab-button.active { color: var(--ah-lamp-text); font-weight: 600; box-shadow: none !important; background-color: transparent; }
+.tab-button.active .tab-icon { stroke-width: 2.2; }
+.tab-icon { stroke-width: 1.75; }
+.evaluation-progress-bar .progress-bar-fill { background-color: var(--ah-lamp); }
+
+/*---------- Control row: three even buttons, no single loud one ----------*/
+
+.bottom-content {
+    background-color: var(--ah-slate);
+    border-top: 1px solid var(--ah-line);
+    box-shadow: none;
+}
+.controls button, .quick-menu-container button {
+    background-color: var(--ah-raised);
+    color: var(--ah-text);
+    border: 0;
+    border-radius: var(--ah-r);
+    transition: background-color var(--ah-ease);
+}
+.controls button:hover, .quick-menu-container button:hover { background-color: var(--ah-raised-2); }
+.controls button:active { background-color: var(--ah-raised-2); transform: none; }
+.controls button svg { color: var(--ah-text); }
+#forward, #forward:hover { background-color: var(--ah-raised); }
+#autoplay[aria-pressed="true"] { background-color: var(--ah-lamp); color: var(--ah-on-lamp); }
+#autoplay[aria-pressed="true"] svg { color: var(--ah-on-lamp); }
+
+.quick-menu {
+    background-color: var(--ah-raised);
+    border: 1px solid var(--ah-line-strong);
+    border-radius: var(--ah-r);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+.quick-menu::before, .quick-menu::after { display: none; }
+.quick-menu-item { color: var(--ah-text); border-radius: 8px; }
+.quick-menu-item:hover { background-color: var(--ah-raised-2); }
+.quick-menu-item svg { color: var(--ah-muted); }
+
+/*---------- Games: segmented source picker, search field, quiet rows ----------*/
+
+.three-tag-layout {
+    background-color: var(--ah-ink);
+    border: 1px solid var(--ah-line);
+    border-radius: var(--ah-r);
+    padding: 4px;
+    gap: 4px;
+}
+.tag {
+    background-color: transparent !important;
+    color: var(--ah-muted) !important;
+    border-radius: 9px;
+    min-height: 40px;
+    box-shadow: none;
+}
+.tag .icon { color: var(--ah-muted); }
+.tag.selected {
+    background-color: var(--ah-raised) !important;
+    color: var(--ah-text) !important;
+    font-weight: 600;
+}
+.tag.selected .icon { color: var(--ah-lamp); }
+
+.search-bar {
+    background-color: var(--ah-ink) !important;
+    border: 1px solid var(--ah-line);
+    border-radius: var(--ah-r);
+}
+.search-bar input { background: transparent; color: var(--ah-text); }
+.search-bar .search-field { border: 0 !important; }
+.search-button { color: var(--ah-muted); background: transparent; }
+
+.recent-games, .games-list { background: transparent; }
+.game-item {
+    background-color: var(--ah-slate) !important;
+    border: 1px solid var(--ah-line);
+    border-radius: var(--ah-r);
+    box-shadow: none;
+}
+.game-item:hover { background-color: var(--ah-raised) !important; }
+
+/* PGN paste card and load buttons */
+.pgn-input, textarea { background-color: var(--ah-ink); color: var(--ah-text); border-color: var(--ah-line); border-radius: var(--ah-r); }
+.games-list button, .selection-content button:not(.search-button) {
+    border-radius: var(--ah-r);
+    min-height: 44px;
+}
+
+/*---------- Summary ----------*/
+
+.game-stats { background: transparent; }
+.stats-box { border-radius: var(--ah-r-chip); font-family: var(--ah-mono); }
+.stats-box:not(.black) { background-color: var(--ah-text); color: var(--ah-ink); }
+.stats-box.black { background-color: var(--ah-raised-2); color: var(--ah-text); }
+
+/*---------- Settings: grouped cards, amber for the chosen option ----------*/
+
+.settings-group-title { font-size: 20px; font-weight: 600; color: var(--ah-text); }
+.settings-group-header { border-bottom-color: var(--ah-line); }
+.setting-item, .setting-group-item {
+    background-color: var(--ah-slate) !important;
+    border: 1px solid var(--ah-line);
+    border-radius: var(--ah-r);
+    box-shadow: none;
+}
+.setting-item:hover { background-color: var(--ah-slate) !important; }
+.setting-description { color: var(--ah-muted); }
+.visual-option.selected, .visual-list-option.selected, .setting-option.selected {
+    outline: 2px solid var(--ah-lamp);
+    outline-offset: 2px;
+}
+input[type="range"] { accent-color: var(--ah-lamp); }
+
+/*---------- Analysis: a thin line at the top, never a wall ----------*/
+
+.analysis-overlay {
+    inset: 0 0 auto 0 !important;
+    height: auto !important;
+    background: var(--ah-slate) !important;
+    border-bottom: 1px solid var(--ah-line);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 0;
+    border-radius: 0 !important;
+    z-index: 100;
+    pointer-events: none;
+}
+.analysis-overlay .analysis-content {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    text-align: left;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+}
+.analysis-overlay .analysis-content h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.analysis-overlay .analysis-content p { margin: 0; font-size: 13px; color: var(--ah-muted); }
+.analysis-overlay .analysis-progress {
+    order: 5;
+    flex: 0 0 calc(100% + 32px);
+    margin: 8px -16px 0;
+    height: 3px;
+    border-radius: 0;
+    background-color: var(--ah-line);
+}
+.analysis-overlay .analysis-progress-bar { border-radius: 0; background-color: var(--ah-lamp); }
+.analysis-overlay .fun-fact { display: none !important; }
+/* Errors still need room to be read and the bar has no progress then: give the text a bottom margin */
+.analysis-overlay .analysis-content p:last-of-type { margin-bottom: 8px; }
+.analysis-overlay .analysis-content:has(.analysis-progress:not([style*="none"])) p:last-of-type { margin-bottom: 0; }
+
+/* While analysing, panels stay readable: no blur, just dimmed and not tappable */
+.blur-content { filter: none !important; opacity: 0.55; transition: opacity var(--ah-ease); }
+
+/*---------- Dialogs ----------*/
+
+.dossier-dialog {
+    background: var(--ah-slate);
+    color: var(--ah-text);
+    border: 1px solid var(--ah-line);
+    border-radius: var(--ah-r-sheet);
+}
+.dossier-dialog::backdrop { background: rgba(14, 17, 24, 0.7); }
+
+/*---------- Phone ----------*/
+
+@media (max-width: 655px) {
+    body { --nav-h: 60px; }
+
+    /* Player bars come back as one slim line each (they were hidden while the coach showed) */
+    .chess-container:has(#coach-stage:not([hidden])) .nameplate,
+    .main-panel:has(#coach-controls:not([hidden])) .nameplate,
+    .nameplate { display: flex; min-height: 30px; padding: 0 12px; }
+    .nameplate .profile-picture { width: 20px; height: 20px; }
+    .nameplate .name { font-size: 14px; }
+
+    .tab-buttons { background-color: var(--ah-slate); border-top: 1px solid var(--ah-line); }
+    .tab-button { color: var(--ah-muted); }
+    .tab-button.active { color: var(--ah-lamp-text); box-shadow: none; }
+
+    .bottom-content {
+        background-color: var(--ah-slate);
+        box-shadow: none;
+        border-top: 1px solid var(--ah-line);
+        padding-left: calc(12px + env(safe-area-inset-left, 0px));
+        padding-right: calc(12px + env(safe-area-inset-right, 0px));
+    }
+    .controls { gap: 8px; }
+    .controls button { border-radius: var(--ah-r); min-height: 48px; }
+    #forward, #forward:hover { background-color: var(--ah-raised); }
+
+    /* The panels under the board read as one sheet */
+    .sidebar { background-color: var(--ah-slate); border-top: 1px solid var(--ah-line); border-radius: var(--ah-r-sheet) var(--ah-r-sheet) 0 0; box-shadow: var(--ah-shadow); }
+    .tab-content { background-color: var(--ah-slate); }
+    .top-content { background-color: var(--ah-ink) !important; }
+
+    .move-strip { font-size: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .move-strip button, .tab-button, .controls button, .blur-content, .analysis-progress-bar { transition: none !important; }
+}

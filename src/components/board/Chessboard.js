@@ -220,7 +220,7 @@ export class Chessboard {
 			styling: {
 				fontFamily: 'Arial, sans-serif',
 				selectedSquareColor: 'rgba(255, 233, 38, 0.27)',
-				justMovedColor: 'rgba(255, 208, 0, 0.36)',
+				justMovedColor: 'rgba(232, 176, 75, 0.45)',
 				highlightColor: 'rgba(255, 82, 82, 0.71)',
 				arrowColor: 'rgba(223, 145, 0, 0.59)',
 				droppableIndicatorColor: 'rgba(0, 0, 0, 0.15)',

@@ -18,8 +18,12 @@ Things known to be unfinished or unverified. Remove an item when done.
 - `MoveClassifier`'s `matchingTopLine` looks in the opponent's reply lines, so it never matches; fixing it would change the accuracy calibration, so it is left as is.
 - On phones the panel under the board shows little before scrolling (see the `info` line in the browser test output).
 
+- After Hours design (2026-12-18) was checked by the browser tests on GitHub only; this session had no local browser. The Day theme and the full-screen install are not tried on a phone. Some older rules in `style.css` hard-code dark colours, so a few spots may still look off in the Day theme.
+
 ## Failed approaches
 Things tried that did not work, so they are not tried again. One line each: what, and why it failed.
+
+- Downloading Fraunces, Inter and JetBrains Mono (Google Fonts, npm) from the session machine: both hosts refused, so After Hours uses bundled Jost and the phone's own serif and monospace.
 
 - Racing the Lichess lookup against the local engine without cancelling the local search when it had not started yet: when lookups answered fast, unwatched searches piled up in the worker and crashed the browser tab. Each search now has a cancel ticket, and a unit check counts the searches started.
 - Games list fixes (Dec 18: Chess.com loads the newest months first with a 12 s limit, Lichess tab hint, clear "no games" / "not found" / "busy" messages) are checked in headless Chromium with made-up Chess.com and Lichess answers only; the real sites can't be reached from the test machine. Try both usernames on the phone.
