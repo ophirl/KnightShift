@@ -121,6 +121,10 @@ t('speakMoves reads written moves aloud', () => {
 
 t('bubble pages are short and follow sentence indexes', () => {
   assert.deepEqual(splitSentences('One. Two! Three? And a tail'), ['One.', 'Two!', 'Three?', 'And a tail']);
+  // move numbers are not sentence ends (transcripts 2026-12-17T2147, 2026-12-18T1107)
+  assert.deepEqual(splitSentences('After 13. f4, you took the pawn. Then 13... e takes f4. Fine.'), ['After 13. f4, you took the pawn.', 'Then 13... e takes f4.', 'Fine.']);
+  assert.deepEqual(splitSentences('Should I move on to 13... e takes f4 instead?'), ['Should I move on to 13... e takes f4 instead?']);
+  assert.deepEqual(splitSentences('You were winning at move 34.'), ['You were winning at move 34.']);
   const long = 'This is a long first sentence about the pin on the e file, and it keeps going on and on with more detail than fits in a small bubble at all, honestly.';
   const pages = pageSentences(['Short one.', long, 'Last.'], 130);
   assert.ok(pages.length >= 3 && pages.every(p => p.text.length <= 130), JSON.stringify(pages));
