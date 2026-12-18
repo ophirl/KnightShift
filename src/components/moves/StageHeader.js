@@ -34,13 +34,17 @@ export class StageHeader {
         return { text: `${cp > 0 ? "+" : "-"}${v}`, kind: cp > 0 ? "gain" : "loss", cp };
     }
 
-    /** Show or hide the whole stage depending on whether it has anything to show. */
+    /**
+     * The coach and the bubble always show (screenshot 2026-12-18: on first opening the Coach tab they were
+     * missing). With nothing to say yet, the stage is "idle" and the bubble shows a short greeting.
+     */
     static refresh() {
         const head = document.getElementById("coach-stage-head");
         const text = document.getElementById("coach-stage-text");
         const stage = document.getElementById("coach-stage");
         if (!head || !text || !stage) return;
-        stage.hidden = !(head.childElementCount || (text.textContent || "").trim());
+        stage.hidden = false;
+        stage.classList.toggle("idle", !(head.childElementCount || (text.textContent || "").trim()));
     }
 
     static render(node, bestSan = "", prevNode = null) {
