@@ -34,11 +34,11 @@ Live: GitHub Pages from `main`.
   is sent where without asking the owner.
 
 ## Autonomous work
-- Finish condition for a long run: every `tests/*.mjs` passes, `docs/open-items.md` is updated, and the work is committed on a `claude/<topic>` branch. Never merge or push to `main`.
+- Finish condition for a long run: every `tests/*.mjs` passes, `docs/open-items.md` is updated, and the work is committed on a `claude/<topic>` branch and opened as a PR. Never push straight to `main`.
 - After each unit of work: run the unit tests, then commit. Do not batch commits at the end.
 - When an approach fails, add one line under "Failed approaches" in `docs/open-items.md` (what was tried, why it failed) so the next session does not repeat it. Remove a line when it no longer applies.
 - `.claude/settings.json` has a Stop hook that runs the unit tests and blocks finishing while they fail.
-- Open PRs as drafts: the auto-merge workflow skips drafts, so the owner can review before anything goes live.
+- Open PRs ready for review (not drafts): the auto-merge workflow merges them, as the owner asked ("always auto merge", 2026-12-18). Say so each time and tell the owner to reload the page twice. Use a draft only when the owner asks to review first.
 
 ## Working with the owner
 Not a developer: plain language, exact phone steps, short answers. Often talks through a separate voice
