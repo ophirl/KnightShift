@@ -66,7 +66,7 @@ t('compare draws the played and better moves from the position before, by name',
     const { parseCommands } = await import('../src/commands/parser.js');
     const { commands, errors } = parseCommands('show 9... Qf6\ncompare 9... Qf6 9... Ne7\nvariation 10. Qa4+');
     assert.deepEqual(errors, []);
-    assert.deepEqual(commands[1], { cmd: 'compare', played: 'Qf6', better: 'Ne7', line: 2, text: 'compare 9... Qf6 9... Ne7' });
+    assert.deepEqual(commands[1], { cmd: 'compare', played: 'Qf6', better: 'Ne7', playedRef: { n: 9, black: true, san: 'Qf6' }, line: 2, text: 'compare 9... Qf6 9... Ne7' });
     assert.deepEqual(boardSyncIssues('Queen to f6 was the decisive mistake. White answers queen to a4, check. Better was knight to e7.', 'show 9... Qf6\ncompare 9... Qf6 9... Ne7\nvariation 10. Qa4+'), []);
     assert.ok(parseCommands('compare').errors.length && parseCommands('compare a b c').errors.length);
 });

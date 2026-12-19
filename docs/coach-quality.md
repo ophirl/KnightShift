@@ -61,6 +61,14 @@ dossier's book line (the real coach uses its opening tool).
   sequence cases, `compare` accepts the position after the move, and "So how was the game?" on the rookd4
   game accepts the 10... Nd7 / 11. Qe4 moment as well as 26... Rxd4 (the two biggest swings, 5.3 and 5.4).
 
+## Round 6: third live run (2026-12-19, 8 of 18 passed)
+- Passing now: every line and sequence question, the follow-up questions, the Black-side summary.
+- Left: the better move drawn in blue but not said (5 answers); two compares rejected because the coach
+  compared a move other than the one shown; a long line named only in part.
+- Changes: one fixed opening for a mistake ("Queen to f6 on move nine was the mistake; better was knight to
+  e7."), so it reads the same every time and always says the better move; `compare` with a numbered game
+  move shows that move first; a line longer than eight moves is played only as far as it is named.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.
