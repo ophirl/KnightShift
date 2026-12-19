@@ -16,7 +16,8 @@
 //                                   arrows, e.g. variation blue 12. Nf3 d5 13. c4
 //   compare <played> [<better>]     the move played (red) and a better one (blue), both
 //                                   named in SAN and drawn from the position the played
-//                                   move was made from, e.g. compare 3... Bg4 3... Nf6
+//                                   move was made from, e.g. compare 3... Bg4 3... Nf6;
+//                                   a numbered game move is shown first if it isn't already
 //   play <moves>                    step through the moves on the board, one every
 //                                   ~1.5 s, starting from the shown position
 //   clear                           remove arrows, highlights and ghosts
@@ -171,7 +172,13 @@ export function parseCommands(input) {
                 // (live coach test 2026-12-19: "arrows g8g4" for Bg4)
                 const moves = snippetToSan(rest.replace(/\b(red|blue)\b/gi, ' '));
                 if (!moves.length || moves.length > 2) fail('use "compare <move played> <better move>", e.g. compare 3... Bg4 3... Nf6');
-                else commands.push({ cmd: 'compare', played: moves[0], ...(moves[1] ? { better: moves[1] } : {}), line, text });
+                else {
+                    // "compare 11. Bg5 ..." names a game move: the app goes to it first (live test 2026-12-19:
+                    // compare of a move two plies back from the shown position was rejected)
+                    const ref = /^\s*(\d+)\s*(\.\.\.|\.)\s*(\S+)/.exec(rest.replace(/\b(red|blue)\b/gi, ' '));
+                    commands.push({ cmd: 'compare', played: moves[0], ...(moves[1] ? { better: moves[1] } : {}),
+                        ...(ref ? { playedRef: { n: Number(ref[1]), black: ref[2] !== '.', san: ref[3] } } : {}), line, text });
+                }
                 break;
             }
             case 'play': {
