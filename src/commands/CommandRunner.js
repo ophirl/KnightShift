@@ -6,8 +6,16 @@
 
 import { Chess } from '../../libs/chess.js';
 import { parseCommands } from './parser.js';
+import { mentionedMoves } from '../assistant/replyCheck.js';
 
 const ARROW_COLORS = { red: 'rgba(205, 40, 35, 0.75)', blue: 'rgba(30, 90, 220, 0.75)' };
+
+/** Destination square of a SAN move ("castle" for castling). */
+const sanDest = san => {
+    if (/^O-O(-O)?/.test(String(san))) return 'castle';
+    const m = String(san).replace(/[+#!?]+$/, '').replace(/=[QRBN]$/i, '').match(/([a-h][1-8])$/);
+    return m ? m[1] : null;
+};
 
 export class CommandRunner {
     constructor(chessUI) {
@@ -42,9 +50,26 @@ export class CommandRunner {
     // ---- main entry --------------------------------------------------------
 
     /** Parses and applies commands. Returns { applied, errors }. */
-    async run(text) {
+    /**
+     * Runs a block of board commands. With the coach's spoken text, the board is kept to what is said
+     * (the owner's complaint, 2026-12-18: "he shows different things on the board"): a variation stops
+     * before the first move the text does not name, and game moves the text names but did not draw are
+     * added from the shown position. `lastCommands` holds what was actually run.
+     */
+    async run(text, spokenText = null) {
         this._stopPlay();
-        const { commands, errors } = parseCommands(text);
+        this._betterFen = null;
+        const { commands: parsed, errors } = parseCommands(text);
+        const said = spokenText == null ? null : (() => {
+            const set = new Set(mentionedMoves(spokenText));
+            return d => d && (set.has(d) || new RegExp(`\\b${d}\\b`, 'i').test(spokenText));
+        })();
+        const commands = said ? parsed.flatMap(c => {
+            if (c.cmd !== 'variation') return [c];
+            const keep = [];
+            for (const san of c.moves) { if (!said(sanDest(san))) break; keep.push(san); }
+            return keep.length ? [{ ...c, moves: keep, text: `variation ${c.color && c.color !== 'gold' ? c.color + ' ' : ''}${keep.join(' ')}` }] : [];
+        }) : parsed;
         // "show before N. move" with a red (played) arrow and at most one more arrow: show the position AFTER the
         // move instead, as the owner asked (transcripts 2026-12-16T1316, 2026-12-18T1107); the arrows stay legal
         commands.forEach((c, i) => {
@@ -65,6 +90,27 @@ export class CommandRunner {
                 if (c.cmd === 'show' || c.cmd === 'show_fen') break;
             }
         }
+        const ran = commands.map(c => c.text);
+        if (said && !problems.length && !commands.some(c => c.cmd === 'variation' || c.cmd === 'play') && !this.detached) {
+            // game moves the text names but the block did not draw: add them from the shown position
+            const drawn = new Set();
+            for (const c of commands) {
+                if (c.cmd === 'compare') [c.played, c.better].forEach(s => s && drawn.add(sanDest(s)));
+                if (c.cmd === 'show' && c.move && !c.move.before) drawn.add(sanDest(c.move.san));
+                if (c.cmd === 'arrows') (c.arrows || []).forEach(a => drawn.add(String(a.to || a.uci?.slice(2, 4) || '').toLowerCase()));
+            }
+            const main = this.ui.moveTree.mainline, at = main.indexOf(this.ui.moveTree.currentNode);
+            let upTo = -1;
+            for (let k = 1; at >= 0 && k <= 6 && at + k < main.length; k++) {
+                const d = sanDest(main[at + k].move.san);
+                if (said(d) && !drawn.has(d)) upTo = k;
+            }
+            if (upTo > 0) {
+                const sans = main.slice(at + 1, at + 1 + upTo).map(n => n.move.san);
+                try { this._variation(sans); applied++; ran.push(`variation ${sans.join(' ')}`); } catch (e) { /* leave the board as it is */ }
+            }
+        }
+        this.lastCommands = ran.join('\n');
         if (problems.length) {
             this.status(`${applied} applied, ${problems.length} problem(s): ${problems.join(' | ')}`, true);
         } else if (applied) {
@@ -303,7 +349,10 @@ export class CommandRunner {
         };
         const p = resolve(played, 'move played');
         const arrows = [{ from: p.from, to: p.to, color: better ? 'red' : 'blue' }];
-        if (better && bare(better) !== bare(played)) { const b = resolve(better, 'better move'); arrows.push({ from: b.from, to: b.to, color: 'blue' }); }
+        if (better && bare(better) !== bare(played)) {
+            const b = resolve(better, 'better move'); arrows.push({ from: b.from, to: b.to, color: 'blue' });
+            this._betterFen = b.after || (() => { const c = new Chess(base); c.move(better); return c.fen(); })();
+        }
         this._drawArrows(arrows);
     }
 
@@ -328,6 +377,8 @@ export class CommandRunner {
                 const lead = main.slice(at + 1, at + 1 + k).map(n => n.move.san);
                 try { return this._drawArrows(line(this._fen(), [...lead, ...moves])); } catch (e2) { /* try one more */ }
             }
+            // what happens after the better move that "compare" just drew in blue
+            if (this._betterFen) { try { return this._drawArrows(line(this._betterFen, moves)); } catch (e3) { /* fall through */ } }
             throw e;
         }
     }

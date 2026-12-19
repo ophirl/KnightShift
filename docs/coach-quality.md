@@ -78,6 +78,14 @@ dossier's book line (the real coach uses its opening tool).
   and may sum up the rest in words (the board steps through them as the coach talks). That last one is a
   judgment: naming eight moves aloud made answers long and the coach skipped them anyway.
 
+## Round 8: fifth live run (2026-12-19, 11 of 18 passed)
+- The prompt alone stops helping: each run, about a third of the answers still draw a reply they don't
+  say or say a game move they don't draw, in different cases each time.
+- Change: the board now keeps itself to the spoken text (`CommandRunner.run(commands, text)`): a variation
+  stops before the first move the text doesn't name, and game moves the text names but didn't draw are
+  added from the shown position. A variation that follows the better move is drawn from it. The live
+  harness grades the commands as run (`lastCommands`), which is what the person sees.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.

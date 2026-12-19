@@ -39,7 +39,9 @@ LEGAL = """async (arrows) => {
   const gold = arrows.filter(a => a.split(' ')[1] === 'gold').map(a => a.split(' ')[0]);
   const other = arrows.filter(a => a.split(' ')[1] !== 'gold').map(a => a.split(' ')[0]);
   const line = new Chess(fen);
-  return other.every(single) && (gold.every(a => move(line, a)) || gold.every(single));
+  const blue = other.find(a => arrows.includes(a + ' blue'));   // a line after the better move
+  const afterBetter = () => { if (!before || !blue) return false; const c = new Chess(before); if (!move(c, blue)) return false; return gold.every(a => move(c, a)); };
+  return other.every(single) && (gold.every(a => move(line, a)) || gold.every(single) || afterBetter());
 }"""
 
 # The moves a "play" command steps through, as from-to pairs (it runs in time with the voice, so the
@@ -111,7 +113,8 @@ def ask(page, case):
             page.wait_for_timeout(1500)
             raw = reply_from_stream(CAPTURED)
             split = page.evaluate("async (raw) => { const m = await import('/src/assistant/prompt.js'); return m.splitReply(raw); }", raw)
-            return split['text'], split['commands'], page.inner_text('#coach-status')
+            ran = page.evaluate("() => window.__cr && window.__cr.lastCommands")   # what the board really ran
+            return split['text'], (ran if ran is not None else split['commands']), page.inner_text('#coach-status')
     return '', '', 'TIMED OUT'
 
 def check(page, case, reply, commands, status):
@@ -185,7 +188,7 @@ try:
             failed += bool(fails)
             verdict = 'FAIL' if fails else 'check' if warns else 'pass'
             rows.append(f"| {case['id']} | {verdict} | {'; '.join(fails + warns)} |")
-            details.append(f"## {case['id']}: {verdict}\n\n**Asked:** {case['say']}\n\n**Coach:** {reply}\n\n**Board commands:** {commands.replace(chr(10), ' | ') or 'none'}\n\n**Board:** ply {state['ply']}, arrows: {', '.join(state['arrows']) or 'none'}\n\n**Status:** {status}\n\n![board]({case['id']}.png)\n")
+            details.append(f"## {case['id']}: {verdict}\n\n**Asked:** {case['say']}\n\n**Coach:** {reply}\n\n**Board commands (as run):** {commands.replace(chr(10), ' | ') or 'none'}\n\n**Board:** ply {state['ply']}, arrows: {', '.join(state['arrows']) or 'none'}\n\n**Status:** {status}\n\n![board]({case['id']}.png)\n")
             print(case['id'], verdict, '; '.join(fails + warns), flush=True)
             if re.search(r'rejected the key|not allowed|no credit|spend limit', status, re.I):
                 stopped = status
