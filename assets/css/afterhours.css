@@ -702,3 +702,15 @@ label.setting-sub-label { cursor: pointer; -webkit-tap-highlight-color: transpar
 /* How far the analysis is, in the thin line at the top */
 .analysis-overlay .progress-percentage { margin: 0; color: var(--ah-lamp-text); font-family: var(--ah-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
 .analysis-overlay .progress-percentage:empty { display: none; }
+
+/*---------- Day theme fixes (checked on the live site, Dec 19) ----------*/
+/* Piece colours do not change with the theme: White's side is always light and Black's always dark.
+   In Day the evaluation bar's Black share was beige on paper and the Summary's accuracy boxes swapped
+   (White's box went dark), so both now use fixed piece colours. */
+.eval-bar, .eval-bar-container .eval-bar { background-color: #2C3444; }
+body.day_theme .eval-bar { box-shadow: 0 0 0 1px var(--ah-line-strong); }
+.stats-box:not(.black) { background-color: #F4F2EC; color: #1A1D24; }
+.stats-box.black { background-color: #2C3444; color: #ECEEF2; }
+body.day_theme .stats-box:not(.black) { box-shadow: inset 0 0 0 1px var(--ah-line-strong); }
+/* Amber text on paper was too faint (move counter, graph value): Day uses the darker amber for text */
+body.day_theme .move-counter:not([hidden]) { color: var(--ah-lamp-text); }
