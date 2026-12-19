@@ -69,6 +69,15 @@ dossier's book line (the real coach uses its opening tool).
   e7."), so it reads the same every time and always says the better move; `compare` with a numbered game
   move shows that move first; a line longer than eight moves is played only as far as it is named.
 
+## Round 7: fourth live run (2026-12-19, 12 of 18 passed)
+- Passing now: every mistake question opens the same way and names the better move.
+- Left: a reply or line said in words but not drawn (3 answers); a long line named only for its first two
+  moves; a variation that started after the move compare went back to (rejected).
+- Changes: a full worked answer with its block in the rules; a variation that starts a move or two later in
+  the game draws the game moves leading to it; a played line must name its first three moves one by one,
+  and may sum up the rest in words (the board steps through them as the coach talks). That last one is a
+  judgment: naming eight moves aloud made answers long and the coach skipped them anyway.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.

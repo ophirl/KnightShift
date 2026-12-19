@@ -125,7 +125,9 @@ export function drawnMoves(commandsText) {
     let shown = false;
     for (const c of commands) {
         if (c.cmd === 'arrows') for (const a of c.arrows || []) { const to = (a.to || a.uci?.slice(2, 4) || '').toLowerCase(); if (to) { dests.add(to); arrowDests.add(to); } colours.add(a.color || 'gold'); }
-        if (c.cmd === 'variation' || c.cmd === 'play') { for (const s of c.moves || []) { const d = sanDest(s); if (d) { dests.add(d); arrowDests.add(d); } } colours.add(c.color || 'gold'); }
+        // a played line must be named move by move for its first three moves; later moves may be
+        // summed up in words ("and the knight keeps checking"), the board steps through them as it talks
+        if (c.cmd === 'variation' || c.cmd === 'play') { (c.moves || []).forEach((s, i) => { const d = sanDest(s); if (d) { dests.add(d); if (c.cmd === 'variation' || i < 3) arrowDests.add(d); } }); colours.add(c.color || 'gold'); }
         if (c.cmd === 'compare') for (const s of [c.played, c.better].filter(Boolean)) { const d = sanDest(s); if (d) { dests.add(d); arrowDests.add(d); } colours.add(c.better ? 'red' : 'blue'); if (c.better) colours.add('blue'); }
         if (c.cmd === 'show') { shown = true; const d = c.move?.san ? sanDest(c.move.san) : null; if (d && !c.move.before) dests.add(d); }
         if (c.cmd === 'highlight') for (const s of c.squares || []) dests.add(String(s).toLowerCase());

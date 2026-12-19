@@ -129,5 +129,11 @@ t('the rules ask the coach to say the better move it draws', () => {
     assert.match(rules, /Say the better move in words too/);
 });
 
+t('a played line names its first three moves; later ones may be summed up', () => {
+    const cmds = 'show before 17... Be6\nplay 17... Be6 18. Bxb6 Bxc4+ 19. Kg1 Ne2+ 20. Kf1 Nxd4+';
+    assert.deepEqual(boardSyncIssues('The queen sacrifice is 17... Be6. After 18. Bxb6 Black plays bishop takes c4 with check, and the knight keeps checking.', cmds), []);
+    assert.ok(boardSyncIssues('The queen sacrifice is 17... Be6, and the knight keeps checking.', cmds).some(i => /c4|b6/.test(i.detail)));
+});
+
 for (const [name, fn] of tests) { try { await fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '-', e.message); } }
 if (fails) { console.log(`${fails} failed`); process.exit(1); }
