@@ -157,5 +157,13 @@ t('past the limit, a later sentence naming the board move is kept and a middle o
     assert.deepEqual(gradeReply(text, commands), []);
 });
 
+t('a numbered list becomes one sentence (live test 2026-12-19: "The line goes: 1. Bishop to e6. 2. ...")', () => {
+    const raw = "The queen sacrifice is bishop to e6. The line goes:\n1. Bishop to e6.\n2. Bishop takes b6.\n3. Bishop takes c4, check.\n4. King to g1.\n```\nshow before 17... Be6\nplay 17... Be6 18. Bxb6 Bxc4+ 19. Kg1\n```";
+    const { text, commands } = splitReply(raw);
+    assert.equal(text, 'The queen sacrifice is bishop to e6. The line goes: bishop to e6, bishop takes b6, bishop takes c4, check, king to g1.');
+    assert.deepEqual(gradeReply(text, commands), []);
+    assert.equal(splitReply('Play 12. Nxb5 now.\n13. Bxb5 follows.').text, 'Play 12. Nxb5 now. 13. Bxb5 follows.');
+});
+
 for (const [name, fn] of tests) { try { await fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '-', e.message); } }
 if (fails) { console.log(`${fails} failed`); process.exit(1); }

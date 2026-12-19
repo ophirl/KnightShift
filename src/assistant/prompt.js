@@ -125,6 +125,31 @@ export function buildRequestBody({ dossierMarkdown, messages, tools, memoryText,
 }
 
 /**
+ * A numbered list ("1. Bishop to e6.\n2. Bishop takes b6.\n...") becomes one sentence ("bishop to e6,
+ * bishop takes b6, ..."): the bubble is plain text, and "1." "2." read as move numbers (live test
+ * 2026-12-19). Only a run of lines numbered 1, 2, 3 ... in order counts as a list.
+ */
+export function listToSentence(text) {
+    const lines = String(text).split('\n');
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+        const items = [];
+        for (let j = i; j < lines.length; j++) {
+            const m = /^\s*(\d+)[.)]\s+(.+)$/.exec(lines[j]);
+            if (!m || Number(m[1]) !== items.length + 1) break;
+            items.push(m[2].trim().replace(/[.;]$/, ''));
+        }
+        if (items.length >= 2) {
+            const said = items.map((s, k) => (k ? s.charAt(0).toLowerCase() + s.slice(1) : s.charAt(0).toLowerCase() + s.slice(1))).join(', ') + '.';
+            if (out.length && /:\s*$/.test(out[out.length - 1])) out[out.length - 1] = out[out.length - 1].replace(/\s*$/, ' ') + said;
+            else out.push(said.charAt(0).toUpperCase() + said.slice(1));
+            i += items.length - 1;
+        } else out.push(lines[i]);
+    }
+    return out.join('\n');
+}
+
+/**
  * Splits a reply into spoken/displayed text and command blocks.
  * Only fenced blocks count as commands (never bare lines).
  */
@@ -135,7 +160,7 @@ export function splitReply(text) {
         return '';
     });
     const commands = blocks.filter(Boolean).join('\n');
-    const full = clean.replace(/\n{3,}/g, '\n\n').trim();
+    const full = listToSentence(clean.replace(/\n{3,}/g, '\n\n').trim());
     return { text: limitReply(full, 2, undefined, commands ? blockSquares(commands) : null), commands, full };
 }
 
