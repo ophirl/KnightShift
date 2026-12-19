@@ -1,0 +1,11 @@
+<!doctype html>
+<!-- Preview helper: the app in a phone-sized frame, for design reviews from a wide browser.
+     Open tests/preview/phone.html?w=360&h=740&q=<query for index.html>. Not linked from the app. -->
+<html><head><meta charset="utf-8"><title>Phone preview</title>
+<style>body{margin:0;background:#888;display:flex;justify-content:center;padding:8px}iframe{border:0;background:#fff}</style></head>
+<body><iframe id="f"></iframe>
+<script>
+const p = new URLSearchParams(location.search), f = document.getElementById('f');
+f.width = p.get('w') || 360; f.height = p.get('h') || 740;
+f.src = '../../index.html' + (p.get('q') ? '?' + p.get('q') : '');
+</script></body></html>

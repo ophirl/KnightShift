@@ -123,7 +123,10 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
                     const mid = document.querySelector('#move-strip .move-strip-moves');
                     if (!mid) return null;
                     const m = mid.getBoundingClientRect();
-                    return [...mid.children].filter(c => { const r = c.getBoundingClientRect(); return r.left < m.left - 0.5 || r.right > m.right + 0.5; }).map(c => c.textContent);
+                    const cut = [...mid.children].filter(c => { const r = c.getBoundingClientRect(); return r.left < m.left - 0.5 || r.right > m.right + 0.5; }).map(c => c.textContent);
+                    if (!cut.length) return cut;
+                    const w = [...mid.children].map(c => Math.round(c.getBoundingClientRect().width));
+                    return [...cut, `(strip ${Math.round(m.width)}px, client ${mid.clientWidth}, scroll ${mid.scrollWidth}, chips ${w.join('+')}, gap ${getComputedStyle(mid).columnGap})`];
                 })(),
                 overflowX: document.documentElement.scrollWidth > innerWidth + 1,
             }));
