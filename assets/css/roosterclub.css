@@ -94,14 +94,16 @@ body.dark_theme.day_theme {
     --rc-lip: rgba(58, 64, 80, 0.14);
     --rc-hi: rgba(255, 255, 255, 0.9);
 
-    --rc-teal: #2FA898;
-    --rc-orange: #E3803F;
-    --rc-red: #D25652;
+    /* Dark enough for white marks and text on them (WCAG AA) */
+    --rc-teal: #1E8576;
+    --rc-orange: #B85F22;
+    --rc-red: #C4443F;
     --rc-green: #3E9E61;
     --rc-win-bg: #E1F2E6;  --rc-win-ink: #1D5A33;
     --rc-loss-bg: #F8E3E1; --rc-loss-ink: #8A2A27;
     --rc-draw-bg: #ECEDEA; --rc-draw-ink: #3D4350;
     --rc-note-bg: #FBF0C9; --rc-note-ink: #5A4710;
+    --rc-field-edge: #868D9A;
 
     --rc-graph-dark: #4A5263;
     --rc-graph-light: #ECEEF1;
@@ -165,7 +167,7 @@ body.dark_theme {
 #coach-key, #coach-token, #coach-text, #coach-voicekey, .cmd-input, .search-field, .setting-input, .pgn-textarea {
     background: var(--ah-slate) !important;
     color: var(--ah-text) !important;
-    border: var(--rc-w) solid var(--ah-line-strong) !important;
+    border: var(--rc-w) solid var(--rc-field-edge, #868D9A) !important;
     border-radius: var(--rc-wob-sm) !important;
     box-shadow: inset 0 1px 2px rgba(31, 36, 48, 0.06) !important;
     min-height: 44px;
@@ -322,8 +324,8 @@ body.dark_theme {
     justify-content: center !important;
     gap: 6px !important;
     box-sizing: border-box;
-    height: 40px;
-    min-height: 40px;
+    height: 44px;
+    min-height: 44px;
     margin: 0 !important;
     padding: 0 var(--s2) !important;
     border: var(--rc-w) solid transparent !important;
@@ -396,7 +398,17 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     font-weight: 700;
     line-height: 1.25;
 }
-.game-item .opponent .rating { grid-area: rating; margin: 0 !important; font-size: 13px; color: var(--ah-muted); line-height: 1.25; }
+.game-item .opponent .rating { grid-area: rating; margin: 0 !important; font-size: 13px; font-weight: 500; color: var(--ah-muted); line-height: 1.25; }
+/* The list's notes ("Type a username", "Loading") read as a quiet dashed card, not a game */
+.games-list > li > .game-item:not(a):not(.pgn-game-item) {
+    box-sizing: border-box;
+    width: 100%;
+    background: transparent !important;
+    border: var(--rc-w) dashed var(--ah-line-strong) !important;
+    border-radius: var(--rc-wob) !important;
+    box-shadow: none !important;
+    color: var(--ah-muted);
+}
 .game-item .accuracy { grid-area: acc; justify-self: center; margin: 0 !important; font-size: 13px; font-family: var(--ah-mono); color: var(--ah-muted); }
 .game-item .game-time { grid-area: time; justify-self: center; display: flex; align-items: center; justify-content: center; margin: 0 !important; color: var(--ah-muted); }
 .game-item .game-time svg { width: 14px; height: 14px; }
@@ -448,7 +460,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
 
 @media (max-width: 655px) {
     body {
-        --rc-tabs-h: 56px;
+        --rc-tabs-h: 60px;
         --rc-safe-top: env(safe-area-inset-top, 0px);
         --rc-dock-h: 72px;
         /* The board card (evaluation bar 16px + board + two 1.5px edges) is the screen minus the side
@@ -489,8 +501,8 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
         justify-content: center !important;
         gap: 0;
         box-sizing: border-box;
-        height: 40px;
-        min-height: 40px !important;
+        height: 44px;
+        min-height: 44px !important;
         padding: 0 var(--s2) !important;
         border: var(--rc-w) solid var(--rc-ink) !important;
         border-radius: var(--rc-pill) !important;
@@ -505,7 +517,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     .tab-button .tab-icon { display: none; }
     .tab-button .tab-label { font-size: 15px !important; line-height: 1; }
     /* Settings is a round icon pill, as tall as the others (its name stays for screen readers) */
-    .tab-button[data-tab="settings"] { flex: 0 0 40px; width: 40px; padding: 0 !important; }
+    .tab-button[data-tab="settings"] { flex: 0 0 44px; width: 44px; padding: 0 !important; }
     .tab-button[data-tab="settings"] .tab-icon { display: block; width: 20px; height: 20px; stroke-width: 2.1; }
     .tab-button[data-tab="settings"] .tab-label {
         position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
@@ -622,8 +634,8 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     .move-strip-moves { gap: var(--s1) !important; }
     .move-strip-arrow, .move-strip-item {
         box-sizing: border-box;
-        height: 40px;
-        min-height: 40px !important;
+        height: 44px;
+        min-height: 44px !important;
         border: var(--rc-w) solid var(--rc-ink) !important;
         border-radius: var(--rc-wob-sm) !important;
         background: var(--ah-slate) !important;
@@ -631,7 +643,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
         box-shadow: var(--rc-shade) !important;
         font-weight: 700;
     }
-    .move-strip-arrow { width: 40px !important; font-size: 22px !important; display: grid; place-items: center; padding: 0 0 3px; }
+    .move-strip-arrow { width: 44px !important; font-size: 22px !important; display: grid; place-items: center; padding: 0 0 3px; }
     .move-strip-arrow:disabled { opacity: 0.35; box-shadow: none !important; }
     .move-strip-item { padding: 0 10px !important; font-size: 15px !important; font-family: var(--ah-mono); }
     .move-strip-item[aria-current="step"] {
