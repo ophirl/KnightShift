@@ -37,8 +37,9 @@ def mock_reply(route):
               {'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': text}},
               {'type': 'content_block_stop', 'index': 0},
               {'type': 'message_delta', 'delta': {'stop_reason': 'end_turn'}, 'usage': {'output_tokens': 1}}]
-    route.fulfill(status=200, content_type='text/event-stream', headers={'access-control-allow-origin': '*'},
-                  body=''.join(f'data: {json.dumps(e)}\n\n' for e in events))
+    body = ''.join(f'data: {json.dumps(e)}\n\n' for e in events)
+    CAPTURED.append(body)
+    route.fulfill(status=200, content_type='text/event-stream', headers={'access-control-allow-origin': '*'}, body=body)
 
 def expose_runner(route):
     src = (ROOT / 'src/commands/CommandRunner.js').read_text()
@@ -46,20 +47,51 @@ def expose_runner(route):
     src = src.replace("async run(text) {", "async run(text) { window.__lastCmds = String(text || '');", 1)
     route.fulfill(content_type='text/javascript', body=src)
 
+CAPTURED = []  # every answer body from the API during the current question (all tool rounds)
+
+def capture_api(route):
+    """Passes the request on and keeps the answer, so the reply is graded exactly as the model wrote it
+    (the speech bubble only shows one page at a time)."""
+    if route.request.method == 'OPTIONS':
+        return route.continue_()
+    resp = route.fetch(timeout=240000)
+    CAPTURED.append(resp.text())
+    route.fulfill(response=resp)
+
+def reply_from_stream(bodies):
+    text = ''
+    for body in bodies:
+        for line in body.splitlines():
+            if not line.startswith('data:'):
+                continue
+            try:
+                ev = json.loads(line[5:].strip())
+            except ValueError:
+                continue
+            if ev.get('type') == 'content_block_delta' and ev.get('delta', {}).get('type') == 'text_delta':
+                text += ev['delta']['text']
+        text += ' '
+    return text
+
 def ask(page, case):
-    before = page.locator('#coach-log .coach-msg.coach').count()
+    CAPTURED.clear()
+    page.evaluate("() => { document.getElementById('coach-status').textContent = ''; }")
     page.fill('#coach-text', case['say'])
     page.press('#coach-text', 'Enter')
     deadline = time.time() + 240
     while time.time() < deadline:
         page.wait_for_timeout(1000)
         status = page.inner_text('#coach-status')
-        if page.locator('#coach-log .coach-msg.coach').count() > before and not re.match(r'(Thinking|Checking)', status):
+        done = status.startswith('Tokens') or (status and not re.match(r'(Thinking|Checking|Saving)', status)
+                                               and page.evaluate("() => document.getElementById('coach-status').classList.contains('error')"))
+        if done:
             page.wait_for_timeout(1500)
-            return page.locator('#coach-log .coach-msg.coach').last.inner_text(), page.inner_text('#coach-status')
-    return '', 'TIMED OUT'
+            raw = reply_from_stream(CAPTURED)
+            split = page.evaluate("async (raw) => { const m = await import('/src/assistant/prompt.js'); return m.splitReply(raw); }", raw)
+            return split['text'], split['commands'], page.inner_text('#coach-status')
+    return '', '', 'TIMED OUT'
 
-def check(page, case, reply, status):
+def check(page, case, reply, commands, status):
     fails, warns = [], []
     state = page.evaluate("""() => { const t = window.__cr.ui.moveTree; return {
         ply: t.getNodeIndex(t.currentNode), arrows: window.__cr.describeArrows(),
@@ -89,7 +121,7 @@ def check(page, case, reply, status):
     for sq in sorted({s.lower() for s in spoken} - targets):
         warns.append(f'mentions a move to {sq} with no arrow there')
     grade = page.evaluate("""async (reply) => { const m = await import('/src/assistant/replyCheck.js');
-        return m.gradeReply(reply, window.__lastCmds || '').map(i => `${i.rule}: ${i.detail}`); }""", reply)
+        return m.gradeReply(reply[0], reply[1]).map(i => `${i.rule}: ${i.detail}`); }""", [reply, commands])
     fails += [f'standard: {g}' for g in grade]
     return state, fails, warns
 
@@ -109,24 +141,28 @@ try:
                 game = case['game']
                 page = browser.new_page(viewport={'width': 390, 'height': 844}, service_workers='block', bypass_csp=True)
                 page.route('**/src/commands/CommandRunner.js*', expose_runner)
-                if MOCK: page.route('https://api.anthropic.com/**', mock_reply)
+                page.route('https://api.anthropic.com/**', mock_reply if MOCK else capture_api)
                 page.goto('http://localhost:8766/index.html?pgn=' + urllib.parse.quote(spec['games'][game]))
                 page.wait_for_selector('.analysis-overlay.active', state='attached', timeout=30000)
                 page.wait_for_selector('.analysis-overlay:not(.active)', state='attached', timeout=600000)
+                page.click('.tab-button[data-tab="coach"]')
                 page.evaluate("""() => { document.querySelector('#coach-key-row').open = true; }""")
                 page.fill('#coach-key', KEY)
-                page.click('#coach-use-key')
+                try:
+                    page.click('#coach-use-key', timeout=3000)  # a pasted key applies itself and hides the button
+                except Exception:
+                    pass
+                page.wait_for_selector('#coach-controls:not([hidden])', timeout=15000)
             elif not case.get('follow'):
                 page.evaluate("async () => { document.querySelector('#coach-reset').click(); await window.__cr.run('show 0\\nclear'); }")
-            page.evaluate("() => { window.__lastCmds = ''; }")  # grade only this reply's own block
-            reply, status = ask(page, case)
-            state, fails, warns = check(page, case, reply, status)
+            reply, commands, status = ask(page, case)
+            state, fails, warns = check(page, case, reply, commands, status)
             page.evaluate('() => window.scrollTo(0, 0)')
             page.screenshot(path=str(OUT / f"{case['id']}.png"), clip={'x': 0, 'y': 0, 'width': 390, 'height': 520})
             failed += bool(fails)
             verdict = 'FAIL' if fails else 'check' if warns else 'pass'
             rows.append(f"| {case['id']} | {verdict} | {'; '.join(fails + warns)} |")
-            details.append(f"## {case['id']}: {verdict}\n\n**Asked:** {case['say']}\n\n**Coach:** {reply}\n\n**Board:** ply {state['ply']}, arrows: {', '.join(state['arrows']) or 'none'}\n\n**Status:** {status}\n\n![board]({case['id']}.png)\n")
+            details.append(f"## {case['id']}: {verdict}\n\n**Asked:** {case['say']}\n\n**Coach:** {reply}\n\n**Board commands:** {commands.replace(chr(10), ' | ') or 'none'}\n\n**Board:** ply {state['ply']}, arrows: {', '.join(state['arrows']) or 'none'}\n\n**Status:** {status}\n\n![board]({case['id']}.png)\n")
             print(case['id'], verdict, '; '.join(fails + warns), flush=True)
             if re.search(r'rejected the key|not allowed|no credit|spend limit', status, re.I):
                 stopped = status
