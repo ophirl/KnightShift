@@ -88,14 +88,23 @@ export class MoveProgress {
         if (!strip) return;
         MoveProgress.watching = true;
         let width = 0, queued = false;
+        const again = () => {
+            if (queued || !MoveProgress.last) return;
+            queued = true;
+            requestAnimationFrame(() => { queued = false; MoveProgress.update(...MoveProgress.last); });
+        };
+        // Chips fitted before the move font has loaded are narrower than they end up: fit them again then
+        // (the strip's width does not change, so the observer below does not see it)
+        if (document.fonts) {
+            document.fonts.ready?.then(again);
+            document.fonts.addEventListener?.('loadingdone', again);
+        }
         new ResizeObserver(entries => {
             const w = Math.round(entries[0].contentRect.width);
             if (!w || w === width) return;
             width = w;
             // also the first time it has a width: chips drawn while the strip was hidden were never fitted
-            if (queued || !MoveProgress.last) return;
-            queued = true;
-            requestAnimationFrame(() => { queued = false; MoveProgress.update(...MoveProgress.last); });
+            again();
         }).observe(strip);
     }
 }
