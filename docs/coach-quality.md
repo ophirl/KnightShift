@@ -166,6 +166,11 @@ dossier's book line (the real coach uses its opening tool).
   11... Na4. A compare whose moves the text never names is now left off the board, so the line the answer
   does talk about is drawn from the shown position.
 
+## Round 21: seventeenth live run (2026-12-19, 18 of 18 passed)
+- First clean run. Runs vary by one to three answers from one run to the next, because the model words
+  each answer differently; the last nine runs went 15, 15, 16, 14, 17, 15, 15, 17, 18.
+- Pass rates over the whole evening: 1, 8, 12, 11, 16, 11, 15, 15, 15, 16, 14, 17, 15, 15, 17, 18 of 18.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.
