@@ -3,6 +3,8 @@ import { GamePhase } from "../classification/GamePhase.js";
 import { MoveAnnotator } from "../classification/MoveAnnotator.js";
 import { MoveClassifier, Classification } from "../classification/MoveClassifier.js";
 import { Engine } from "./Engine.js";
+import { onlineEval } from "./OnlineEval.js";
+import { evalCache, cacheKey } from "./EvalCache.js";
 import { buildGameFacts } from "../analysis/facts.js";
 import { gameAccuracy, averageCpl, estimateElo } from "../classification/gameScore.js";
 
@@ -105,11 +107,25 @@ export class MoveEvaluator {
         // Use hardware concurrency when available; phones overheat and run out of memory with many engines
         const maxWorkers = Math.min(navigator.hardwareConcurrency || 8, isPhone ? 4 : 64);
         const moves = new Array(history.length);
+        const online = onlineEval.enabled;
+        const keyFor = fen => cacheKey(fen, { engineType, depth, online });
+
+        // Positions analysed before (this game opened earlier) keep their lines, so the report is the same
+        for (let q = queue.length - 1; q >= 0; q--) {
+            const cached = settings.noCache ? null : evalCache.get(keyFor(queue[q].fen));
+            if (!cached) continue;
+            const m = queue[q];
+            m.lines = cached.lines;
+            m.engine = cached.engine;
+            moves[m.i] = m;
+            queue.splice(q, 1);
+        }
+        const alreadyDone = history.length - queue.length;
         
         // Create a pool of workers upfront and reuse them
         const workerPool = Array.from({ length: Math.min(maxWorkers, queue.length) }, () => new Engine({ engineType }));
         
-        let completedMoves = 0;
+        let completedMoves = alreadyDone;
 
         // Process moves in batches using the worker pool
         return new Promise((resolve) => {
@@ -135,6 +151,7 @@ export class MoveEvaluator {
                                 worker.worker.terminate();
                             }
                         });
+                        evalCache.save();
                         progressCallback(100);
                         resolve(moves);
                         return;
@@ -200,6 +217,7 @@ export class MoveEvaluator {
 
                         move.lines = lines;
                         move.engine = engineName;
+                        if (!settings.noCache && lines && lines.length) evalCache.set(keyFor(move.fen), lines, engineName);
                         moves[move.i] = move; // Store at original index position
                     } catch (error) {
                         console.error("Error evaluating move:", error);
@@ -222,6 +240,10 @@ export class MoveEvaluator {
             if (history.length === 0) {
                 progressCallback(100);
                 resolve([]);
+            } else if (queue.length === 0) {
+                // Every position was analysed before
+                progressCallback(100);
+                resolve(moves);
             } else {
                 processBatch();
             }
