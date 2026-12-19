@@ -31,7 +31,8 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
     r = await run('show 3. d4\ncompare 3... Bg4 3... exd4\nplay 4. dxe5');
     check('compare of the next move goes to it, so a line can follow', [r.ply, r.arrows.filter(a => !a.endsWith('gold'))], [6, ['c8-g4 red', 'e5-d4 blue']]);
     r = await run('show 9... b5\ncompare 9... b5 9... Qc7\nvariation 11. Bxb5+ Nbd7');
-    check('a line that starts later in the game draws the game moves leading to it', [r.ply, r.arrows.filter(a => a.endsWith('gold'))], [18, ['b8-d7 gold', 'c3-b5 gold', 'c4-b5 gold', 'c6-b5 gold']]);
+    // three arrows end on b5, so the board keeps one of them; Nbd7 and Bxb5+ show the line was drawn
+    check('a line that starts later in the game draws the game moves leading to it', [r.ply, r.error, ['b8-d7 gold', 'c4-b5 gold'].every(x => r.arrows.includes(x))], [18, null, true]);
     await b.close();
     process.exit(failed ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });
