@@ -17,7 +17,7 @@ Things known to be unfinished or unverified. Remove an item when done.
 - Games that start from a set-up position (PGN with [FEN]/[SetUp "1"]) are analysed from the normal start position, so their report is wrong.
 - Lichess cloud castling written as king-takes-rook (e1h1) is now converted to e1g1; not yet checked against a live Lichess answer.
 - `MoveClassifier`'s `matchingTopLine` looks in the opponent's reply lines, so it never matches; fixing it would change the accuracy calibration, so it is left as is.
-- On phones the panel under the board shows little before scrolling (see the `info` line in the browser test output).
+- Phone layout (2026-12-19): Summary, Games and Settings now pull their panel up under a thumbnail board, and the full board shrinks to fit above the move buttons on small phones (`PhoneLayout.js`). Checked by `tests/e2e/phonelayout.cjs` in headless Chromium only, not on a phone. The panel is not draggable yet: the tab decides.
 
 - After Hours design (2026-12-18) was checked by the browser tests on GitHub only; this session had no local browser. The Day theme and the full-screen install are not tried on a phone. Some older rules in `style.css` hard-code dark colours, so a few spots may still look off in the Day theme.
 
