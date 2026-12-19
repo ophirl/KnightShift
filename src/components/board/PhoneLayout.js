@@ -23,6 +23,8 @@ export const TABLET_MIN_SCALE = 50;
 
 /** Smallest full board as a share of the screen width: below this a scrolled board reads better. */
 export const MIN_BOARD_SHARE = 0.6;
+/** A board this share of the width or more keeps the move chips and graph in view under it. */
+export const GOOD_BOARD_SHARE = 0.72;
 
 /**
  * Largest board (px) that fits between its top edge and the fixed bars at the bottom, keeping the
@@ -59,10 +61,11 @@ export function panelUpFor(tab, isPhone) {
  * evaluation graph too (they keep their room only while the board stays at least MIN_BOARD_SHARE
  * of the screen; past that the page scrolls). Measured, so it does not depend on the board's size.
  */
-export function belowBoard(board, plate) {
+export function belowBoard(board, plate, upTo = 3) {
     const boardBottom = board.getBoundingClientRect().bottom;
     let lowest = boardBottom;
-    for (const el of [plate, document.getElementById('move-strip'), document.querySelector('.chess-container > .game-graph')]) {
+    const parts = [plate, document.getElementById('move-strip'), document.querySelector('.chess-container > .game-graph')].slice(0, upTo);
+    for (const el of parts) {
         if (!el || !el.offsetParent) continue;
         const r = el.getBoundingClientRect();
         if (r.top < boardBottom - 1) continue;
@@ -157,13 +160,20 @@ export class PhoneLayout {
         const barH = bar && bar.offsetHeight ? bar.offsetHeight : 76;
         // Rooster Club: the tabs sit at the top, so only a tab bar at the bottom takes room down there
         const navAtBottom = nav.getBoundingClientRect().top > window.innerHeight / 2;
-        const fitPx = boardFit({
-            viewportHeight: window.visualViewport?.height || window.innerHeight,
-            viewportWidth: window.innerWidth,
-            boardTop: (document.getElementById('chessboard') || box).getBoundingClientRect().top + window.scrollY,
-            below: belowBoard(document.getElementById('chessboard') || box, plate),
-            bottomBars: (navAtBottom ? nav.offsetHeight : 0) + barH,
-        });
+        const board = document.getElementById('chessboard') || box;
+        // Keep the graph and then the move chips in view too, unless that would shrink the board
+        // below GOOD_BOARD_SHARE of the width (small phones): then they come after a short scroll.
+        let fitPx = 0;
+        for (const upTo of [3, 2, 1]) {
+            fitPx = boardFit({
+                viewportHeight: window.visualViewport?.height || window.innerHeight,
+                viewportWidth: window.innerWidth,
+                boardTop: board.getBoundingClientRect().top + window.scrollY,
+                below: belowBoard(board, plate, upTo),
+                bottomBars: (navAtBottom ? nav.offsetHeight : 0) + barH,
+            });
+            if (fitPx >= window.innerWidth * GOOD_BOARD_SHARE) break;
+        }
         const value = `${fitPx}px`;
         if (root.style.getPropertyValue('--board-fit') !== value) {
             root.style.setProperty('--board-fit', value);
