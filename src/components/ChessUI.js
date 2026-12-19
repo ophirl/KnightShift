@@ -12,6 +12,7 @@ import { GameGraph } from './report/GameGraph.js';
 import { EvaluationBar } from './board/EvaluationBar.js';
 import { EngineLines } from './moves/EngineLines.js';
 import { MoveInformation } from './moves/MoveInformation.js';
+import { KeyMoments } from './moves/KeyMoments.js';
 import { Clock } from './board/Clock.js';
 
 import { MoveEvaluator } from '../evaluation/MoveEvaluator.js';
@@ -144,6 +145,7 @@ export class ChessUI {
             window.scrollTo({ top: 0, behavior: 'instant' });
             $('.analysis-overlay').addClass('active');
             $('.tab-content, .bottom-content').addClass('blur-content');
+            $('#summary-key-moments').empty();
         }
         this.board.setOption({ isInteractive: false });
 
@@ -173,6 +175,7 @@ export class ChessUI {
         MoveEvaluator.applyClassificationsToMoveTree(this.moveTree, analysis.moves, this.game.pgn);
         GameGraph.setAnalysis(analysis);
         GameStats.render('.game-stats', analysis, game.white.name, game.black.name);
+        KeyMoments.renderSummary('#summary-key-moments', this.moveTree);
         Nameplates.render(analysis, game);
         MoveInformation.updateMoveInfo(this.moveTree.mainline[0], this.moveTree.mainline[0], this.moveTree);
 

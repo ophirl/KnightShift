@@ -63,6 +63,24 @@ async function checkPhone(browser, vp) {
     else if (!m.stats || m.stats.top > m.bar.top - 60) fail(where, `summary starts at ${m.stats && Math.round(m.stats.top)}, move buttons at ${Math.round(m.bar.top)}`);
     else ok(where, `Summary on screen at ${Math.round(m.stats.top)}px under a ${Math.round(m.board.width)}px board`);
 
+    // The review starts on the Summary tab: the evaluation graph and a key-moments button that jumps
+    const review = await page.evaluate(() => {
+        const g = document.querySelector('#summary-tab #game-analysis-graph')?.getBoundingClientRect();
+        const b = document.querySelector('#summary-key-moments .summary-key-btn');
+        const r = b?.getBoundingClientRect();
+        return { graph: g ? g.height : 0, button: !!b, buttonH: r ? r.height : 0, label: b ? b.textContent : '' };
+    });
+    if (review.graph < 60) fail(where, `no evaluation graph on the Summary tab (${review.graph}px)`);
+    else if (!review.button || review.buttonH < 44) fail(where, `no key-moments button on the Summary tab (${review.buttonH}px)`);
+    else {
+        const c0 = await page.$eval('#move-counter', el => el.innerText);
+        await page.click('#summary-key-moments .summary-key-btn');
+        await page.waitForTimeout(300);
+        const c1 = await page.$eval('#move-counter', el => el.innerText);
+        if (c0 === c1) fail(where, `"${review.label}" did not jump`);
+        else ok(where, `Summary review: graph and "${review.label}" (${c0} → ${c1})`);
+    }
+
     // The move buttons still step the game while the panel is up
     const before = await page.$eval('#move-counter', el => el.innerText);
     await page.click('#forward');
