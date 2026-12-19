@@ -6,6 +6,9 @@
  *   and goes back to the top of the Report (summary) tab there. One canvas, moved between the two.
  * - Empty clocks ("--:--" when the game has no clock times) are hidden instead of shown.
  * - The engine line ("which engine is analysing") moves from the page header to the Settings tab.
+ * - While the board shows a line or position that is not the game (the coach's "show me" lines), a
+ *   banner over the top player bar says so, with "Back to game" (the owner asked "did he actually
+ *   play it in the game?" in the coach reports of Dec 19). It covers the player bar, so nothing moves.
  * - body[data-tab] names the open tab, for the CSS.
  * Wider screens keep their layout: only the graph's place and the clocks apply there.
  */
@@ -28,6 +31,7 @@ export class RoosterClub {
         RoosterClub.media = window.matchMedia(PHONE_QUERY);
         RoosterClub.addDockMic();
         RoosterClub.watchClocks();
+        RoosterClub.addLineBanner();
         document.addEventListener('knightshift:tab', e => RoosterClub.setTab(e.detail?.tab));
         RoosterClub.media.addEventListener?.('change', () => RoosterClub.setTab(RoosterClub.tab));
         // The engine line is added by the coach after start-up
@@ -117,6 +121,28 @@ export class RoosterClub {
             if (coachMic) mo.observe(coachMic, { attributes: true, attributeFilter: ['class', 'aria-label'] });
             if (ready) mo.observe(ready, { attributes: true, attributeFilter: ['hidden'] });
         }
+    }
+
+    static addLineBanner() {
+        const plate = document.querySelector('.nameplate.top');
+        const back = document.getElementById('cmd-back');
+        if (!plate || !back || document.getElementById('line-banner')) return;
+        const banner = document.createElement('div');
+        banner.id = 'line-banner';
+        banner.className = 'line-banner';
+        banner.setAttribute('role', 'status');
+        banner.hidden = true;
+        const text = document.createElement('span');
+        text.textContent = 'Showing a line, not the game';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Back to game';
+        btn.addEventListener('click', () => back.click());
+        banner.append(text, btn);
+        plate.appendChild(banner);
+        const sync = () => { banner.hidden = back.hidden; };
+        sync();
+        if ('MutationObserver' in window) new MutationObserver(sync).observe(back, { attributes: true, attributeFilter: ['hidden'] });
     }
 
     static watchClocks() {

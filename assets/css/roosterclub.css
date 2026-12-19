@@ -140,6 +140,38 @@ body.dark_theme {
 .stage-chip.loss { background: #DC2626 !important; color: #fff !important; }
 .stage-chip.gain { background: #2F5BEA !important; color: #fff !important; }
 
+/*---------- "Showing a line, not the game" over the top player bar ----------*/
+
+.nameplate.top { position: relative; }
+.line-banner[hidden] { display: none !important; }
+.line-banner {
+    position: absolute;
+    inset: -7px 8px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 4px 0 12px;
+    background: var(--rc-sticker);
+    color: #111827;
+    border: 2px solid var(--rc-edge);
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+}
+.line-banner button {
+    min-height: 34px;
+    padding: 0 10px;
+    border: 2px solid var(--rc-edge);
+    border-radius: 9px;
+    background: #fff;
+    color: #111827;
+    font-weight: 800;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
 /*---------- Report: accuracy rings and the path of key moments ----------*/
 
 
