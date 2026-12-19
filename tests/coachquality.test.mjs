@@ -150,5 +150,12 @@ t('the bubble is one paragraph; "hasn\'t castled" is not a move', () => {
     assert.deepEqual(mentionedMoves('Then White castles long.'), ['castle']);
 });
 
+t('past the limit, a later sentence naming the board move is kept and a middle one dropped (live test: qf6-summary)', () => {
+    const raw = "The game turned on Black's queen to f6 on move nine, which let you play queen to a4, check. That move hit the king and the loose knight on b4 at once, and after Black blocked with knight to c6, knight takes c6 kept you winning a piece. Better for Black was knight to e7.\n```\nshow 9... Qf6\ncompare 9... Qf6 9... Ne7\nvariation 10. Qa4+\n```";
+    const { text, commands } = splitReply(raw);
+    assert.equal(text, "The game turned on Black's queen to f6 on move nine, which let you play queen to a4, check. Better for Black was knight to e7.");
+    assert.deepEqual(gradeReply(text, commands), []);
+});
+
 for (const [name, fn] of tests) { try { await fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '-', e.message); } }
 if (fails) { console.log(`${fails} failed`); process.exit(1); }

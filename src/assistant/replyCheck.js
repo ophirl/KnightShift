@@ -158,7 +158,7 @@ export function gradeReply(text, commandsText = '') {
     const sents = sentencesOf(text), last = sents[sents.length - 1] || '';
     const before = words(sents.slice(0, -1).join(' '));
     const board = blockSquares(commandsText);
-    if (sents.length > 1 && before <= TARGET_WORDS && words(text) <= replyWordLimit(text) + BOARD_SENTENCE_WORDS && [...namedSquares(last)].some(q => board.has(q)))
+    if (sents.length > 1 && before <= Math.max(TARGET_WORDS, replyWordLimit(text)) && words(text) <= Math.max(TARGET_WORDS, replyWordLimit(text)) + BOARD_SENTENCE_WORDS && [...namedSquares(last)].some(q => board.has(q)))
         style = style.filter(i => !(i.rule === 'too long' && /words/.test(i.detail)));
     return [...style, ...boardSyncIssues(text, commandsText)];
 }

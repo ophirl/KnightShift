@@ -137,18 +137,20 @@ export class CommandRunner {
                     if (c.cmd === 'arrows') (c.arrows || []).forEach(a => drawn.add(String(a.to || a.uci?.slice(2, 4) || '').toLowerCase()));
                 }
                 for (const l of this._lines) l.sans.forEach(s => drawn.add(moveKey(s)));
-                const starts = [{ fen: this._fen(), via: null }];
                 const node = this.detached ? null : this.ui.moveTree.currentNode;
-                if (node?.move) { starts[0].via = node.move.to; if (node.move.before) starts.push({ fen: node.move.before, via: null }); }
-                if (this._betterFen) starts.push({ fen: this._betterFen, via: this._betterTo });
+                const main = this.ui.moveTree.mainline, at = node ? main.indexOf(node) : -1;
+                const gameTo = k => (at >= 0 && main[at + k]?.move ? main[at + k].move.to : null);
+                const starts = [{ fen: this._fen(), via: node?.move ? node.move.to : null, next: gameTo(1) }];
+                if (node?.move?.before) starts.push({ fen: node.move.before, via: gameTo(-1), next: node.move.to });
+                if (this._betterFen) starts.push({ fen: this._betterFen, via: this._betterTo, next: null });
                 for (const l of this._lines) {          // every position along a line already drawn
-                    const c = new Chess(l.fen);
-                    for (const s of l.sans) { const m = c.move(s); starts.push({ fen: c.fen(), via: m.to }); }
+                    const c = new Chess(l.fen), ms = l.sans.map(s => c.move(s));
+                    const c2 = new Chess(l.fen);
+                    starts.push({ fen: l.fen, via: null, next: ms[0]?.to });
+                    ms.forEach((m, k) => { c2.move(m.san); starts.push({ fen: c2.fen(), via: m.to, next: ms[k + 1]?.to || null }); });
                 }
-                if (node && !this.detached) {           // and the next few game moves
-                    const main = this.ui.moveTree.mainline, at = main.indexOf(node);
-                    for (let k = 1; at >= 0 && k <= 3 && at + k < main.length; k++) starts.push({ fen: main[at + k].fen, via: main[at + k].move.to });
-                }
+                for (let k = 1; at >= 0 && k <= 6 && at + k < main.length; k++)   // and the next game moves
+                    starts.push({ fen: main[at + k].fen, via: gameTo(k), next: gameTo(k + 1) });
                 for (const l of findSpokenLines(spokenText, starts, drawn)) {
                     this._drawArrows(l.moves.map(m => ({ from: m.from, to: m.to })));
                     this.lastLines.push({ fen: l.fen, moves: l.moves.map(m => m.from + '-' + m.to) });

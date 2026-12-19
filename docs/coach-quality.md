@@ -133,6 +133,15 @@ dossier's book line (the real coach uses its opening tool).
   "castling long/short" or O-O). The other was a two-paragraph answer; the bubble now always joins what it
   keeps into one paragraph, the same shape every time.
 
+## Round 16: twelfth live run (2026-12-19, 14 of 18 passed)
+- A plan said as a list ("bishop to e3, then castling and pawn to c5") drew Black's c5: a spoken move
+  right after another one in the same sentence now only continues that move's line or replaces it, and
+  "castling" links nothing (it doesn't say whose).
+- The cut now also keeps a later sentence naming the board's move when the one between is too long
+  ("Better for Black was knight to e7" was lost behind a 29-word sentence); the voice says exactly the
+  sentences the bubble keeps.
+- Grader: a line answer may also run 15 words over when its last sentence names a board move.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.

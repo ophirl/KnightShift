@@ -27,8 +27,14 @@ t('a line after the better move (live test: century, "after queen takes c5 and p
 });
 t('a refutation inside a drawn line (live test: "knight to f8 loses the rook on h8 to queen takes h8")', () => {
     const text = 'After queen takes g7, Black must answer rook to f8, since knight to f8 loses the rook on h8 to queen takes h8.';
-    const starts = [{ fen: after(rookd4) }, { fen: after(rookd4 + ' Qxg7'), via: 'g7' }, { fen: after(rookd4 + ' Qxg7 Rf8'), via: 'f8' }];
+    const starts = [{ fen: after(rookd4), next: 'g7' }, { fen: after(rookd4 + ' Qxg7'), via: 'g7', next: 'f8' }, { fen: after(rookd4 + ' Qxg7 Rf8'), via: 'f8' }];
     assert.deepEqual(sans(findSpokenLines(text, starts, new Set(['q:g7', 'r:f8']))), ['Nf8 Qxh8']);
+});
+t('a move after an earlier one in the sentence only continues or replaces it (live run: "then castling and pawn to c5")', () => {
+    const base = 'e4 g6 Nf3 Bg7 d4 d6 c4 Nf6 Nc3 Bg4 Be2 Nbd7 e5 dxe5 Nxe5 Bxe2 Qxe2 Nxe5 Qxe5 Nd7 Qe4';
+    const text = "After Black castles, White's best was bishop to e3, then castling and pawn to c5, which keeps the position about equal.";
+    const starts = [{ fen: after(base), via: 'e4', next: 'g8' }, { fen: after(base + ' O-O'), via: 'g8', next: 'e3' }, { fen: after(base + ' O-O Be3'), via: 'e3' }];
+    assert.deepEqual(findSpokenLines(text, starts, new Set(['castle', 'b:e3'])), []);
 });
 t('pieces only mentioned by square, and a closing offer, draw nothing', () => {
     const fen = after(opera + ' b5');

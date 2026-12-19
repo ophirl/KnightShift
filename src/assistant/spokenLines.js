@@ -67,8 +67,9 @@ function fitsOf(chess, p) {
 
 /**
  * Side lines the text says but the board does not show.
- *   starts:  positions a spoken line may start from, best first: [{ fen, via }], where via is the
- *            destination of the move that led there ("after queen takes c3, ...")
+ *   starts:  positions a spoken line may start from, best first: [{ fen, via, next }], where via is the
+ *            destination of the move that led there ("after queen takes c3, ...") and next that of the
+ *            move played from there in the line or game ("knight to f8 instead of rook to f8")
  *   drawn:   moves already on the board, as keys from moveKey ("n:a6", "p:b5", "castle"); a bare
  *            square ("f8") counts for any piece
  * Returns [{ fen, moves: [move, ...] }], at most two lines of at most six moves.
@@ -84,7 +85,14 @@ export function findSpokenLines(text, starts, drawn = new Set()) {
         // "knight to d2" that two knights could play is unclear here, so it is not read as some other
         // position's knight move either
         if (!phrases[i].san && starts.some(({ fen }) => fitsOf(new Chess(fen), phrases[i]).length > 1)) { dead = phrases[i].sentence; continue; }
-        starts.forEach(({ fen, via }, order) => {
+        // right after another move in the same sentence, a line continues from that move ("after knight to
+        // a6, bishop takes f6") or replaces it ("rook to f8, since knight to f8 loses"); it never starts
+        // from an unrelated position (live run 2026-12-19: "then castling and pawn to c5" drew Black's c5)
+        const prev = phrases[i - 1] && phrases[i - 1].sentence === phrases[i].sentence ? phrases[i - 1] : null;
+        const prevTo = prev && (prev.castle ? 'castle' : prev.dest || sanDest(prev.san || ''));
+        // "castling" says nothing about whose castling, so it links nothing
+        const linked = s => !prev || (prevTo !== 'castle' && [s.via, s.next].some(d => d && d === prevTo));
+        starts.filter(linked).forEach(({ fen, via }, order) => {
             const chess = new Chess(fen);
             const moves = [];
             for (let j = i; j < phrases.length && moves.length < 6 && phrases[j].sentence === phrases[i].sentence; j++) {
@@ -95,8 +103,7 @@ export function findSpokenLines(text, starts, drawn = new Set()) {
             }
             if (!moves.length) return;
             // the move just before this one in the text is the one that led to this position: a strong hint
-            const prev = phrases[i - 1];
-            const led = prev && prev.sentence === phrases[i].sentence && via && (prev.dest || sanDest(prev.san || '')) === via;
+            const led = prev && via && prevTo === via;
             const score = moves.length * 2 + (led ? 3 : 0);
             if (!best || score > best.score) { best = { fen, moves, score, order }; tie = false; }
             else if (score === best.score && moves[0].san !== best.moves[0].san) tie = true;

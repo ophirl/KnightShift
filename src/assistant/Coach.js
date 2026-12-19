@@ -737,9 +737,14 @@ export class Coach {
                     this.#transcript.push({ role: 'coach', text: '(the model declined to answer)' });
                     this.#status('Declined.', true);
                 } else {
-                    const { text, commands } = splitReply(shown);
-                    // the bubble may keep one sentence more once the board block is known: say it too
-                    if (speakOn()) held.splice(0, Math.max(0, splitSentences(text).length - issued)).forEach(speakNow);
+                    const { text, commands, full } = splitReply(shown);
+                    // the bubble may keep one more sentence once the board block is known: say that one too.
+                    // held[k] is sentence issued + k of the whole reply (the voice counts sentences the same way)
+                    if (speakOn() && held.length) {
+                        const norm = s => s.replace(/\s+/g, ' ').trim();
+                        const shownNow = new Set(splitSentences(text).map(norm)), every = splitSentences(full).map(norm), base = issued;
+                        held.forEach((s, k) => { if (shownNow.has(every[base + k])) speakNow(s); });
+                    }
                     this.#replyText = text || '(no reply)'; this.#showReply(this.#replyText);
                     this.#transcript.push({ role: 'coach', text: text || '(no reply)', board: commands || '' });
                     this.#messages = [...msgs, assistantMsg];
