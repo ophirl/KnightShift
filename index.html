@@ -7,7 +7,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 	<meta name="theme-color" content="#0E1118">
 	<meta name="mobile-web-app-capable" content="yes">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' https://api.anthropic.com https://api.github.com https://lichess.org https://api.chess.com data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.github.com https://lichess.org https://api.chess.com data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 	<title>Knight Shift</title>
 
 	<!-- Meta -->
@@ -182,6 +182,13 @@
 								<details class="coach-options" open>
 									<summary>Options</summary>
 									<div class="coach-voice-row" id="coach-voice-row" hidden><label for="coach-voice">Voice</label><select id="coach-voice" aria-label="Voice"></select><button id="coach-voice-test" type="button">Test</button></div>
+									<div id="coach-cloud-row" class="coach-cloud">
+										<p class="coach-note">Natural voice (optional): paste a Google Cloud API key that may use the Text-to-Speech API. The coach's words are then spoken by Google; the key goes only to texttospeech.googleapis.com. Without it the phone's own voice speaks.</p>
+										<label class="dossier-verbose"><input type="checkbox" id="coach-remember-voicekey" autocomplete="off"> Remember voice key on this phone</label>
+										<input id="coach-voicekey" class="secret-field" type="text" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" spellcheck="false" placeholder="Google voice key (AIza...)">
+										<div class="dossier-buttons"><button id="coach-use-voicekey" type="button">Use voice key</button></div>
+									</div>
+									<div id="coach-cloud-on" class="coach-cloud coach-voice-row" hidden><label for="coach-cloud-voice">Voice</label><select id="coach-cloud-voice" aria-label="Natural voice"></select><button id="coach-cloud-test" type="button">Test</button><button id="coach-forget-voicekey" type="button">Forget</button></div>
 									<label class="dossier-verbose"><input type="checkbox" id="coach-barge" autocomplete="off" checked> Let me interrupt the coach by talking (best with headphones)</label>
 					<div class="coach-actions">
 										<button id="coach-reset" type="button">New conversation</button>

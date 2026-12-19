@@ -18,10 +18,12 @@ import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
 import { MicLog, runMicTest, UtteranceBuffer } from './micDiag.js';
 import { parseCommands } from '../commands/parser.js';
+import { VoiceSwitch, CloudSpeaker, CLOUD_VOICES, DEFAULT_CLOUD_VOICE, looksLikeGoogleKey } from './cloudVoice.js';
 import { Speaker, Listener, SpokenTextFilter, splitSentences, speakable, pageSentences, isEcho, isEchoLoose, isEchoFragment, userTail, stripEchoPrefix, restartDelay } from './speech.js';
 
 export class Coach {
     #key = null;
+    #voiceNote = '';   // why the natural voice fell back to the phone voice during this answer
     #chessUI;
     #messages = [];
     #replyText = ''; #pages = []; #spoken = 0; #following = false; #manualPage = null;
@@ -29,7 +31,8 @@ export class Coach {
     #abort = null;
     #busy = false;
     #dossierCache = { id: null, md: null };
-    #speaker = new Speaker();
+    // the phone's own voice, or Google's natural voice when a voice key is set (cloudVoice.js)
+    #speaker = new VoiceSwitch(new Speaker(), new CloudSpeaker());
     #listener = new Listener();
     #listening = false;
     #converse = false;       // conversation mode: keep listening after each answer
@@ -164,6 +167,7 @@ export class Coach {
             this.#refreshUi();
             this.#status('Key forgotten.');
         });
+        this.#bindCloudVoice();
         $('#coach-report').on('click', () => this.#sendReport());
         $('#coach-mictest').on('click', () => this.#micTest());
         // small print under the header: which engine is analysing (settings can change, so refresh).
@@ -209,6 +213,47 @@ export class Coach {
         $('#coach-voice').on('change', e => this.#speaker.setVoice(e.target.value));
         $('#coach-voice-test').on('click', () => { this.#speaker.cancel(); this.#speaker.speak('Knight to f3, a calm developing move. How does this voice sound?'); });
         if (!this.#listener.supported) $('#coach-mic').prop('disabled', true).attr('title', 'Speech recognition is not available in this browser');
+    }
+
+    // Natural voice (Google Cloud Text-to-Speech). The key is the owner's; it goes only to
+    // texttospeech.googleapis.com, and is kept on the phone only when "Remember" is ticked.
+    #bindCloudVoice() {
+        const KEY_ITEM = 'centichess.voiceKey', VOICE_ITEM = 'centichess.cloudVoice';
+        const sel = $('#coach-cloud-voice').empty();
+        CLOUD_VOICES.forEach(v => sel.append($('<option>').val(v.name).text(v.label)));
+        let voice = DEFAULT_CLOUD_VOICE;
+        try { const v = localStorage.getItem(VOICE_ITEM); if (CLOUD_VOICES.some(x => x.name === v)) voice = v; } catch { /* private mode */ }
+        sel.val(voice); this.#speaker.cloud.voice = voice;
+        sel.on('change', e => { this.#speaker.cloud.voice = e.target.value; try { localStorage.setItem(VOICE_ITEM, e.target.value); } catch { /* ignore */ } });
+        const show = () => {
+            const on = this.#speaker.cloud.ready;
+            $('#coach-cloud-row').prop('hidden', on);
+            $('#coach-cloud-on').prop('hidden', !on);
+        };
+        const apply = (k, remember) => {
+            this.#speaker.setCloudKey(k);
+            try { if (remember) localStorage.setItem(KEY_ITEM, k); else localStorage.removeItem(KEY_ITEM); } catch { /* private mode */ }
+            show();
+        };
+        try { const saved = localStorage.getItem(KEY_ITEM); if (looksLikeGoogleKey(saved)) { this.#speaker.setCloudKey(saved); $('#coach-remember-voicekey').prop('checked', true); } } catch { /* ignore */ }
+        show();
+        $('#coach-use-voicekey').on('click', () => {
+            const v = String($('#coach-voicekey').val() || '').trim();
+            $('#coach-voicekey').val('');
+            if (!looksLikeGoogleKey(v)) return this.#status('That does not look like a Google API key (it starts with AIza).', true);
+            this.#speaker.unlock();
+            apply(v, $('#coach-remember-voicekey').prop('checked'));
+            this.#status('Natural voice is on. Tap Test to hear it.');
+        });
+        $('#coach-voicekey').on('input paste', () => setTimeout(() => {
+            if (looksLikeGoogleKey($('#coach-voicekey').val())) $('#coach-use-voicekey').trigger('click');
+        }, 0));
+        $('#coach-forget-voicekey').on('click', () => { this.#speaker.cancel(); apply(null, false); this.#status('Voice key forgotten. The coach uses the phone voice.'); });
+        $('#coach-cloud-test').on('click', () => {
+            this.#speaker.unlock(); this.#speaker.cancel();
+            this.#speaker.speak('Queen to f6 was the decisive mistake. Better was knight to e7.');
+        });
+        this.#speaker.onFallback = msg => { if (!msg) return; this.#voiceNote = msg; this.#micLog.add(`voice: ${msg}`); this.#status(msg, true); };
     }
 
     #refreshUi() {
@@ -313,6 +358,7 @@ export class Coach {
     // (it waits until it has finished speaking, so it never hears itself). Tap again to end it.
     // It also ends by itself after 3 minutes without hearing anything.
     #toggleMic() {
+        this.#speaker.unlock();   // a tap: lets the phone play the natural voice later
         if (this.#converse) { this.#endConverse(); this.#status('Conversation ended. Tap the mic to talk again.'); return; }
         this.#converse = true;
         this.#startFails = 0;
@@ -440,6 +486,7 @@ export class Coach {
     }
 
     #sendTyped() {
+        this.#speaker.unlock();
         const v = String($('#coach-text').val() || '').trim();
         if (!v) return;
         $('#coach-text').val('');
@@ -624,6 +671,7 @@ export class Coach {
 
         this.#busy = true;
         this.#speaker.cancel();
+        this.#voiceNote = '';
         this.#bubble('user', question);
         this.#transcript.push({ role: 'person', text: question });
         const ctx = this.#boardCtx();
@@ -663,7 +711,7 @@ export class Coach {
                     },
                 });
                 for (const k of Object.keys(usage)) usage[k] += res.usage[k] || 0;
-                if (res.text) { shown += ' '; if (speakOn()) filter.push(' '); }
+                if (res.text) { shown += ' '; if (speakOn()) filter.push(' ').forEach(say); }  // a reply with no viewer block ends its last sentence here; it must be spoken too
                 const assistantMsg = { role: 'assistant', content: res.content.length ? res.content : [{ type: 'text', text: '(no reply)' }] };
 
                 if (res.stopReason === 'tool_use') {
@@ -696,7 +744,7 @@ export class Coach {
                         note = r.applied ? ` Showed ${r.applied} thing${r.applied === 1 ? '' : 's'} on the board.` : '';
                         if (r.errors && r.errors.length) note += ` ${r.errors.length} board command(s) ignored.`;
                     }
-                    this.#status(`Tokens: ${usage.input} in, ${usage.cacheRead} cached, ${usage.output} out.${note}`);
+                    this.#status(`Tokens: ${usage.input} in, ${usage.cacheRead} cached, ${usage.output} out.${note}${this.#voiceNote ? ' ' + this.#voiceNote : ''}`, !!this.#voiceNote);
                 }
                 break;
             }
