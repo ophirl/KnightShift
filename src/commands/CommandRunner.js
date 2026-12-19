@@ -84,7 +84,7 @@ export class CommandRunner {
             case 'highlight': return this._highlight(c.squares);
             case 'ghost': return this._ghost(c.ghosts);
             case 'variation': return this._variation(c.moves, c.color);
-            case 'compare': return this._compare(c.played, c.better);
+            case 'compare': return this._compare(c.played, c.better, c.playedRef);
             case 'play': return this._play(c.moves);
             case 'clear': this._stopPlay(); return this.ui.board.clearBoardElements();
             default: throw new Error(`unknown command ${c.cmd}`);
@@ -280,10 +280,21 @@ export class CommandRunner {
      * The played move in red and a better one in blue, both from the position the played move was made
      * from: the position before the shown move when the shown move is the played one, else the shown one.
      */
-    _compare(played, better) {
+    _compare(played, better, ref) {
         const bare = s => String(s).replace(/[+#!?]/g, '').replace(/0/g, 'O');
+        let base = null;
+        if (ref && !this.detached) {
+            // a numbered game move: show the position after it (if not shown already) and draw from the one before
+            let ply = null;
+            try { ply = this._plyOf({ ...ref, before: false }); } catch (e) { ply = null; }
+            if (ply != null) {
+                const tree = this.ui.moveTree;
+                if (tree.getNodeIndex(tree.currentNode) !== ply) { this.ui.board.clearBoardElements(); this._show(ply); }
+                base = tree.mainline[ply].move.before;
+            }
+        }
         const node = this.detached ? null : this.ui.moveTree.currentNode;
-        const base = node && node.move && node.move.before && bare(node.move.san) === bare(played) ? node.move.before : this._fen();
+        if (!base) base = node && node.move && node.move.before && bare(node.move.san) === bare(played) ? node.move.before : this._fen();
         const resolve = (san, what) => {
             let mv = null;
             try { mv = new Chess(base).move(san); } catch (e) { mv = null; }

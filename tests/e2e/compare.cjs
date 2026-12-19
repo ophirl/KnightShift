@@ -1,0 +1,35 @@
+// Browser test of the coach's "compare" command: named moves become red and blue arrows from the
+// position the move was played from, and a numbered game move is shown first if another position is
+// on the board (live coach test 2026-12-19: compare of a move two plies back was rejected).
+const { chromium } = require('playwright');
+
+const BASE = process.env.CENTICHESS_URL || 'http://localhost:8161/centichess/index.html';
+const PGN = '[White "Morphy"]\n[Black "Allies"]\n[Result "1-0"]\n\n1.e4 e5 2.Nf3 d6 3.d4 Bg4 4.dxe5 Bxf3 5.Qxf3 dxe5 6.Bc4 Nf6 7.Qb3 Qe7 8.Nc3 c6 9.Bg5 b5 10.Nxb5 cxb5 11.Bxb5+ Nbd7 12.O-O-O Rd8 13.Rxd7 Rxd7 14.Rd1 Qe6 15.Bxd7+ Nxd7 16.Qb8+ Nxb8 17.Rd8# 1-0';
+let failed = 0;
+const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${JSON.stringify(got)}${ok ? '' : ` (wanted ${JSON.stringify(want)})`}`); };
+
+(async () => {
+    const b = await chromium.launch();
+    const p = await (await b.newContext({ viewport: { width: 412, height: 915 } })).newPage();
+    await p.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+    await p.goto(`${BASE}?debug=1&pgn=${encodeURIComponent(PGN)}`);
+    await p.waitForFunction(() => window.centichessApp, null, { timeout: 60000 });
+    await p.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 240000 });
+    const run = text => p.evaluate(async t => {
+        const cr = window.centichessApp.commandRunner || window.centichessApp.commands;
+        let error = null;
+        try { await cr.run(t); } catch (e) { error = e.message; }
+        await new Promise(r => setTimeout(r, 400));
+        const tree = cr.ui.moveTree;
+        return { ply: tree.getNodeIndex(tree.currentNode), arrows: cr.describeArrows().sort(), error };
+    }, text);
+
+    let r = await run('show 9... b5\ncompare 9... b5 9... Qc7\nvariation 10. Nxb5');
+    check('compare on the shown move', [r.ply, r.arrows], [18, ['b7-b5 red', 'c3-b5 gold', 'e7-c7 blue']]);
+    r = await run('show 15... Nxd7\ncompare 9... b5 9... Qc7\nvariation 10. Nxb5');
+    check('compare of another game move shows that move first', [r.ply, r.arrows], [18, ['b7-b5 red', 'c3-b5 gold', 'e7-c7 blue']]);
+    r = await run('show 3. d4\ncompare 3... Bg4 3... exd4\nplay 4. dxe5');
+    check('compare of the next move goes to it, so a line can follow', [r.ply, r.arrows.filter(a => !a.endsWith('gold'))], [6, ['c8-g4 red', 'e5-d4 blue']]);
+    await b.close();
+    process.exit(failed ? 1 : 0);
+})().catch(e => { console.log('FAIL', e.message); process.exit(1); });
