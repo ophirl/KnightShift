@@ -30,7 +30,7 @@ const state = page => page.evaluate(() => {
         stripLine: strip.classList.contains('is-line'), chips: [...strip.querySelectorAll('.move-strip-item')].map(b => b.textContent),
         current: strip.querySelector('[aria-current="step"]')?.textContent || null,
         moved: cls('move-dest'), check: cls('line-check'), best: cls('perfect-move'),
-        btn: btn ? { right: r(btn).right, height: r(btn).height, text: btn.textContent } : null,
+        btn: btn ? { right: r(btn).right, height: r(btn).height, text: btn.innerText.trim() } : null,
         bubbleRight: bubble ? r(bubble).right : null, vw: innerWidth, overflowX: document.documentElement.scrollWidth > innerWidth + 1,
     };
 });
@@ -92,7 +92,7 @@ const state = page => page.evaluate(() => {
             if (!s.btn) fail(where, 'no Best line button on the mistake');
             else {
                 if (s.btn.right > s.bubbleRight + 0.5 || s.overflowX) fail(where, `Best line button sticks out: ${s.btn.right} > ${s.bubbleRight}`);
-                else ok(where, `Best line button inside the bubble (${Math.round(s.btn.height)}px tall)`);
+                else ok(where, `"${s.btn.text}" button inside the bubble (${Math.round(s.btn.height)}px tall)`);
                 await page.click('.stage-line-btn');
                 await page.waitForFunction(() => (window.centichessApp.commandRunner || window.centichessApp.commands).lines.line?.at === 0, null, { timeout: 8000 });
                 await page.waitForTimeout(300);

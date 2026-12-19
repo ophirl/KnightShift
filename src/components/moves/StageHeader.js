@@ -84,7 +84,11 @@ export class StageHeader {
                 const btn = document.createElement("button");
                 btn.type = "button";
                 btn.className = "stage-line-btn";
-                btn.textContent = "Best line";
+                // "Best" alone on the narrowest phones (360px), where the whole label does not fit beside the chip
+                const more = document.createElement("span");
+                more.className = "stage-line-more";
+                more.textContent = " line";
+                btn.append("Best", more);
                 btn.setAttribute("aria-label", `Show the best line, starting with ${bestSan}`);
                 btn.addEventListener("click", () => document.dispatchEvent(new CustomEvent("knightshift:showline", { detail: { fen: prevNode.fen, moves: line } })));
                 row.append(btn);

@@ -244,6 +244,11 @@ body.dark_theme {
 .stage-line-btn:focus-visible { outline: 2px solid var(--rc-blue); outline-offset: 3px; }
 .stage-head-row:has(.stage-line-btn) .stage-chip { margin-left: 0; }
 .stage-head-row .stage-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-line-more { white-space: pre; }
+@media (max-width: 374px) {
+    .stage-line-more { display: none; }
+    .stage-line-btn { padding: 0 6px; }
+}
 
 /* A line on the board: the checked king's square turns red, like Chess.com */
 [id^="squares-"] .square.line-check {
