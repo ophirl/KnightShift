@@ -34,11 +34,12 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
             await page.addInitScript(() => {
                 window.__fits = [];
                 const t0 = Date.now();
-                new MutationObserver(() => {
+                const watch = () => new MutationObserver(() => {
                     const v = document.documentElement.style.getPropertyValue('--board-fit');
                     const last = window.__fits[window.__fits.length - 1];
                     if (v && (!last || last.v !== v)) window.__fits.push({ v, at: Date.now() - t0, analysing: !!document.querySelector('.analysis-overlay.active') });
                 }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+                if (document.documentElement) watch(); else document.addEventListener('DOMContentLoaded', watch);
             });
             await page.goto(`${BASE}?pgn=${encodeURIComponent(game.pgn)}`);
             await page.waitForSelector('.analysis-overlay.active', { timeout: 60000 }).catch(() => {});
@@ -63,6 +64,29 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
             if (flips > 1) fail(where, `board changed size ${flips} times in 3 s while analysing: ${later.slice(mid).map(f => f.v).join(' ')}`);
             else ok(where, `board holds its size while analysing (${later.length} size(s) set since loading)`);
             await page.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 300000 });
+            // The analysis is quick here but takes a minute on a phone: put the page back in its analysing
+            // state (game at the start, analysis line showing, dock hidden) and watch it for 4 s
+            const sim = await page.evaluate(async () => {
+                document.querySelector('#restart')?.click();
+                document.querySelectorAll('.analysis-overlay, .board-overlay').forEach(e => e.classList.add('active'));
+                document.querySelectorAll('.tab-content, .bottom-content').forEach(e => e.classList.add('blur-content'));
+                window.dispatchEvent(new Event('resize'));
+                await new Promise(r => setTimeout(r, 1000));
+                const ov = document.querySelector('.analysis-overlay').getBoundingClientRect();
+                const t = document.querySelector('.tab-button[data-tab="summary"]').getBoundingClientRect();
+                const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
+                const start = window.__fits.length;
+                await new Promise(r => setTimeout(r, 4000));
+                const flips = window.__fits.slice(start).map(f => f.v);
+                document.querySelectorAll('.analysis-overlay, .board-overlay').forEach(e => e.classList.remove('active'));
+                document.querySelectorAll('.tab-content, .bottom-content').forEach(e => e.classList.remove('blur-content'));
+                window.dispatchEvent(new Event('resize'));
+                return { flips, covered: !(t.bottom <= ov.top || t.top >= ov.bottom), hitTab: !!hit?.closest('.tab-button') };
+            });
+            if (sim.flips.length > 1) fail(where, `analysing: board changed size ${sim.flips.length} times in 4 s: ${sim.flips.join(' ')}`);
+            else ok(where, 'analysing: board holds its size');
+            if (sim.covered || !sim.hitTab) fail(where, 'analysing: the analysis line covers the tabs');
+            else ok(where, 'analysing: tabs in view and tappable');
             await page.waitForTimeout(1200);
             const done = await page.evaluate(() => window.__fits.length);
             await page.waitForTimeout(2500);
