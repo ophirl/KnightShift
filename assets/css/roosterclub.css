@@ -158,8 +158,11 @@ body.dark_theme {
         radial-gradient(closest-side, var(--ah-slate) 74%, transparent 76% 100%),
         conic-gradient(var(--ring, var(--ah-lamp)) calc(var(--pct) * 1%), var(--ah-raised) 0) !important;
     box-shadow: 0 0 0 2px var(--rc-edge) !important;
-    justify-self: center;
+    flex: 0 0 4.2em !important;
+    margin: 0 auto;
+    box-sizing: border-box;
 }
+.stats-row.stats-accuracy { height: auto; min-height: 4.6em; }
 .stats-accuracy .stats-box.white { --ring: var(--rc-green); }
 .stats-accuracy .stats-box.black { --ring: var(--ah-lamp); }
 .stats-accuracy { padding-block: 8px; }
@@ -507,6 +510,8 @@ body.dark_theme {
     }
     .chess-container > .game-graph.on-board #game-analysis-graph { display: block; width: 100%; height: 100% !important; }
     body.panel-up .chess-container > .game-graph { display: none !important; }
+    /* No game yet: no empty graph under the board */
+    .chess-container:has(#move-strip[hidden]) > .game-graph.on-board { display: none; }
 
     /* The move card under the board repeated the bubble (rating, "best was"): gone on phones */
     #coach-tab .report-move-card { display: none !important; }
@@ -525,6 +530,11 @@ body.dark_theme {
 
     /* Report: graph card on top, then rings, counts and the key-moment path */
     #summary-tab .eval-card-head { display: none !important; }
+    /* Chess.com's order: graph, then accuracy and move counts, then the way into the review */
+    #summary-tab.active { display: flex; flex-direction: column; }
+    #summary-tab > .game-graph { order: 1; }
+    #summary-tab > .game-stats { order: 2; }
+    #summary-tab > .summary-key-moments { order: 3; margin-bottom: 8px !important; }
     #summary-tab .game-graph {
         margin: 12px 12px 0 !important;
         padding: 6px !important;
