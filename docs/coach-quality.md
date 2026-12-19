@@ -121,6 +121,13 @@ dossier's book line (the real coach uses its opening tool).
 - Grader judgment: a game move from the last two plies, named as context ("Black's last move, knight to
   d7, had left ..."), is not asked to be drawn; the piece already stands on that square.
 
+## Round 14: tenth live run (2026-12-19, 15 of 18 passed)
+- All three fails had the same cause: the 45-word cut dropped the sentence that named the move the board
+  shows ("Then rook to d8 is checkmate" while the board played Rd8#; "Better was bishop to e2").
+- Change: the cut keeps one more sentence, up to 15 words over, when it names a move the board block
+  draws (`limitReply(..., boardSquares)`); the voice says it at the end of the reply, once the block is
+  known. The grader allows the same. Any other sentence past the limit is still cut.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.

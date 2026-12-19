@@ -135,5 +135,14 @@ t('a played line names its first three moves; later ones may be summed up', () =
     assert.ok(boardSyncIssues('The queen sacrifice is 17... Be6, and the knight keeps checking.', cmds).some(i => /c4|b6/.test(i.detail)));
 });
 
+t('a sentence past the limit is kept when it names the move the board shows (live test 2026-12-19: Rd8#)', () => {
+    const raw = 'From move 16, White finishes with a queen sacrifice: queen to b8, check. Black\'s knight on d7 has to take it, because the king has no other way out. Then rook to d8 is checkmate, since the knight is gone from d7 and the rook on d1 now has a clear file.\n```viewer\nshow before 16. Qb8+\nplay 16. Qb8+ Nxb8 17. Rd8#\n```';
+    const { text, commands } = splitReply(raw);
+    assert.match(text, /rook to d8 is checkmate/);
+    assert.deepEqual(gradeReply(text, commands), []);
+    const other = raw.replace('Then rook to d8 is checkmate, since', 'That is the end, since');
+    assert.doesNotMatch(splitReply(other).text, /That is the end/);
+});
+
 for (const [name, fn] of tests) { try { await fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '-', e.message); } }
 if (fails) { console.log(`${fails} failed`); process.exit(1); }

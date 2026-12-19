@@ -689,11 +689,15 @@ export class Coach {
         this.#sentences = []; this.#sentenceStarted = [];
         this.#chessUI.commands.stopPlay();
         let cut = false;
-        const say = sentence => {
-            // stop the voice where the bubble stops (the reply limit), so it never reads on past it
-            if (cut || !speakable(issued, splitReply(shown).text)) { cut = true; return; }
+        const held = [];   // sentences past the limit; the one that names a board move is said at the end
+        const speakNow = sentence => {
             this.#spokenText += ' ' + sentence; const idx = issued++; this.#sentences.push(sentence);
             this.#speaker.speak(sentence, () => { this.#sentenceStarted[idx] = Date.now(); this.#spoken = idx + 1; if (this.#manualPage == null) this.#showReply(this.#replyText); });
+        };
+        const say = sentence => {
+            // stop the voice where the bubble stops (the reply limit), so it never reads on past it
+            if (cut || !speakable(issued, splitReply(shown).text)) { cut = true; held.push(sentence); return; }
+            speakNow(sentence);
         };
         let shown = '';
         const usage = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
@@ -734,6 +738,8 @@ export class Coach {
                     this.#status('Declined.', true);
                 } else {
                     const { text, commands } = splitReply(shown);
+                    // the bubble may keep one sentence more once the board block is known: say it too
+                    if (speakOn()) held.splice(0, Math.max(0, splitSentences(text).length - issued)).forEach(speakNow);
                     this.#replyText = text || '(no reply)'; this.#showReply(this.#replyText);
                     this.#transcript.push({ role: 'coach', text: text || '(no reply)', board: commands || '' });
                     this.#messages = [...msgs, assistantMsg];
