@@ -6,7 +6,7 @@ import { Engine } from "./Engine.js";
 import { onlineEval } from "./OnlineEval.js";
 import { evalCache, cacheKey } from "./EvalCache.js";
 import { buildGameFacts } from "../analysis/facts.js";
-import { gameAccuracy, averageCpl, estimateElo } from "../classification/gameScore.js";
+import { gameAccuracy, reportAccuracy, averageCpl, estimateElo } from "../classification/gameScore.js";
 
 
 // import { Engine } from './Engine.js';
@@ -299,8 +299,7 @@ export class MoveEvaluator {
         // Calculate accuracy
         const whiteMoves = moves.filter(move => move.fen.includes(' b '));
         const blackMoves = moves.filter(move => move.fen.includes(' w '));
-        const whiteAccuracy = gameAccuracy(whiteMoves);
-        const blackAccuracy = gameAccuracy(blackMoves);
+        const { white: whiteAccuracy, black: blackAccuracy } = reportAccuracy(moves, MoveEvaluator.startPositionEvaluation.lines);
 
         // Calculate counts of each classification type
         const whiteCounts = whiteMoves.reduce((counts, move) => {

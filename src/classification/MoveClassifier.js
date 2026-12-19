@@ -251,6 +251,70 @@ export class MoveClassifier {
     }
 
     /**
+     * What the opponent wins by starting a capture sequence on `square` (a static exchange: both sides capture with
+     * their cheapest piece and either side may stop). 0 when the piece is not attacked or capturing loses material.
+     * Kings join in last and only when the other side has nothing left to capture with. X-rays are not counted.
+     */
+    static exchangeGain(fen, square) {
+        try {
+            const parts = fen.split(' ');
+            const board = new Chess(fen);
+            const piece = board.get(square);
+            if (!piece || piece.type === 'k') return 0;
+            const enemy = piece.color === 'w' ? 'b' : 'w';
+            // attackers are found from the enemy's moves, so put the enemy on move
+            let attackBoard = board;
+            if (parts[1] !== enemy) {
+                parts[1] = enemy; parts[3] = '-';
+                attackBoard = new Chess(parts.join(' '));
+            }
+            const values = list => list.filter(m => m.piece !== 'k').map(m => this.pieceValues[m.piece]).sort((a, b) => a - b);
+            const attackers = values(this.getAttackers(attackBoard, square, enemy));
+            const defenders = values(this.getDefenders(board, square, piece.color));
+            const enemyKing = this.findKingSquare(board, enemy);
+            const ownKing = this.findKingSquare(board, piece.color);
+            if (this.isKingAdjacent(enemyKing, square)) attackers.push(this.pieceValues.k);
+            if (this.isKingAdjacent(ownKing, square)) defenders.push(this.pieceValues.k);
+            if (attackers.length === 0) return 0;
+
+            // gains[d]: what the side making capture d wins if the sequence stops after it
+            const gains = [this.pieceValues[piece.type]];
+            let onSquare = attackers[0];
+            const sides = [attackers, defenders];
+            const used = [1, 0];
+            for (let d = 1; ; d++) {
+                const side = d % 2;              // 1: the defenders recapture, 0: the attackers again
+                const list = sides[side];
+                if (used[side] >= list.length) break;
+                const next = list[used[side]];
+                // a king may only take when nothing can take it back
+                if (next === this.pieceValues.k && used[1 - side] < sides[1 - side].length) break;
+                gains.push(onSquare - gains[d - 1]);
+                onSquare = next;
+                used[side]++;
+            }
+            for (let d = gains.length - 1; d > 0; d--) gains[d - 1] = -Math.max(-gains[d - 1], gains[d]);
+            return Math.max(0, gains[0]);
+        } catch {
+            return 0;
+        }
+    }
+
+    /**
+     * Whether the piece on `square` after a move is really given up: the opponent wins at least the exchange (2) by
+     * taking it, and it was not already that badly attacked before the move. A piece that can only be traded, or one
+     * that was already en prise and the move merely left (or defended) it, is not a sacrifice.
+     */
+    static isRealSacrifice(fen, previousFen, square, uciMove) {
+        const gain = this.exchangeGain(fen, square);
+        if (gain < 2) return false;
+        if (!previousFen) return true;
+        const movedTo = uciMove ? uciMove.slice(2, 4) : null;
+        const before = square === movedTo ? 0 : this.exchangeGain(previousFen, square);
+        return gain > before;
+    }
+
+    /**
      * Finds pieces that have been sacrificed in the current position
      * @param {Chess} currentBoard - The current board position
      * @param {boolean} isBlack - Whether the current player is black
@@ -258,7 +322,7 @@ export class MoveClassifier {
      * @param {string} fen - FEN string of the current position
      * @returns {Array} - Array of sacrificed pieces
      */
-    static findSacrificedPieces(currentBoard, isBlack, lastPiece, fen) {
+    static findSacrificedPieces(currentBoard, isBlack, lastPiece, fen, previousFen = null, uciMove = null) {
         const sacrificedPieces = [];
         
         for (let row of currentBoard.board()) {
@@ -277,8 +341,8 @@ export class MoveClassifier {
                     continue;
                 }
                 
-                // Check if piece is hanging
-                if (this.isPieceHanging(fen, piece.square)) {
+                // Check if the piece is really given up (not just traded, and not already en prise)
+                if (this.isRealSacrifice(fen, previousFen, piece.square, uciMove)) {
                     sacrificedPieces.push(piece);
                 }
             }
@@ -419,19 +483,18 @@ export class MoveClassifier {
                     // Check if capturing piece would be pinned/vulnerable
                     const attackerPinned = this.isAttackerPinned(captureTestBoard, sacrificedPieces);
                     
-                    // For high-value pieces (rook+), any safe capture is bad
+                    // For pieces (knight and up), any safe capture is bad
+                    let safe = false;
                     if (this.pieceValues[piece.type] >= 2) {
-                        if (!attackerPinned) {
-                            return true;
-                        }
-                    } 
+                        safe = !attackerPinned;
+                    }
 
                     // For lower value pieces, check also that there's no immediate mate
-                    else if (!attackerPinned && !captureTestBoard.moves().some(move => move.endsWith("#"))) {
-                        return true;
-                    }
-                    
+                    else safe = !attackerPinned && !captureTestBoard.moves().some(move => move.endsWith("#"));
+
+                    // put the board back before the next piece is tested
                     captureTestBoard.undo();
+                    if (safe) return true;
                 } catch {}
             }
         }
@@ -618,7 +681,8 @@ export class MoveClassifier {
                 const st = stableLoss(prevBestLine, bestLine, matchingTopLine, !isBlack);
                 if (st) { loss = st.loss; move.stable = st.stable; }
                 move.winLoss = loss;
-                const type = labelForLoss(loss);
+                // Like Chess.com, "Best" is only the engine's top move: another move that loses next to nothing is Excellent
+                const type = labelForLoss(loss) === 'perfect' ? 'excellent' : labelForLoss(loss);
                 classification = this.centipawnClassifications.find(c => c.type === type) || classification;
             }
 
@@ -706,17 +770,24 @@ export class MoveClassifier {
             // If there was a piece hanging, the only "good" move is to capture it, so not exactly a hard to find move
             const wasPieceHanging = this.isPieceHanging(previous.fen, move.uciMove.slice(2, 4));
 
-            if (evalDiff > 130 && !wasPieceHanging) {
+            // Not hard to find either: getting out of check, or taking back / trading for a piece worth as much
+            const before = new Chess(previous.fen);
+            const mover = before.get(move.uciMove.slice(0, 2));
+            const taken = before.get(move.uciMove.slice(2, 4));
+            const isTrade = mover && taken && this.pieceValues[taken.type] >= this.pieceValues[mover.type];
+
+            if (evalDiff > 130 && !wasPieceHanging && !before.inCheck() && !isTrade) {
                 classification = Classification.GREAT;
             }
         }
 
-        // Brilliant check needs the second line; without one (only one reply) the later steps still run
+        // Only the engine's top move can be brilliant (Chess.com: "a good piece sacrifice" that is the best move).
+        // A sacrifice the opponent must take (one legal reply, so no second line) can still be brilliant.
         const secondAbsEval = secondLine ? secondLine.score * (isBlack ? 1 : -1) : 0;
-        if (secondLine && (classification === Classification.PERFECT || classification === Classification.GREAT || classification === Classification.EXCELLENT)) {
+        if (classification === Classification.PERFECT || classification === Classification.GREAT) {
             // If the position is already overwhelmingly winning (e.g. mate scenarios or huge centipawn advantage)
-            const winningAnyways = (secondAbsEval >= 900 && bestLine.type == "cp") || 
-                                   (bestLine.type == "mate" && secondLine.type == "mate");
+            const winningAnyways = !!secondLine && ((secondAbsEval >= 900 && bestLine.type == "cp") ||
+                                   (bestLine.type == "mate" && secondLine.type == "mate"));
             const lastBoard = new Chess(previous.fen);
 
             // Skip brilliant move detection if evaluation is negative or position is winning anyway
@@ -729,7 +800,7 @@ export class MoveClassifier {
                 const lastPiece = lastBoard.get(move.uciMove.slice(2, 4));
                 
                 // Find sacrificed pieces - friendly pieces that are now hanging
-                let sacrificedPieces = this.findSacrificedPieces(currentBoard, isBlack, lastPiece, move.fen);
+                let sacrificedPieces = this.findSacrificedPieces(currentBoard, isBlack, lastPiece, move.fen, previous.fen, move.uciMove);
 
                 // If we found sacrificed pieces, mark as brilliant and check if sacrifice is sound
                 if (sacrificedPieces.length > 0) {

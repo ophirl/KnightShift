@@ -14,9 +14,10 @@ export class GameGraph {
     static initialized = false;
     static clickCallback = null;
 
-    // Steeper S-curve (tanh) than the eval bar, so ordinary moves visibly move the line
-    // while big swings still pin to the top or bottom edge.
-    static STEEPNESS = 2.4;
+    // Mild S-curve (tanh) over the eval bar's scale. 2.4 made a one-pawn edge fill a third of the half-height
+    // and early swings look far bigger than on Chess.com's review graph; 1.2 keeps small edges small
+    // (about a fifth for one pawn, half for three) while decided games still reach the edge.
+    static STEEPNESS = 1.2;
     static yFor(move, height) {
         const v = (50 - move.graph) / 50; // +1 = White winning, -1 = Black winning
         const k = this.STEEPNESS;
