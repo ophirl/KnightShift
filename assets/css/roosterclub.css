@@ -214,6 +214,47 @@ body.dark_theme {
 .coach-stage .stage-icon { transform: none; }
 .coach-stage .stage-title { font-weight: 800; }
 
+/* "Best line" at the end of the bubble's head row: plays the better move and what follows (Chess.com's review) */
+.stage-line-btn {
+    position: relative;
+    flex: none;
+    margin-left: auto;
+    height: 30px;
+    padding: 0 var(--s2) 0 var(--s2);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: var(--rc-w) solid var(--rc-ink);
+    border-radius: var(--rc-wob-sm);
+    background: var(--rc-blue);
+    color: #fff;
+    box-shadow: var(--rc-blue-shade);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.stage-line-btn::before { content: ""; width: 0; height: 0; border-left: 7px solid currentColor; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; }
+/* a 44px touch target around the smaller pill */
+.stage-line-btn::after { content: ""; position: absolute; inset: -7px -4px; }
+.stage-line-btn:active { transform: translateY(1px); box-shadow: none; }
+.stage-line-btn[aria-pressed="true"] { background: #fff; color: var(--rc-blue); box-shadow: none; transform: translateY(1px); }
+.stage-line-btn:focus-visible { outline: 2px solid var(--rc-blue); outline-offset: 3px; }
+.stage-head-row:has(.stage-line-btn) .stage-chip { margin-left: 0; }
+.stage-head-row .stage-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-line-more { white-space: pre; }
+@media (max-width: 374px) {
+    .stage-line-more { display: none; }
+    .stage-line-btn { padding: 0 6px; }
+}
+
+/* A line on the board: the checked king's square turns red, like Chess.com */
+[id^="squares-"] .square.line-check {
+    background-image: radial-gradient(circle, rgba(232, 40, 30, 0.95) 0%, rgba(232, 40, 30, 0.75) 35%, rgba(232, 40, 30, 0) 75%) !important;
+}
+
 /*---------- "Showing a line, not the game" over the top player bar ----------*/
 
 .nameplate.top { position: relative; }
@@ -651,6 +692,8 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
         color: var(--ah-on-lamp) !important;
         box-shadow: var(--rc-blue-shade) !important;
     }
+    /* While a line is on the board the chips are its moves: drawn dashed, so they read as "not the game" */
+    .move-strip.is-line .move-strip-item:not([aria-current="step"]) { border-style: dashed !important; background: var(--rc-note-bg) !important; }
 
     /* The evaluation graph under the board (Review tab): tap a point to go to that move */
     .chess-container > .game-graph.on-board {

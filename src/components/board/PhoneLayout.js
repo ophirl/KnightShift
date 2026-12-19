@@ -85,7 +85,7 @@ export function belowBoard(board, plate, upTo = 3) {
 export function settleFit(seen, next) {
     const last = seen[seen.length - 1];
     if (next === last) return { value: next, seen };
-    // back to a size set a moment ago (A, B, A or A, B, C, A): a loop; keep its smallest size
+    // back to a size set a moment ago (A, B, A or A, B, C, A): a loop
     const at = seen.lastIndexOf(next);
     if (at >= 0) {
         // each size in the round was followed by the size the fit asked for at it: a size fits when the fit
@@ -201,7 +201,7 @@ export class PhoneLayout {
             });
             if (fitPx >= window.innerWidth * GOOD_BOARD_SHARE) break;
         }
-        // one history of sizes per screen size, tab and analysing or not; a loop settles on its smallest size
+        // one history of sizes per screen size, tab and analysing or not; a loop settles on one size
         const key = `${window.innerWidth}x${window.visualViewport?.height || window.innerHeight}:${PhoneLayout.tab}:${bar?.classList.contains('blur-content') ? 'analysing' : ''}`;
         if (PhoneLayout.fitKey !== key) { PhoneLayout.fitKey = key; PhoneLayout.fitSeen = []; PhoneLayout.fitPair = null; }
         // once settled, either size of the loop keeps the board as it is; any other size is a real change

@@ -8,6 +8,8 @@ import { Chess } from '../../libs/chess.js';
 import { parseCommands } from './parser.js';
 import { mentionedMoves } from '../assistant/replyCheck.js';
 import { findSpokenLines, moveKey } from '../assistant/spokenLines.js';
+import { LinePlayer, buildSteps, lineCaption } from './LinePlayer.js';
+import { MoveProgress } from '../components/moves/MoveProgress.js';
 
 const ARROW_COLORS = { red: 'rgba(205, 40, 35, 0.75)', blue: 'rgba(30, 90, 220, 0.75)' };
 
@@ -23,6 +25,7 @@ export class CommandRunner {
         this.ui = chessUI;
         this.detached = false;   // true while showing a "show fen" position that is not part of the game
         this.$ghostLayer = null;
+        this.lines = new LinePlayer(this);
         const board = chessUI.board;
         board.on('clear', () => this._clearGhosts());
         board.on('orientationchange', () => this._clearGhosts());
@@ -36,6 +39,13 @@ export class CommandRunner {
         $('#cmd-clear').on('click', () => { $('#cmd-input').val(''); this.run('clear'); this.status(''); });
         $('#cmd-back').on('click', () => { this.resyncIfDetached(); this.status('Back at the game position.'); });
         $('#cmd-input').on('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(); });
+        this.lines.bind();
+        // "Show line" beside "Best was …" in the coach's bubble: the engine's best line from before the move
+        document.addEventListener('knightshift:showline', e => {
+            const { fen, moves } = e.detail || {};
+            if (!fen || !moves?.length) return;
+            try { this.playLine(fen, moves, 'better'); } catch (err) { this.status(err.message, true); }
+        });
         // Moving through the game while a custom position is showing first returns to the game.
         $('#restart, #backward, #forward, #skip-to-end').on('click', () => this.resyncIfDetached());
     }
@@ -231,7 +241,7 @@ export class CommandRunner {
         return this.detached ? this.shownFen : this.ui.moveTree.currentNode.fen;
     }
 
-    _stopPlay() { this.playToken = (this.playToken || 0) + 1; }
+    _stopPlay() { this.playToken = (this.playToken || 0) + 1; this.lines?.stop(); }
 
     /** Stops a line that is being played step by step (the board stays where it is). */
     stopPlay() { this._stopPlay(); }
@@ -249,39 +259,41 @@ export class CommandRunner {
         const fromBefore = node?.move?.before && moves.length && bare(node.move.san) === bare(moves[0]);
         let start = this._fen();
         if (fromBefore) { try { new Chess(start).move(moves[0]); } catch (e) { start = node.move.before; } }
-        const chess = new Chess(start);
-        const steps = moves.map(san => {
-            let mv;
-            try { mv = chess.move(san); } catch (e) { mv = null; }
-            if (!mv) throw new Error(`"${san}" is not a legal move here`);
-            return { from: mv.from, to: mv.to, fen: chess.fen(), san: mv.san, castle: /^O-O/.test(mv.san) };
-        });
+        this.playLine(start, moves, 'coach');
+    }
+
+    /**
+     * Shows a line the way Chess.com does (see LinePlayer): checks every move first, then returns at once;
+     * the moves play in the background, tied to the coach's voice when it is speaking them.
+     */
+    playLine(startFen, moves, kind = 'coach') {
+        const steps = buildSteps(startFen, moves);
         this._stopPlay();
-        const token = this.playToken;
-        const wait = ms => new Promise(r => setTimeout(r, ms));
-        // The coach can tie the steps to its voice: { at: [spoken sentence per step], wait(idx, cancelled) }
-        const sync = this.playSync ? this.playSync(steps) : null;
-        (async () => {
-            let last = 0;
-            for (let i = 0; i < steps.length; i++) {
-                if (sync) {
-                    await sync.wait(sync.at[i], () => token !== this.playToken);
-                    if (token !== this.playToken) return;
-                    if (i > 0) await wait(Math.max(0, 900 - (Date.now() - last)));   // never faster than about one move a second
-                } else {
-                    await wait(i === 0 ? 700 : (this.playDelay ?? 1500));
-                }
-                if (token !== this.playToken) return;
-                last = Date.now();
-                this.ui.board.clearBoardElements();
-                this._showFen(steps[i].fen);
-                this._drawArrows([{ from: steps[i].from, to: steps[i].to }]);
-                this.status(`Playing the line: ${i + 1} of ${steps.length} (${steps[i].san}). Tap "Back to game" to stop.`);
-            }
-        })();
+        this.shownFen = startFen;
+        this._setDetached(true);
+        const sync = kind === 'coach' && this.playSync ? this.playSync(steps) : null;
+        this.lines.start(startFen, steps, { kind, auto: true, sync });
+    }
+
+    /** The line on the board changed (null: it ended): the move strip, the banner and the status follow it. */
+    onLineChange(line) {
+        const text = document.querySelector('#line-banner .line-banner-text');
+        // the bubble's "Best line" button reads as pressed while its line is on the board
+        document.querySelectorAll('.stage-line-btn').forEach(b => b.setAttribute('aria-pressed', String(line?.kind === 'better')));
+        if (!line) {
+            MoveProgress.endLine();
+            if (text) text.textContent = 'Showing a line, not the game';
+            return;
+        }
+        MoveProgress.renderLine(line, i => this.lines.select(i), dir => this.lines.step(dir));
+        const caption = lineCaption(line.kind, line.at, line.steps);
+        if (text) text.textContent = caption;
+        const s = line.steps[line.at];
+        this.status(s ? `${caption} (${s.san}). Back and Forward step through it; "Back to game" returns.` : `${caption}. Tap Forward or play to see it.`);
     }
 
     _showFen(fen) {
+        this.lines.end();
         this.shownFen = fen;
         this.ui.board.fen(fen);
         this._setDetached(true);
@@ -301,8 +313,16 @@ export class CommandRunner {
     /** If a custom position is showing, put the board back on the current game position. */
     resyncIfDetached() {
         this._stopPlay();
+        this.lines.end();
         if (!this.detached) return;
-        this.ui.board.fen(this.ui.moveTree.currentNode.fen);
+        const node = this.ui.moveTree.currentNode, b = this.ui.board;
+        b.fen(node.fen);
+        // the game's last move keeps its tint and badge, as before the line
+        if (node.move?.from && node.move?.to) {
+            const f = b.getSquare(b.algebraicToIndex(node.move.from, b.flipped)), t = b.getSquare(b.algebraicToIndex(node.move.to, b.flipped));
+            if (node.classification) b.addClassification(node.classification, f, t);
+            else { f?.classList.add('just-moved', 'move-origin'); t?.classList.add('just-moved', 'move-dest'); }
+        }
         this._setDetached(false);
     }
 

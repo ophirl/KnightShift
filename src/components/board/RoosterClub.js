@@ -161,6 +161,7 @@ export class RoosterClub {
         banner.setAttribute('role', 'status');
         banner.hidden = true;
         const text = document.createElement('span');
+        text.className = 'line-banner-text';
         text.textContent = 'Showing a line, not the game';
         const btn = document.createElement('button');
         btn.type = 'button';

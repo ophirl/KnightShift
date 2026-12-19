@@ -37,8 +37,9 @@ const PGN = '[White "A"]\n[Black "B"]\n[Result "0-1"]\n\n1. d4 e6 2. Nc3 d5 3. B
     // record every board change with the time
     await p.evaluate(() => {
         window.__steps = []; const cr = window.centichessApp.commandRunner || window.centichessApp.commands;
-        const orig = cr._showFen.bind(cr);
-        cr._showFen = fen => { window.__steps.push({ fen: fen.split(' ')[0], at: Date.now() - window.__t0 }); orig(fen); };
+        // each move of the line as it lands on the board (the line player slides the piece, Chess.com-style)
+        const orig = cr.lines.goTo.bind(cr.lines);
+        cr.lines.goTo = (i, animate) => { const at = cr.lines.line?.at; orig(i, animate); if (i >= 0 && cr.lines.line?.at === i && at !== i) window.__steps.push({ fen: cr.shownFen.split(' ')[0], at: Date.now() - window.__t0 }); };
     });
     await p.fill('#coach-text', 'show me the line'); await p.keyboard.press('Enter');
     await p.waitForFunction(() => window.__steps.length >= 8, null, { timeout: 90000 });
