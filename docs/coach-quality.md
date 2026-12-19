@@ -97,6 +97,13 @@ dossier's book line (the real coach uses its opening tool).
   another. "Instead of queen to e4" with "show before 11. Qe4" now counts as in step. The live report
   keeps each raw reply (one 79-word answer was not cut in the report, which the app's cut does locally).
 
+## Round 11: eighth live run (2026-12-19, 15 of 18 passed)
+- Every answer is now short, opens the same way for a mistake, and has no engine talk, preaching or
+  hedging. The three fails are one-offs that change from run to run: a line after the better move said but
+  not drawn, the previous game move named as context, and a hypothetical refutation said but not drawn.
+  Fixing those would need the app to turn spoken moves into board moves; not built.
+- Pass rates over the loop: 1, 8, 12, 11, 16, 11, 15 of 18.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.
