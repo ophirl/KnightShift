@@ -4,8 +4,8 @@
 
 :root {
     /* Board Colors */
-    --theme-light: #e0e0e0;
-    --theme-dark: #6ea176;
+    --theme-light: #e7e1d3; /* piece-set previews: the board's own squares (SettingsMenu keeps them in step) */
+    --theme-dark: #6e7f94;
     
     /* Layout */
     --board-scale: 80;

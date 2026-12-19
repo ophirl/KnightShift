@@ -717,3 +717,6 @@ body.day_theme .move-counter:not([hidden]) { color: var(--ah-lamp-text); }
 
 /*---------- Games: platform buttons reachable by keyboard ----------*/
 .three-tag-layout .tag:focus-visible { outline: 2px solid var(--ah-lamp); outline-offset: 2px; }
+
+/*---------- Settings: board and piece choices reachable by keyboard ----------*/
+.visual-list-option:focus-visible { outline: 2px solid var(--ah-lamp); outline-offset: 2px; }
