@@ -28,6 +28,7 @@ Live: GitHub Pages from `main`.
 
 ## Hard rules
 - Anthropic API key: page memory only; never in storage, URL, DOM or logs; sent only to api.anthropic.com.
+- Google voice key (natural voice, owner's choice 2026-12-19): page memory unless the person ticks "Remember voice key" (then localStorage `centichess.voiceKey`); sent only to texttospeech.googleapis.com in the `X-Goog-Api-Key` header. The coach's spoken sentences go to Google with it.
 - GitHub notes token: fine-grained, one private repo; may be kept in localStorage `centichess.notesToken`;
   sent only to api.github.com.
 - No secrets or personal details in code, docs, reports or PRs. Do not change key/token handling or what
