@@ -3,6 +3,7 @@
 // does not name). Pure functions, no browser APIs: used by the unit tests on saved replies, by the
 // live coach tests (tests/coach/run.py) and by the offline prompt rounds (tests/coach/grade.mjs).
 import { parseCommands } from '../commands/parser.js';
+import { replyWordLimit } from './prompt.js';
 
 export const TARGET_WORDS = 45;     // the prompt asks for about 40; more than this is a fail
 export const MAX_SENTENCES = 4;     // the prompt asks for three
@@ -20,7 +21,10 @@ const STYLE = [
         /(^|\s)[+-]\d+\.\d+\b/, /\b\d+\.\d+\s+pawns?\b/i, /\btop line\b/i, /\bengine line\b/i,
         // a score said in words (transcripts 2026-12-19T1308 and T1721)
         /\bpawns?(?:'s)?\s+(?:of|in)\s+(?:your\s+|the\s+|his\s+|her\s+|white's\s+|black's\s+)?(?:advantage|value|lead|edge)\b/i,
-        /\b(?:swing|cost|costs|worth|lost|gave (?:up|back)|ahead|behind|lead)\b[^.?!]{0,30}\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+|a|half a)(?: and a half)?\s+pawns?\b(?! up| down| more| less| ahead)/i]],
+        /\b(?:swing|cost|costs|worth|ahead|behind|lead)\b[^.?!]{0,30}\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+|a|half a)(?: and a half)?\s+pawns?\b(?! up| down| more| less| ahead)/i,
+        // "lost a pawn" is material; "lost about four pawns" or "gave back two and a half pawns" is a score
+        /\b(?:lost|gave (?:up|back))\s+(?:about|around|roughly|nearly|almost|over|more than)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+|a|half a)(?: and a half)?\s+pawns?\b/i,
+        /\b(?:lost|gave (?:up|back))\b[^.?!]{0,30}\b(?:and a half|half a)\s+pawns?\b/i]],
     ['preachy', [
         /\balways\b/i, /\bremember to\b/i, /\bmake sure (to|you)\b/i, /\bask yourself\b/i, /\bthe lesson\b/i,
         /\bbefore (any|every|each) (move|capture|check)\b/i, /\bblunder[- ]check\b/i, /\bhabit\b/i, /\bthinking routine\b/i,
@@ -65,7 +69,8 @@ export function styleIssues(text) {
     const issues = [];
     if (!t) return [{ rule: 'no reply', detail: 'empty' }];
     const n = words(t);
-    if (n > TARGET_WORDS) issues.push({ rule: 'too long', detail: `${n} words (target about 40)` });
+    const limit = replyWordLimit(t) > TARGET_WORDS ? replyWordLimit(t) : TARGET_WORDS;   // a line of moves may run longer
+    if (n > limit) issues.push({ rule: 'too long', detail: `${n} words (target about ${limit === TARGET_WORDS ? 40 : limit})` });
     const sents = sentencesOf(t);
     if (sents.length > MAX_SENTENCES) issues.push({ rule: 'too long', detail: `${sents.length} sentences (target three)` });
     if (t.split(/\n\s*\n/).length > 1) issues.push({ rule: 'too long', detail: 'more than one paragraph' });

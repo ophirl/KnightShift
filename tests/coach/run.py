@@ -28,16 +28,28 @@ if not MOCK:
 spec = json.loads((ROOT / 'tests/coach/cases.json').read_text())
 only = os.environ.get('CASES', '').split()
 
-# Arrows must be a playable line from the shown position, or each be a legal move in it.
+# Arrows must be legal: red and blue (compare) from the shown position or the one before it; gold ones
+# a playable line from the shown position, or each a legal move in it.
 LEGAL = """async (arrows) => {
   const { Chess } = await import('/libs/chess.js');
-  const fen = window.__cr.ui.moveTree.currentNode.fen;
+  const node = window.__cr.ui.moveTree.currentNode, fen = node.fen, before = node.move?.before;
   const move = (c, a) => { const [from, to] = a.split('-'); try { return c.move({ from, to, promotion: 'q' }); } catch { return null; } };
-  const line = new Chess(fen);
-  if (arrows.every(a => move(line, a))) return true;
   const flip = f => { const p = f.split(' '); p[1] = p[1] === 'w' ? 'b' : 'w'; p[3] = '-'; return p.join(' '); };
-  const before = window.__cr.ui.moveTree.currentNode.move?.before;  // compare draws from the position before the shown move
-  return arrows.every(a => [fen, flip(fen), ...(before ? [before] : [])].some(f => { try { return !!move(new Chess(f), a); } catch { return false; } }));
+  const single = a => [fen, flip(fen), ...(before ? [before] : [])].some(f => { try { return !!move(new Chess(f), a); } catch { return false; } });
+  const gold = arrows.filter(a => a.split(' ')[1] === 'gold').map(a => a.split(' ')[0]);
+  const other = arrows.filter(a => a.split(' ')[1] !== 'gold').map(a => a.split(' ')[0]);
+  const line = new Chess(fen);
+  return other.every(single) && (gold.every(a => move(line, a)) || gold.every(single));
+}"""
+
+# The moves a "play" command steps through, as from-to pairs (it runs in time with the voice, so the
+# board may not have reached them yet when the reply is graded).
+PLAYED = """async () => {
+  const p = window.__playLine; if (!p) return [];
+  const { Chess } = await import('/libs/chess.js');
+  const c = new Chess(p.start), out = [];
+  for (const san of p.moves) { try { const m = c.move(san); out.push(m.from + '-' + m.to); } catch { break; } }
+  return out;
 }"""
 
 def mock_reply(route):
@@ -54,7 +66,8 @@ def mock_reply(route):
 def expose_runner(route):
     src = (ROOT / 'src/commands/CommandRunner.js').read_text()
     src = src.replace("board.on('clear'", "window.__cr = this; board.on('clear'", 1)
-    src = src.replace("async run(text) {", "async run(text) { window.__lastCmds = String(text || '');", 1)
+    src = src.replace("async run(text) {", "async run(text) { window.__lastCmds = String(text || ''); window.__playLine = null;", 1)
+    src = src.replace("const start = this._fen();", "const start = this._fen(); window.__playLine = { start, moves };", 1)
     route.fulfill(content_type='text/javascript', body=src)
 
 CAPTURED = []  # every answer body from the API during the current question (all tool rounds)
@@ -112,15 +125,19 @@ def check(page, case, reply, commands, status):
         fails.append(f'no complete reply: {status}')
     if 'ignored' in status:
         fails.append('a board command was rejected')
-    if 'ply' in case and state['ply'] not in case['ply']:
+    plies = list(case.get('ply', []))
+    if re.search(r'^compare \S+(?: \S+)? \S+', commands or '', re.M):   # compare shows the position after the move
+        plies += [n + 1 for n in plies]
+    if 'ply' in case and state['ply'] not in plies:
         fails.append(f"shows ply {state['ply']}, expected one of {case['ply']}")
     for a in case.get('arrows', []):
         if a not in pairs:
             fails.append(f'missing arrow {a}')
     want = case.get('sequence')
-    if want and [p for p in pairs if p in want] != want:
+    played = page.evaluate(PLAYED)
+    if want and [p for p in pairs if p in want] != want and [p for p in played if p in want][:len(want)] != want:
         fails.append(f'sequence {want} not drawn in order')
-    if pairs and not page.evaluate(LEGAL, pairs):
+    if pairs and not page.evaluate(LEGAL, state['arrows']):
         fails.append(f'arrows are not legal from the shown position: {pairs}')
     for c in ('red', 'blue', 'green', 'yellow'):
         if re.search(rf'\b{c} arrow', reply, re.I) and c not in colours:

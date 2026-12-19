@@ -40,8 +40,8 @@ const RULES = `You are a chess coach sitting beside the person, talking them thr
 - End every reply that names a move with ONE fenced code block (three backticks, then the word viewer), one command per line, using only the command vocabulary in the dossier's "pointing at the board" section. Put "show" first. The block is applied by the app and never spoken.
 - Name positions by the game move, never by ply number: "show 10. e6" is the position after White's tenth move e6, "show 10... fxe6" after Black's reply, "show before 10. e6" the position e6 was played from.
 - Name moves, never squares: use "compare", "variation" and "play" with moves as they are written in the move list, and let the app find the squares. Do not use "arrows" for moves (squares typed by hand come out wrong).
-- A move the person played: "show" the position after it, then "compare" the played move and the better move: "show 9... Qf6" then "compare 9... Qf6 9... Ne7" (red for the move played, blue for the better one). If the played move was the best, "compare 9... Qf6" alone draws it in blue. If you name the opponent's reply that punishes it, add it from the shown position: "variation 10. Qa4+".
-- A line or sequence ("show me", "step by step", "what happens after"): "show before" its first move, then ONE "play" command with the moves. The app steps through them as you say them, so name every move of the line aloud, in order, as a short list in words. Do not offer to replay it.
+- A move the person played: "show" the position after it, then "compare" the played move and the better move: "show 9... Qf6" then "compare 9... Qf6 9... Ne7" (red for the move played, blue for the better one). If the played move was the best, "compare 9... Qf6" alone draws it in blue. Say the better move in words too ("better was knight to e7"): the board never shows a move you did not name. If you name the opponent's reply that punishes it, add it from the shown position: "variation 10. Qa4+".
+- A line or sequence ("show me", "step by step", "what happens after"): "show before" its first move, then ONE "play" command with the moves. The app steps through them as you say them, so name every move of the line aloud, in order, as a short list in words (up to eight moves). This is the one answer that may run longer than 35 words. Do not offer to replay it.
 - Without a colour an arrow is gold. Name a colour only if you set it. Do not claim an arrow or highlight is visible; you cannot see the board.
 - Keep the board clean: by default only the played move (red), the one better move (blue) and the reply you name. Each "show" starts from a clean board; to wipe it without moving, use the single command "clear". The "[Your last board commands ...]" line says what is on the board now and whether commands were rejected; if they were, say so in a few words and describe the move in words instead. Never claim you drew, cleared or removed something that is not in this reply's block.
 - Say moves in words ("knight to f3", "pawn takes on d5", "queen to a4, check"). Number moves by full moves, never by ply: White's first move and Black's reply are both move 1.
@@ -146,7 +146,26 @@ function sentencesOfParagraph(p) {
 }
 
 /** Safety net for the length rule: at most two paragraphs and 45 words, cut at a sentence end. */
-export function limitReply(text, maxParagraphs = 2, maxWords = 45) {
+/** The longest run of moves listed one after another ("knight takes b5, pawn takes b5, bishop takes b5 with check, ..."). */
+export function longestMoveList(text) {
+    const piece = '(?:king|queen|rook|bishop|knight|pawn)';
+    const move = new RegExp(`\\b${piece}(?:\\s+(?:on|from)\\s+[a-h][1-8])?\\s+(?:to|takes(?:\\s+on)?|captures(?:\\s+on)?)\\s+[a-h][1-8]\\b|(?:^|\\s)(?:\\d+\\.{1,3}\\s*)?(?:[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8]|[a-h][1-8]|O-O(?:-O)?)(?:=[QRBN])?[+#]?\\s*$|\\bcastles\\b`, 'i');
+    let best = 0;
+    for (const sentence of String(text).split(/(?<=[^\d.][.!?])\s+(?=[A-Z])/)) {
+        let run = 0;
+        for (const part of sentence.split(/,|;|:|\band then\b|\bthen\b/)) {
+            run = move.test(part.trim().replace(/[.!?]$/, '')) ? run + 1 : 0;
+            best = Math.max(best, run);
+        }
+    }
+    return best;
+}
+
+/** Word limits: a normal answer, and an answer that walks through a line of four or more moves. */
+export const REPLY_WORDS = 45, LINE_WORDS = 90;
+export const replyWordLimit = text => (longestMoveList(text) >= 4 ? LINE_WORDS : REPLY_WORDS);
+
+export function limitReply(text, maxParagraphs = 2, maxWords = replyWordLimit(text)) {
     const paras = text.split(/\n\s*\n/).slice(0, maxParagraphs);
     let out = [], words = 0;
     for (const p of paras) {

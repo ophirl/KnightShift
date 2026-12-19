@@ -51,6 +51,16 @@ dossier's book line (the real coach uses its opening tool).
   cut; the cut no longer ends at a move number; the live harness accepts arrows from the position before the
   shown move and leaves move checks to the grader.
 
+## Round 5: second live run (2026-12-19, 16 of 18 failed, but for different reasons)
+- Fixed by round 4: lengths (one answer at 46 words), arrows from the right squares, no cut at a move number.
+- Real faults left: `compare` drew a better move the coach never named (6 answers); a line of six moves was
+  cut to its first sentence by the 45-word limit, so the moves were never named.
+- Changes: the rules say to name the better move in words; an answer that lists a line of four or more moves
+  may run to 90 words (bubble, voice and grader all use `replyWordLimit`); "lost a pawn" is no longer taken
+  for a score. Harness: the gold arrows of a line are checked move by move, a `play` line counts for the
+  sequence cases, `compare` accepts the position after the move, and "So how was the game?" on the rookd4
+  game accepts the 10... Nd7 / 11. Qe4 moment as well as 26... Rxd4 (the two biggest swings, 5.3 and 5.4).
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.
