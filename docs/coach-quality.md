@@ -42,6 +42,15 @@ dossier's book line (the real coach uses its opening tool).
 - Changes: the rules forbid scores in words and ask every offer to say what happened at that move; the grader
   catches both; today's replies were added to `tests/coach/saved-replies.json`.
 
+## Round 4: first live run (2026-12-19, the owner's key, Claude Sonnet 5.5 with tools, 18 questions)
+- 1 of 18 passed. Answers ran 46-55 words; arrows were typed with wrong squares ("arrows g8g4" for Bg4,
+  "a4e8"), so commands were rejected; moves were named but not drawn; the length cut broke "Better was 3..."
+  at a move number.
+- Changes: a `compare <played> <better>` command names the moves and the app finds the squares (from the
+  position the move was played from); the rules forbid typing squares for moves; 35 words asked, 45 the hard
+  cut; the cut no longer ends at a move number; the live harness accepts arrows from the position before the
+  shown move and leaves move checks to the grader.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.

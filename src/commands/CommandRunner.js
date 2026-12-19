@@ -49,8 +49,9 @@ export class CommandRunner {
         // move instead, as the owner asked (transcripts 2026-12-16T1316, 2026-12-18T1107); the arrows stay legal
         commands.forEach((c, i) => {
             if (c.cmd !== 'show' || !c.move?.before) return;
-            const next = commands.slice(i + 1).find(x => x.cmd === 'arrows' || x.cmd === 'show' || x.cmd === 'show_fen');
+            const next = commands.slice(i + 1).find(x => x.cmd === 'arrows' || x.cmd === 'compare' || x.cmd === 'show' || x.cmd === 'show_fen');
             if (next?.cmd === 'arrows' && next.arrows.length <= 2 && next.arrows.some(a => a.color === 'red')) c.move = { ...c.move, before: false };
+            if (next?.cmd === 'compare' && next.better) c.move = { ...c.move, before: false };
         });
         const problems = errors.map(e => `line ${e.line}: ${e.message} ("${e.text}")`);
         let applied = 0;
@@ -83,6 +84,7 @@ export class CommandRunner {
             case 'highlight': return this._highlight(c.squares);
             case 'ghost': return this._ghost(c.ghosts);
             case 'variation': return this._variation(c.moves, c.color);
+            case 'compare': return this._compare(c.played, c.better);
             case 'play': return this._play(c.moves);
             case 'clear': this._stopPlay(); return this.ui.board.clearBoardElements();
             default: throw new Error(`unknown command ${c.cmd}`);
@@ -270,6 +272,28 @@ export class CommandRunner {
 
     _clearGhosts() {
         if (this.$ghostLayer) this.$ghostLayer.empty();
+    }
+
+    // ---- compare -----------------------------------------------------------
+
+    /**
+     * The played move in red and a better one in blue, both from the position the played move was made
+     * from: the position before the shown move when the shown move is the played one, else the shown one.
+     */
+    _compare(played, better) {
+        const bare = s => String(s).replace(/[+#!?]/g, '').replace(/0/g, 'O');
+        const node = this.detached ? null : this.ui.moveTree.currentNode;
+        const base = node && node.move && node.move.before && bare(node.move.san) === bare(played) ? node.move.before : this._fen();
+        const resolve = (san, what) => {
+            let mv = null;
+            try { mv = new Chess(base).move(san); } catch (e) { mv = null; }
+            if (!mv) throw new Error(`"${san}" (${what}) is not a legal move from the position it was played from`);
+            return mv;
+        };
+        const p = resolve(played, 'move played');
+        const arrows = [{ from: p.from, to: p.to, color: better ? 'red' : 'blue' }];
+        if (better && bare(better) !== bare(played)) { const b = resolve(better, 'better move'); arrows.push({ from: b.from, to: b.to, color: 'blue' }); }
+        this._drawArrows(arrows);
     }
 
     // ---- variation ---------------------------------------------------------

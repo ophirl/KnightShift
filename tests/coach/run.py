@@ -36,7 +36,8 @@ LEGAL = """async (arrows) => {
   const line = new Chess(fen);
   if (arrows.every(a => move(line, a))) return true;
   const flip = f => { const p = f.split(' '); p[1] = p[1] === 'w' ? 'b' : 'w'; p[3] = '-'; return p.join(' '); };
-  return arrows.every(a => [fen, flip(fen)].some(f => { try { return !!move(new Chess(f), a); } catch { return false; } }));
+  const before = window.__cr.ui.moveTree.currentNode.move?.before;  // compare draws from the position before the shown move
+  return arrows.every(a => [fen, flip(fen), ...(before ? [before] : [])].some(f => { try { return !!move(new Chess(f), a); } catch { return false; } }));
 }"""
 
 def mock_reply(route):
@@ -124,11 +125,7 @@ def check(page, case, reply, commands, status):
     for c in ('red', 'blue', 'green', 'yellow'):
         if re.search(rf'\b{c} arrow', reply, re.I) and c not in colours:
             fails.append(f'talks about a {c} arrow that is not there')
-    targets = {p.split('-')[1] for p in pairs} | {state['last']}
-    spoken = re.findall(r'(?:knight|bishop|rook|queen|king|pawn)(?: from [a-h][1-8])?(?: [a-h][1-8])?(?: to| takes(?: on)?) ([a-h][1-8])', reply, re.I)
-    spoken += [m for m in re.findall(r'\b(?:[KQRBN][a-h1-8]?x?|[a-h]x)([a-h][1-8])\b', reply)]
-    for sq in sorted({s.lower() for s in spoken} - targets):
-        warns.append(f'mentions a move to {sq} with no arrow there')
+    # moves named but not drawn are checked by the standard below (replyCheck.js)
     grade = page.evaluate("""async (reply) => { const m = await import('/src/assistant/replyCheck.js');
         return m.gradeReply(reply[0], reply[1]).map(i => `${i.rule}: ${i.detail}`); }""", [reply, commands])
     fails += [f'standard: {g}' for g in grade]

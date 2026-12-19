@@ -105,7 +105,7 @@ t('the three-step routine is used only when asked how to avoid a mistake', () =>
 
 t('answers are kept short', () => {
   const rules = buildSystem('D')[0].text;
-  assert.match(rules, /At most three sentences and about 40 words, in one paragraph/);
+  assert.match(rules, /At most three sentences and 35 words, in one paragraph/);
   assert.match(rules, /First sentence answers the question/);
   assert.ok(buildRequestBody({ dossierMarkdown: 'D', messages: [] }).max_tokens <= 2000);
 });
