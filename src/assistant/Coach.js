@@ -711,7 +711,7 @@ export class Coach {
                     },
                 });
                 for (const k of Object.keys(usage)) usage[k] += res.usage[k] || 0;
-                if (res.text) { shown += ' '; if (speakOn()) filter.push(' '); }
+                if (res.text) { shown += ' '; if (speakOn()) filter.push(' ').forEach(say); }  // a reply with no viewer block ends its last sentence here; it must be spoken too
                 const assistantMsg = { role: 'assistant', content: res.content.length ? res.content : [{ type: 'text', text: '(no reply)' }] };
 
                 if (res.stopReason === 'tool_use') {
