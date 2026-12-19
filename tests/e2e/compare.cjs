@@ -15,14 +15,14 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
     await p.goto(`${BASE}?debug=1&pgn=${encodeURIComponent(PGN)}`);
     await p.waitForFunction(() => window.centichessApp, null, { timeout: 60000 });
     await p.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 240000 });
-    const run = text => p.evaluate(async t => {
+    const run = (text, spoken = null) => p.evaluate(async ([t, sp]) => {
         const cr = window.centichessApp.commandRunner || window.centichessApp.commands;
         let error = null;
-        try { await cr.run(t); } catch (e) { error = e.message; }
+        try { await cr.run(t, sp); } catch (e) { error = e.message; }
         await new Promise(r => setTimeout(r, 400));
         const tree = cr.ui.moveTree;
-        return { ply: tree.getNodeIndex(tree.currentNode), arrows: cr.describeArrows().sort(), error };
-    }, text);
+        return { ply: tree.getNodeIndex(tree.currentNode), arrows: cr.describeArrows().sort(), error, ran: cr.lastCommands };
+    }, [text, spoken]);
 
     let r = await run('show 9... b5\ncompare 9... b5 9... Qc7\nvariation 10. Nxb5');
     check('compare on the shown move', [r.ply, r.arrows], [18, ['b7-b5 red', 'c3-b5 gold', 'e7-c7 blue']]);
@@ -33,6 +33,13 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
     r = await run('show 9... b5\ncompare 9... b5 9... Qc7\nvariation 11. Bxb5+ Nbd7');
     // three arrows end on b5, so the board keeps one of them; Nbd7 and Bxb5+ show the line was drawn
     check('a line that starts later in the game draws the game moves leading to it', [r.ply, r.error, ['b8-d7 gold', 'c4-b5 gold'].every(x => r.arrows.includes(x))], [18, null, true]);
+    // the board keeps to what the coach says
+    r = await run('show 9... b5\ncompare 9... b5 9... Qc7\nvariation 10. Nxb5 cxb5', 'Pawn to b5 on move nine was the mistake; better was queen to c7.');
+    check('a reply the coach does not say is not drawn', r.arrows, ['b7-b5 red', 'e7-c7 blue']);
+    r = await run('show 15... Nxd7\ncompare 15... Nxd7 15... Qxd7', 'Knight takes d7 was the mistake; better was queen takes d7. Queen to b8, check, and after knight takes b8, rook to d8 is mate.');
+    check('game moves the coach names are added from the shown position', [r.ply, r.ran.split('\n').pop()], [30, 'variation Qb8+ Nxb8 Rd8#']);
+    r = await run('show 9... b5\ncompare 9... b5 9... Qc7\nvariation 10. Bxf6 Qb6', 'Pawn to b5 was the mistake; better was queen to c7, and after bishop takes f6, queen to b6 Black holds.');
+    check('a line after the better move is drawn from it', [r.error, r.arrows.includes('c7-b6 gold')], [null, true]);
     await b.close();
     process.exit(failed ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });

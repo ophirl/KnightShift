@@ -739,7 +739,7 @@ export class Coach {
                     this.#messages = [...msgs, assistantMsg];
                     let note = '';
                     if (commands) {
-                        const r = await this.#chessUI.commands.run(commands);
+                        const r = await this.#chessUI.commands.run(commands, text);   // the board shows what is said
                         this.#boardReport = this.#makeReport(commands, r);
                         note = r.applied ? ` Showed ${r.applied} thing${r.applied === 1 ? '' : 's'} on the board.` : '';
                         if (r.errors && r.errors.length) note += ` ${r.errors.length} board command(s) ignored.`;
