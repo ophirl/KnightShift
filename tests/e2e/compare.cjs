@@ -34,7 +34,7 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
     // three arrows end on b5, so the board keeps one of them; Nbd7 and Bxb5+ show the line was drawn
     check('a line that starts later in the game draws the game moves leading to it', [r.ply, r.error, ['b8-d7 gold', 'c4-b5 gold'].every(x => r.arrows.includes(x))], [18, null, true]);
     // the board keeps to what the coach says
-    r = await run('show 9... b5\ncompare 9... b5 9... Qc7\nvariation 10. Nxb5 cxb5', 'Pawn to b5 on move nine was the mistake; better was queen to c7.');
+    r = await run('show 9... b5\ncompare 9... b5 9... Qc7\nvariation 10. Bxf6 gxf6', 'Pawn to b5 on move nine was the mistake; better was queen to c7.');
     check('a reply the coach does not say is not drawn', r.arrows, ['b7-b5 red', 'e7-c7 blue']);
     r = await run('show 15... Nxd7\ncompare 15... Nxd7 15... Qxd7', 'Knight takes d7 was the mistake; better was queen takes d7. Queen to b8, check, and after knight takes b8, rook to d8 is mate.');
     check('game moves the coach names are added from the shown position', [r.ply, r.ran.split('\n').pop()], [30, 'variation Qb8+ Nxb8 Rd8#']);
