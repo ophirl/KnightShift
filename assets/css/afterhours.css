@@ -549,3 +549,31 @@ input[type="range"] { accent-color: var(--ah-lamp); }
     body.panel-up [id^="squares-"] .square::after { display: none; }
     body.panel-up .sidebar { margin-top: 10px; }
 }
+
+/*---------- Summary: the review starts here ----------*/
+/* The evaluation graph (tap a point to see that move) and a button that steps through the
+   mistakes, blunders and brilliant moves sit at the top of the Summary tab on every screen. */
+#summary-tab .eval-card-head { display: flex; align-items: center; justify-content: space-between; margin: 8px 12px 0; padding: 8px 12px 0; background-color: var(--ah-raised); border: 1px solid var(--ah-line); border-bottom: 0; border-radius: var(--ah-r) var(--ah-r) 0 0; }
+#summary-tab .eval-card-value { color: var(--ah-lamp-text); font-size: 12px; font-weight: 700; }
+#summary-tab .game-graph { margin: 0 12px; padding: 0 12px 8px; height: 118px; box-sizing: border-box; background-color: var(--ah-raised) !important; border: 1px solid var(--ah-line); border-top: 0; border-radius: 0 0 var(--ah-r) var(--ah-r); }
+#summary-tab #game-analysis-graph { height: 110px; }
+.summary-key-moments { margin: 10px 12px 0; }
+.summary-key-moments:empty { display: none; }
+#summary-key-moments .summary-key-btn {
+    display: block !important;
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 16px;
+    border: 1px solid var(--ah-line-strong);
+    border-radius: var(--ah-r);
+    background-color: transparent;
+    color: var(--ah-text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+#summary-key-moments .summary-key-btn:active { background-color: var(--ah-raised-2); }
+.summary-key-none { margin: 0; color: var(--ah-muted); font-size: 14px; text-align: center; }

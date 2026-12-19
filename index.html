@@ -210,10 +210,6 @@
 								</details>
 								</details>
 							</div>
-							<div class="eval-card-head"><span class="eval-card-title">EVALUATION</span><span class="eval-card-value" id="eval-card-value"></span></div>
-							<div class="top-content game-graph">
-								<canvas id="game-analysis-graph"></canvas>
-							</div>
 							
 							<div class="top-content user-side-picker">
 								<label for="user-side">I played:</label>
@@ -225,6 +221,11 @@
 							</div>
 						</div>
 						<div id="summary-tab" class="tab-panel">
+							<div class="eval-card-head"><span class="eval-card-title">EVALUATION</span><span class="eval-card-value" id="eval-card-value"></span></div>
+							<div class="top-content game-graph">
+								<canvas id="game-analysis-graph" role="img" aria-label="Evaluation graph: tap a point to see that move"></canvas>
+							</div>
+							<div id="summary-key-moments" class="summary-key-moments"></div>
 							<div class="top-content game-stats">
 
 							</div>
