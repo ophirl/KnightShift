@@ -91,6 +91,12 @@ dossier's book line (the real coach uses its opening tool).
   names), and one answer that said "I think" and named the earlier move Bg5 without showing it (one-off;
   the rules already cover both).
 
+## Round 10: seventh live run (2026-12-19, 11 of 18 passed)
+- Round 9's extension pulled in too many game moves: a square only mentioned ("the knight on c6") counted
+  as said, so "Qa4+" grew into six moves. Now game moves are added only when said as moves, one after
+  another. "Instead of queen to e4" with "show before 11. Qe4" now counts as in step. The live report
+  keeps each raw reply (one 79-word answer was not cut in the report, which the app's cut does locally).
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.

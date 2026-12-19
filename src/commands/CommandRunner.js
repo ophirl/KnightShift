@@ -60,10 +60,8 @@ export class CommandRunner {
         this._stopPlay();
         this._betterFen = null;
         const { commands: parsed, errors } = parseCommands(text);
-        const said = spokenText == null ? null : (() => {
-            const set = new Set(mentionedMoves(spokenText));
-            return d => d && (set.has(d) || new RegExp(`\\b${d}\\b`, 'i').test(spokenText));
-        })();
+        const named = spokenText == null ? null : new Set(mentionedMoves(spokenText));   // said as a move
+        const said = spokenText == null ? null : d => d && (named.has(d) || new RegExp(`\\b${d}\\b`, 'i').test(spokenText));
         const commands = said ? parsed.flatMap(c => {
             if (c.cmd !== 'variation') return [c];
             const keep = [];
@@ -106,10 +104,13 @@ export class CommandRunner {
             const v = vars[0];
             const isGame = !v || (at >= 0 && v.moves.every((s, i) => main[at + 1 + i] && bare(main[at + 1 + i].move.san) === bare(s)));
             if (v) v.moves.forEach(s => drawn.add(sanDest(s)));
+            // extend only through game moves said as moves ("rook to d8"), one after another; a square that
+            // is only mentioned ("the knight on c6") never pulls in more of the game (live run 2026-12-19)
             let upTo = -1;
-            for (let k = 1; isGame && at >= 0 && k <= 6 && at + k < main.length; k++) {
+            for (let k = (v ? v.moves.length : 0) + 1; isGame && at >= 0 && k <= 6 && at + k < main.length; k++) {
                 const d = sanDest(main[at + k].move.san);
-                if (said(d) && !drawn.has(d)) upTo = k;
+                if (!named.has(d) || drawn.has(d)) break;   // a square the block already draws is that move's mention
+                upTo = k;
             }
             if (upTo > (v ? v.moves.length : 0)) {
                 const sans = main.slice(at + 1, at + 1 + upTo).map(n => n.move.san);
