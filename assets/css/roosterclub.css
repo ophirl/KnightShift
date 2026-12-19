@@ -142,30 +142,7 @@ body.dark_theme {
 
 /*---------- Report: accuracy rings and the path of key moments ----------*/
 
-.stats-accuracy .stats-box {
-    --pct: 0;
-    width: 4.2em;
-    height: 4.2em;
-    min-width: 0;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    border-radius: 50% !important;
-    font-size: 15px;
-    font-weight: 800;
-    color: var(--ah-text) !important;
-    background:
-        radial-gradient(closest-side, var(--ah-slate) 74%, transparent 76% 100%),
-        conic-gradient(var(--ring, var(--ah-lamp)) calc(var(--pct) * 1%), var(--ah-raised) 0) !important;
-    box-shadow: 0 0 0 2px var(--rc-edge) !important;
-    flex: 0 0 4.2em !important;
-    margin: 0 auto;
-    box-sizing: border-box;
-}
-.stats-row.stats-accuracy { height: auto; min-height: 4.6em; }
-.stats-accuracy .stats-box.white { --ring: var(--rc-green); }
-.stats-accuracy .stats-box.black { --ring: var(--ah-lamp); }
-.stats-accuracy { padding-block: 8px; }
+
 
 #summary-key-moments .summary-key-btn {
     background: var(--ah-lamp) !important;
@@ -529,6 +506,28 @@ body.dark_theme {
     }
 
     /* Report: graph card on top, then rings, counts and the key-moment path */
+    /* Accuracy as rings, each filled to its accuracy, centred in its player's column */
+    .stats-row.stats-accuracy { height: 4.8em; font-size: 15px; }
+    .stats-accuracy .stats-box {
+        --pct: 0;
+        --ring: var(--ah-lamp);
+        align-self: stretch;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        font-weight: 800;
+        color: var(--ah-text) !important;
+        background:
+            radial-gradient(closest-side, transparent 0 97%, var(--ah-slate) 99%) center / 4.4em 4.4em no-repeat,
+            radial-gradient(closest-side, transparent 0 90%, var(--rc-edge) 91% 97%, transparent 98%) center / 4.4em 4.4em no-repeat,
+            radial-gradient(closest-side, var(--ah-slate) 0 66%, var(--rc-edge) 67% 70%, transparent 71%) center / 4.4em 4.4em no-repeat,
+            conic-gradient(var(--ring) calc(var(--pct) * 1%), var(--ah-raised) 0) center / 4.4em 4.4em no-repeat,
+            var(--ah-slate) !important;
+    }
+    .stats-accuracy .stats-box.white { --ring: var(--rc-green); }
+
     #summary-tab .eval-card-head { display: none !important; }
     /* Chess.com's order: graph, then accuracy and move counts, then the way into the review */
     #summary-tab.active { display: flex; flex-direction: column; }
