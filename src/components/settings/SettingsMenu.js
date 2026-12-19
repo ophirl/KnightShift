@@ -1,10 +1,13 @@
 
-/** Switch between the Night and Day palettes of the After Hours design (assets/css/afterhours.css). */
+/**
+ * Switch between Day (the Rooster Club design's light One Thumb colours, assets/css/roosterclub.css,
+ * the default) and Night (the After Hours palette, assets/css/afterhours.css).
+ */
 export function applyDayTheme(on) {
     if (typeof document === 'undefined') return;
     document.body.classList.toggle('day_theme', !!on);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', on ? '#F6F4EF' : '#0E1118');
+    if (meta) meta.setAttribute('content', on ? '#F5F6F8' : '#0E1118');
 }
 export class SettingsMenu {
     constructor(containerSelector) {
@@ -39,9 +42,18 @@ export class SettingsMenu {
                         type: 'visual-list',
                         label: 'Board Theme',
                         description: 'Choose your preferred board style',
-                        defaultValue: 'dusk',
+                        defaultValue: 'club',
                         path: 'theme.boardColors',
                         options: [
+                            {
+                                value: 'club',
+                                label: 'Club',
+                                preview: { type: 'board', light: '#eeeed2', dark: '#769656' },
+                                actions: [
+                                    { path: 'theme.boardLightSquareColor', value: '#eeeed2' },
+                                    { path: 'theme.boardDarkSquareColor', value: '#769656' }
+                                ]
+                            },
                             {
                                 value: 'dusk',
                                 label: 'Dusk',
@@ -305,7 +317,7 @@ export class SettingsMenu {
                                 key: 'boardLightSquareColor',
                                 type: 'color',
                                 label: 'Light Squares',
-                                defaultValue: '#e7e1d3',
+                                defaultValue: '#eeeed2',
                                 path: 'theme.boardLightSquareColor',
                                 preview: { target: '.color-preview-box' }
                             },
@@ -313,7 +325,7 @@ export class SettingsMenu {
                                 key: 'boardDarkSquareColor',
                                 type: 'color',
                                 label: 'Dark Squares',
-                                defaultValue: '#6e7f94',
+                                defaultValue: '#769656',
                                 path: 'theme.boardDarkSquareColor',
                                 preview: { target: '.color-preview-box' }
                             }
@@ -417,8 +429,8 @@ export class SettingsMenu {
                                 key: 'dayTheme',
                                 type: 'toggle',
                                 label: 'Day Theme',
-                                description: 'Light paper colours instead of Night',
-                                defaultValue: false,
+                                description: 'Light colours; turn off for Night',
+                                defaultValue: true,
                                 path: 'app.dayTheme'
                             },
                             {
@@ -1263,7 +1275,19 @@ export class SettingsMenu {
                 ['engineDepth', 'variationEngineDepth'].forEach(k => { if (Number(this._getCookie(k)) === 18) this._setCookie(k, 14); });
                 localStorage.setItem('centichess.depthDefault', '14');
             }
+            // One-time: the Rooster Club design (Dec 2026) starts in Day colours on the Club board, also on a
+            // phone that saved the old Night/Dusk defaults. Night and other boards can be chosen again after.
+            if (localStorage.getItem('centichess.roosterClub') !== '1') {
+                this._deleteCookie('dayTheme');
+                const dusk = { boardLightSquareColor: '#e7e1d3', boardDarkSquareColor: '#6e7f94' };
+                if (this._getCookie('boardTheme') === 'dusk') this._deleteCookie('boardTheme');
+                Object.entries(dusk).forEach(([k, v]) => { if (String(this._getCookie(k)).toLowerCase() === v) this._deleteCookie(k); });
+                localStorage.setItem('centichess.roosterClub', '1');
+            }
         } catch (e) { /* storage blocked */ }
+        // Day is the default: put it on before any saved choice is read (a saved Night takes it off)
+        const day = this._getCookie('dayTheme');
+        applyDayTheme(day === null || day === true || day === 'true');
         this._traverseSettings((settingKey, config) => {
             const savedValue = this._getCookie(settingKey);
             if (savedValue !== null) {

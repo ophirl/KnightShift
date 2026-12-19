@@ -41,8 +41,8 @@ export class ChessUI {
         // Load the board with settings from cookies
         this.board = new Chessboard("#chessboard", {
             theme: {
-                boardDarkSquareColor: this.settingsMenu.getSettingValue('theme.boardDarkSquareColor') || '#6e7f94',
-                boardLightSquareColor: this.settingsMenu.getSettingValue('theme.boardLightSquareColor') || '#e7e1d3',
+                boardDarkSquareColor: this.settingsMenu.getSettingValue('theme.boardDarkSquareColor') || '#769656',
+                boardLightSquareColor: this.settingsMenu.getSettingValue('theme.boardLightSquareColor') || '#eeeed2',
                 pieceFolderName: this.settingsMenu.getSettingValue('pieceTheme') || 'staunty'
             },
             showBoardLabels: this.settingsMenu.getSettingValue('theme.boardLabels') === 'letter' || true

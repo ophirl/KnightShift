@@ -32,11 +32,11 @@ const squares = page => page.evaluate(() => {
         const nPieces = await pieces.getByRole('radio').count();
         if (nThemes < 5 || nPieces < 5) fail(`board themes ${nThemes}, piece sets ${nPieces} radio buttons`);
         else ok(`${nThemes} board themes and ${nPieces} piece sets are radio buttons`);
-        if (!(await theme.getByRole('radio', { name: 'Dusk', checked: true }).count())) fail('Dusk is not marked as chosen');
+        if (!(await theme.getByRole('radio', { name: 'Club', checked: true }).count())) fail('Club is not marked as chosen');
 
         let sq = await squares(page);
-        if (sq[0] !== '#e7e1d3' || sq[1] !== '#6e7f94') fail(`piece previews on ${sq.join(' / ')}, not the Dusk board`);
-        else ok('piece previews on the Dusk board');
+        if (sq[0] !== '#eeeed2' || sq[1] !== '#769656') fail(`piece previews on ${sq.join(' / ')}, not the Club board`);
+        else ok('piece previews on the Club board');
 
         const green = theme.getByRole('radio', { name: 'Green' });
         await green.focus();

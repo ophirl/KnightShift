@@ -52,10 +52,7 @@ export class GameStats {
         statsContainer
             .append(this.createPlayersHeader(whiteName, blackName))
             .append('<hr class="stats-divider">')
-            .append(this.createStatsRow('Accuracy', 
-                (analysis.white.accuracy * 100).toFixed(1), 
-                (analysis.black.accuracy * 100).toFixed(1), 
-                true))
+            .append(this.createAccuracyRow(analysis))
             .append('<hr class="stats-divider">')
             .append(this.createMovesSection(analysis))
             .append('<hr class="stats-divider">')
@@ -81,6 +78,16 @@ export class GameStats {
     /** Estimated Elo rounded up to tens; a dash when there is no number (never a made-up 1400). */
     static formatElo(elo) {
         return Number.isFinite(elo) && elo > 0 ? Math.ceil(elo / 10) * 10 : '–';
+    }
+
+    /** The accuracy row; the Rooster Club design draws each box as a ring filled to the accuracy (--pct). */
+    static createAccuracyRow(analysis) {
+        const w = (analysis.white.accuracy * 100).toFixed(1);
+        const b = (analysis.black.accuracy * 100).toFixed(1);
+        const row = this.createStatsRow('Accuracy', w, b, true).addClass('stats-accuracy');
+        row.find('.stats-box.white').attr('style', `--pct: ${Number(w) || 0}`);
+        row.find('.stats-box.black').attr('style', `--pct: ${Number(b) || 0}`);
+        return row;
     }
 
     static createPlayersHeader(whiteName, blackName) {

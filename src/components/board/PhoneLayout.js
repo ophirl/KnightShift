@@ -53,6 +53,24 @@ export function panelUpFor(tab, isPhone) {
     return !!isPhone && !!tab && tab !== 'coach';
 }
 
+/**
+ * Height from the board's bottom edge to the bottom of what should stay in view with it: the board
+ * card's edge, the player bar, and on the Rooster Club Review screen the move chips and the
+ * evaluation graph too (they keep their room only while the board stays at least MIN_BOARD_SHARE
+ * of the screen; past that the page scrolls). Measured, so it does not depend on the board's size.
+ */
+export function belowBoard(board, plate) {
+    const boardBottom = board.getBoundingClientRect().bottom;
+    let lowest = boardBottom;
+    for (const el of [plate, document.getElementById('move-strip'), document.querySelector('.chess-container > .game-graph')]) {
+        if (!el || !el.offsetParent) continue;
+        const r = el.getBoundingClientRect();
+        if (r.top < boardBottom - 1) continue;
+        lowest = Math.max(lowest, r.bottom + (parseFloat(getComputedStyle(el).marginBottom) || 0));
+    }
+    return Math.max(0, Math.round(lowest - boardBottom));
+}
+
 export class PhoneLayout {
     static init() {
         if (PhoneLayout.started) return;
@@ -90,7 +108,7 @@ export class PhoneLayout {
         PhoneLayout.desktop.addEventListener?.('change', refit);
         if ('ResizeObserver' in window) {
             const ro = new ResizeObserver(refit);
-            ['#coach-stage', '.header', '.tab-buttons'].forEach(sel => { const el = document.querySelector(sel); if (el) ro.observe(el); });
+            ['#coach-stage', '.header', '.tab-buttons', '.move-strip'].forEach(sel => { const el = document.querySelector(sel); if (el) ro.observe(el); });
         }
         PhoneLayout.setTab(document.querySelector('.tab-button.active')?.dataset.tab || 'coach');
     }
@@ -98,6 +116,8 @@ export class PhoneLayout {
     /** Called on every tab change. */
     static setTab(tab) {
         PhoneLayout.tab = tab;
+        // The Rooster Club layout moves the graph and the engine line with the tab (RoosterClub.js)
+        document.dispatchEvent(new CustomEvent('knightshift:tab', { detail: { tab } }));
         const up = panelUpFor(tab, PhoneLayout.media?.matches);
         const body = document.body;
         const changed = body.classList.contains('panel-up') !== up;
@@ -135,12 +155,14 @@ export class PhoneLayout {
         // Measured at the top of the page; the bars are fixed, so their height is what counts.
         // The move buttons are hidden while a game is analysed: keep their room anyway.
         const barH = bar && bar.offsetHeight ? bar.offsetHeight : 76;
+        // Rooster Club: the tabs sit at the top, so only a tab bar at the bottom takes room down there
+        const navAtBottom = nav.getBoundingClientRect().top > window.innerHeight / 2;
         const fitPx = boardFit({
             viewportHeight: window.visualViewport?.height || window.innerHeight,
             viewportWidth: window.innerWidth,
-            boardTop: box.getBoundingClientRect().top + window.scrollY,
-            below: plate && plate.offsetParent ? plate.offsetHeight : 0,
-            bottomBars: nav.offsetHeight + barH,
+            boardTop: (document.getElementById('chessboard') || box).getBoundingClientRect().top + window.scrollY,
+            below: belowBoard(document.getElementById('chessboard') || box, plate),
+            bottomBars: (navAtBottom ? nav.offsetHeight : 0) + barH,
         });
         const value = `${fitPx}px`;
         if (root.style.getPropertyValue('--board-fit') !== value) {

@@ -26,8 +26,8 @@ const colours = page => page.evaluate(() => {
         await page.waitForSelector('input.color-input[data-setting-key="boardLightSquareColor"]', { state: 'attached', timeout: 60000 });
 
         let c = await colours(page);
-        if (c.light !== '#e7e1d3' || c.dark !== '#6e7f94') fail(`default (Dusk) theme: custom colours show ${c.light} / ${c.dark}`);
-        else ok('default Dusk theme: custom colours show the Dusk colours');
+        if (c.light !== '#eeeed2' || c.dark !== '#769656') fail(`default (Club) theme: custom colours show ${c.light} / ${c.dark}`);
+        else ok('default Club theme: custom colours show the Club colours');
 
         await page.evaluate(() => document.querySelector('.visual-list-option[data-value="green"]')?.click());
         await page.waitForTimeout(300);

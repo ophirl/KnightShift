@@ -18,6 +18,31 @@ export class KeyMoments {
         return all.find(n => moveTree.getNodeIndex(n) > cur) || all[0];
     }
 
+    /**
+     * The Report's path of key moments, one step per brilliant move, mistake or blunder, in game
+     * order (Rooster Club design): which move, who played it and a mark (!!, ?, ??).
+     * @returns {{index:number, moveNo:number, side:'white'|'black', san:string, type:string, mark:string, name:string}[]}
+     */
+    static path(moveTree) {
+        const marks = { brilliant: '!!', mistake: '?', blunder: '??' };
+        const names = { brilliant: 'Brilliant', mistake: 'Mistake', blunder: 'Blunder' };
+        if (!moveTree?.mainline) return [];
+        const out = [];
+        moveTree.mainline.forEach((n, i) => {
+            if (!i || !n.classification || !KEY_TYPES.includes(n.classification)) return;
+            out.push({
+                index: i,
+                moveNo: Math.ceil(i / 2),
+                side: i % 2 ? 'white' : 'black',
+                san: n.san || '',
+                type: n.classification,
+                mark: marks[n.classification],
+                name: names[n.classification],
+            });
+        });
+        return out;
+    }
+
     /** Label of the Summary tab's button. */
     static summaryLabel(count) {
         return count === 1 ? 'Go to the key moment' : `Next key moment (${count} in this game)`;
@@ -42,6 +67,36 @@ export class KeyMoments {
         b.setAttribute('aria-label', `Jump to the next mistake, blunder or brilliant move (${count} in this game)`);
         b.textContent = KeyMoments.summaryLabel(count);
         box.appendChild(b);
+
+        // Every key moment as a step on a path: a tap jumps straight to that move
+        const ol = document.createElement('ol');
+        ol.className = 'key-path';
+        ol.setAttribute('aria-label', 'Key moments in this game');
+        for (const step of KeyMoments.path(moveTree)) {
+            const li = document.createElement('li');
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = `key-path-item ${step.type}`;
+            item.dataset.index = String(step.index);
+            const who = step.side === 'white' ? 'White' : 'Black';
+            item.setAttribute('aria-label', `${step.name}: move ${step.moveNo}, ${who} played ${step.san}`);
+            const node = document.createElement('span');
+            node.className = 'key-path-node';
+            node.textContent = step.mark;
+            const text = document.createElement('span');
+            text.className = 'key-path-text';
+            const title = document.createElement('span');
+            title.className = 'key-path-title';
+            title.textContent = `${step.moveNo}${step.side === 'white' ? '.' : '...'} ${step.san}`;
+            const sub = document.createElement('span');
+            sub.className = 'key-path-sub';
+            sub.textContent = `${step.name} by ${who}`;
+            text.append(title, sub);
+            item.append(node, text);
+            li.appendChild(item);
+            ol.appendChild(li);
+        }
+        box.appendChild(ol);
     }
 
     /** Adds the button to a container; nothing is added if the game has no key moments. */
