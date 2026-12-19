@@ -23,7 +23,7 @@ Things known to be unfinished or unverified. Remove an item when done.
 
 - Independent test and UX pass (2026-12-19), not fixed yet:
   - Tablet (768 px wide): the fixed move bar covers the tab buttons (Coach, Summary, Games, Settings) until the page is scrolled.
-  - The same game can get different accuracies on two loads (Lichess game HqjDTU4A: 96.0 / 93.1, then 90.9 / 86.4), probably from which positions the online lookup answers before the local engine; not looked into.
+  - Fixed later the same day: the same game now keeps its report between loads (`EvalCache.js`). A first load can still mix online and local answers, so its numbers can differ slightly from another phone's first load.
   - Settings > Custom Board Colors shows #f0d9b5 / #b58863 whatever board theme is chosen.
   - The same 512 px icon is used as the maskable install icon, so Android may crop the knight.
   - The live site's console messages could not be read from the test browser, so console errors were only checked by the GitHub browser tests (page errors).
