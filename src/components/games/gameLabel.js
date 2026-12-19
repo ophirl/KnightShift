@@ -19,3 +19,20 @@ export function gameLabel(result, opponentName, opponentRating, timeControl) {
     const verb = result === 'draw' ? 'Draw with' : `${resultWord(result)} against`;
     return `${result in RESULT_WORDS ? verb : 'Game against'} ${who}${rating}, ${timeWord(timeControl)}`;
 }
+
+/**
+ * Short date for a game row: "Today", "Yesterday", "Dec 12", or "Dec 12, 2025" for another year.
+ * @param {number} endTimeSec seconds since 1970 (Chess.com end_time, Lichess lastMoveAt / 1000)
+ */
+export function shortDate(endTimeSec, now = new Date()) {
+    const t = Number(endTimeSec);
+    if (!Number.isFinite(t) || t <= 0) return '';
+    const d = new Date(t * 1000);
+    const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day(now) - day(d)) / 86400000);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Yesterday';
+    const opts = { month: 'short', day: 'numeric' };
+    if (d.getFullYear() !== now.getFullYear()) opts.year = 'numeric';
+    return d.toLocaleDateString('en-US', opts);
+}
