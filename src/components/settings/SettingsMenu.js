@@ -684,6 +684,10 @@ export class SettingsMenu {
         container.className = 'visual-list-container';
         
         const currentValue = this.getSettingValue(settingKey) || config.defaultValue;
+        // A row of choices: one radio group, so a screen reader names the choice and says which is on,
+        // and the keyboard can reach each option (they were plain boxes that only took a tap)
+        container.setAttribute('role', 'radiogroup');
+        if (config.label) container.setAttribute('aria-label', config.label);
         
         config.options.forEach(option => {
             const optionDiv = document.createElement('div');
@@ -691,6 +695,13 @@ export class SettingsMenu {
             optionDiv.setAttribute('data-value', option.value);
             optionDiv.setAttribute('data-path', config.path);
             optionDiv.setAttribute('data-setting-key', settingKey);
+            optionDiv.setAttribute('role', 'radio');
+            optionDiv.setAttribute('tabindex', '0');
+            optionDiv.setAttribute('aria-label', option.label);
+            optionDiv.setAttribute('aria-checked', String(option.value === currentValue));
+            optionDiv.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); optionDiv.click(); }
+            });
             
             if (option.value === currentValue) {
                 optionDiv.classList.add('selected');
@@ -1025,8 +1036,9 @@ export class SettingsMenu {
         requestAnimationFrame(() => {
             // Update selection
             const options = container.querySelectorAll('.visual-list-option');
-            options.forEach(opt => opt.classList.remove('selected'));
+            options.forEach(opt => { opt.classList.remove('selected'); opt.setAttribute('aria-checked', 'false'); });
             option.classList.add('selected');
+            option.setAttribute('aria-checked', 'true');
         });
         
         this._handleValueChange(settingKey, path, value, option);
@@ -1073,9 +1085,10 @@ export class SettingsMenu {
                             if (visualContainer) {
                                 // Batch DOM updates
                                 requestAnimationFrame(() => {
-                                    visualContainer.querySelectorAll('.visual-list-option').forEach(opt => 
-                                        opt.classList.remove('selected')
-                                    );
+                                    visualContainer.querySelectorAll('.visual-list-option').forEach(opt => {
+                                        opt.classList.remove('selected');
+                                        opt.setAttribute('aria-checked', 'false');
+                                    });
                                 });
                                 // Clear the saved value for the visual list setting
                                 this._deleteCookie(settingKey);
@@ -1185,6 +1198,9 @@ export class SettingsMenu {
             applyDayTheme(value === true || value === 'true');
             return;
         }
+        // Piece-set previews sit on the board's own squares, not on a fixed green board
+        if (path === 'theme.boardLightSquareColor') document.documentElement.style.setProperty('--theme-light', value);
+        if (path === 'theme.boardDarkSquareColor') document.documentElement.style.setProperty('--theme-dark', value);
         if (this.chessboard && this.chessboard.setOption) {
             this.chessboard.setOption(path, value);
         }
