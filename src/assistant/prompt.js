@@ -215,5 +215,5 @@ export function limitReply(text, maxParagraphs = 2, maxWords = replyWordLimit(te
         if (kept.length) out.push(kept.join('').trim());
         if (words === Infinity) break;
     }
-    return out.join('\n\n');
+    return out.join(' ');   // one paragraph in the bubble, the same shape every time (live test 2026-12-19)
 }

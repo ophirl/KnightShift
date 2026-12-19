@@ -108,7 +108,8 @@ export function mentionedMoves(text) {
     for (const m of body.matchAll(/\b([a-h])\s+(?:pawn\s+)?takes(?:\s+on)?\s+([a-h][1-8])/gi)) dests.add(m[2].toLowerCase());
     for (const m of body.matchAll(/(?:^|[\s(])(?:\d+\.{1,3}\s*)?([KQRBN][a-h]?[1-8]?x?([a-h][1-8])|[a-h]x([a-h][1-8]))(?:=[QRBN])?[+#]?(?=[\s,.;:!?)]|$)/g)) dests.add((m[2] || m[3]).toLowerCase());
     for (const m of body.matchAll(/\b\d+\.{1,3}\s*([a-h][1-8])\b/g)) dests.add(m[1].toLowerCase());
-    if (/\bcastl(es|ed|ing)\b|\bO-O\b/i.test(body)) dests.add('castle');
+    // "castles long" is a move; "a king that hasn't castled" is a state (live test 2026-12-19)
+    if (/\bcastles\b|\bcastling (?:long|short|queenside|kingside)\b|\bO-O\b/i.test(body)) dests.add('castle');
     return [...dests];
 }
 

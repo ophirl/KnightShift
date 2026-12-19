@@ -128,6 +128,11 @@ dossier's book line (the real coach uses its opening tool).
   draws (`limitReply(..., boardSquares)`); the voice says it at the end of the reply, once the block is
   known. The grader allows the same. Any other sentence past the limit is still cut.
 
+## Round 15: eleventh live run (2026-12-19, 16 of 18 passed)
+- One fail was the grader: "a king that hasn't castled" was read as a castling move (now only "castles",
+  "castling long/short" or O-O). The other was a two-paragraph answer; the bubble now always joins what it
+  keeps into one paragraph, the same shape every time.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.

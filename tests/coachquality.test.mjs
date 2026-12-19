@@ -144,5 +144,11 @@ t('a sentence past the limit is kept when it names the move the board shows (liv
     assert.doesNotMatch(splitReply(other).text, /That is the end/);
 });
 
+t('the bubble is one paragraph; "hasn\'t castled" is not a move', () => {
+    assert.ok(!splitReply('White is better.\n\nThe line: knight takes b5, pawn takes b5.').text.includes('\n'));
+    assert.deepEqual(mentionedMoves('It pushes a pawn in front of a king that hasn\'t castled.'), []);
+    assert.deepEqual(mentionedMoves('Then White castles long.'), ['castle']);
+});
+
 for (const [name, fn] of tests) { try { await fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '-', e.message); } }
 if (fails) { console.log(`${fails} failed`); process.exit(1); }
