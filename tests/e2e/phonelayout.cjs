@@ -43,7 +43,7 @@ const rects = page => page.evaluate(() => {
 
 async function checkPhone(browser, vp) {
     const where = `phone ${vp.width}x${vp.height}`;
-    const { ctx, page, errors } = await open(browser, vp, `?pgn=${encodeURIComponent(PGN)}`);
+    const { ctx, page, errors } = await open(browser, vp, `?debug=1&pgn=${encodeURIComponent(PGN)}`);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(200);
 
@@ -89,12 +89,54 @@ async function checkPhone(browser, vp) {
     if (before === after) fail(where, 'forward did nothing with the panel up');
     else ok(where, `forward with the panel up: ${before} → ${after}`);
 
+    // The More options menu stays inside the screen, and Escape closes it
+    await page.click('#popup-quick-menu');
+    await page.waitForTimeout(300);
+    const menu = await page.evaluate(() => {
+        const r = document.querySelector('#quick-menu').getBoundingClientRect();
+        return { left: r.left, right: r.right, shown: document.querySelector('#quick-menu').classList.contains('show'), vw: innerWidth };
+    });
+    if (!menu.shown) fail(where, 'More options did not open');
+    else if (menu.left < 0 || menu.right > menu.vw) fail(where, `More options runs off the screen (${Math.round(menu.left)} to ${Math.round(menu.right)} of ${menu.vw})`);
+    else ok(where, 'More options fits on the screen');
+    await page.keyboard.press('Escape');
+    if (await page.$eval('#quick-menu', el => el.classList.contains('show'))) fail(where, 'Escape did not close More options');
+
+    // Typing an "f" or an arrow key in a field does not flip or step the board
+    await page.click('.tab-button[data-tab="games"]');
+    await page.waitForTimeout(200);
+    const flipped0 = await page.evaluate(() => window.centichessApp?.board?.flipped);
+    const counter0 = await page.$eval('#move-counter', el => el.innerText);
+    await page.fill('#games-tab .search-field', '');
+    await page.type('#games-tab .search-field', 'ffoo');
+    await page.keyboard.press('ArrowRight');
+    const flipped1 = await page.evaluate(() => window.centichessApp?.board?.flipped);
+    const counter1 = await page.$eval('#move-counter', el => el.innerText);
+    if (flipped0 !== flipped1) fail(where, 'typing "f" in the username field flipped the board');
+    else if (counter0 !== counter1) fail(where, 'an arrow key in the username field stepped the game');
+    else ok(where, 'typing in a field leaves the board alone');
+    await page.fill('#games-tab .search-field', '');
+
     // Settings opens at its top
     await page.click('.tab-button[data-tab="settings"]');
     await page.waitForTimeout(300);
     m = await rects(page);
     if (!m.settings || m.settings.top > m.bar.top - 60) fail(where, 'Settings not on screen after the tap');
     else ok(where, 'Settings on screen after the tap');
+
+    // Every switch has a name and can be flipped by tapping its name
+    const switches = await page.evaluate(() => [...document.querySelectorAll('#settings-tab .toggle-input')].map(i => ({ id: i.id, name: i.getAttribute('aria-label'), role: i.getAttribute('role') })));
+    if (!switches.length || switches.some(s => !s.name || s.role !== 'switch')) fail(where, `switches without a name: ${JSON.stringify(switches)}`);
+    else {
+        const day0 = await page.evaluate(() => document.body.classList.contains('day_theme'));
+        await page.click('label.setting-sub-label[for="toggle-dayTheme"]');
+        await page.waitForTimeout(200);
+        const day1 = await page.evaluate(() => document.body.classList.contains('day_theme'));
+        if (day0 === day1) fail(where, 'tapping "Day Theme" did not switch the theme');
+        else ok(where, `${switches.length} named switches; tapping "Day Theme" switched the theme`);
+        await page.click('label.setting-sub-label[for="toggle-dayTheme"]');
+        await page.waitForTimeout(200);
+    }
 
     // Tapping the thumbnail brings back the Coach tab and the full board (and does not pick up a piece)
     await page.click('#chessboard');

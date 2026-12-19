@@ -344,7 +344,7 @@ export class SettingsMenu {
                     'engineSettings': {
                         type: 'group',
                         label: 'Engine Settings',
-                        description: 'Engine settings',
+                        description: 'Which engine analyses your games, and how deeply',
                         settings: [
                             {
                                 key: 'engineType',
@@ -573,8 +573,10 @@ export class SettingsMenu {
             subSettingDiv.className = 'setting-sub-item';
             subSettingDiv.setAttribute('data-setting', subConfig.key);
             
-            const subLabel = document.createElement('div');
+            // A switch's name is its label too, so tapping the words flips it (not only the small switch)
+            const subLabel = document.createElement(subConfig.type === 'toggle' ? 'label' : 'div');
             subLabel.className = 'setting-sub-label';
+            if (subConfig.type === 'toggle') subLabel.htmlFor = `toggle-${subConfig.key}`;
             subLabel.innerHTML = `<span class="setting-sub-name">${subConfig.label}</span>`;
             
             const subInput = document.createElement('div');
@@ -759,6 +761,9 @@ export class SettingsMenu {
         toggle.setAttribute('data-path', config.path);
         toggle.setAttribute('data-setting-key', settingKey);
         toggle.id = `toggle-${settingKey}`;
+        // A real, focusable switch for screen readers and keyboards (it was display: none, with no name)
+        toggle.setAttribute('role', 'switch');
+        if (config.label) toggle.setAttribute('aria-label', config.label);
         
         const label = document.createElement('label');
         label.className = 'toggle-label';

@@ -6,6 +6,7 @@ import { EngineLines } from './EngineLines.js';
 import { GameGraph } from '../report/GameGraph.js';
 import { Clock } from '../board/Clock.js';
 import { MoveProgress } from './MoveProgress.js';
+import { isTypingTarget } from '../../utils/keys.js';
 
 export class MoveNavigator {
     constructor(chessUI) {
@@ -33,17 +34,17 @@ export class MoveNavigator {
         });
 
         // Extra items in the quick menu (mobile only: the bar shows just flip / back / play / next)
-        $("#restart-menu").on("click", () => $("#restart").trigger("click"));
-        $("#skip-menu").on("click", () => $("#skip-to-end").trigger("click"));
+        $("#restart-menu").on("click", () => { $("#restart").trigger("click"); this.closeQuickMenu(); });
+        $("#skip-menu").on("click", () => { $("#skip-to-end").trigger("click"); this.closeQuickMenu(); });
 
         // Quick menu handlers
         $("#popup-quick-menu").on("click", (e) => this.handleQuickMenuToggle(e));
         $("#share-fen").on("click", () => this.handleShareFen());
         $("#copy-pgn").on("click", () => this.handleCopyPgn());
-        $("#flip-board").on("click", () => this.handleFlipBoard());
+        $("#flip-board").on("click", () => { this.handleFlipBoard(); this.closeQuickMenu(); });
         $("#download-pgn").on("click", () => this.handleDownloadPgn());
         $("#open-dossier").on("click", () => {
-            $("#quick-menu").removeClass('show');
+            this.closeQuickMenu();
             document.getElementById('dossier-dialog').showModal();
         });
 
@@ -52,6 +53,13 @@ export class MoveNavigator {
 
         // Keyboard navigation
         $(document).on('keydown', (e) => {
+            if (e.key === 'Escape' && $("#quick-menu").hasClass('show')) {
+                this.closeQuickMenu();
+                document.getElementById('popup-quick-menu')?.focus();
+                return;
+            }
+            // Typing in a field (username, API key, a question for the coach) must not move or flip the board
+            if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
             switch (e.keyCode) {
                 case 39: $("#forward").trigger('click'); break; // Right arrow
                 case 37: $("#backward").trigger('click'); break; // Left arrow
@@ -383,10 +391,16 @@ export class MoveNavigator {
         const isVisible = menu.hasClass('show');
         
         if (isVisible) {
-            menu.removeClass('show');
+            this.closeQuickMenu();
         } else {
             menu.addClass('show');
+            $("#popup-quick-menu").attr('aria-expanded', 'true');
         }
+    }
+
+    closeQuickMenu() {
+        $("#quick-menu").removeClass('show');
+        $("#popup-quick-menu").attr('aria-expanded', 'false');
     }
 
     handleDocumentClick(e) {
@@ -395,7 +409,7 @@ export class MoveNavigator {
         
         if (!menu.is(e.target) && menu.has(e.target).length === 0 && 
             !button.is(e.target) && button.has(e.target).length === 0) {
-            menu.removeClass('show');
+            this.closeQuickMenu();
         }
     }
 
@@ -417,7 +431,7 @@ export class MoveNavigator {
                 this.showNotification('Failed to copy FEN');
             });
         }
-        $("#quick-menu").removeClass('show');
+        this.closeQuickMenu();
     }
 
     handleCopyPgn() {
@@ -431,7 +445,7 @@ export class MoveNavigator {
         } else {
             this.showNotification('No PGN available');
         }
-        $("#quick-menu").removeClass('show');
+        this.closeQuickMenu();
     }
 
     handleDownloadPgn() {
@@ -450,7 +464,7 @@ export class MoveNavigator {
         } else {
             this.showNotification('No PGN available');
         }
-        $("#quick-menu").removeClass('show');
+        this.closeQuickMenu();
     }
 
     showNotification(message) {
