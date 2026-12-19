@@ -45,5 +45,5 @@ export function linesRows(fen, lines) {
 /** Text block with up to 3 engine lines, or '' if none. */
 export function engineLinesText(fen, lines) {
     const rows = linesRows(fen, lines);
-    return rows.length ? `[Engine lines for this position, best first:\n${rows.join('\n')}]` : '';
+    return rows.length ? `[Best lines from this position, best first:\n${rows.join('\n')}]` : '';
 }
