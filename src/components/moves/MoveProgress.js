@@ -1,10 +1,16 @@
 /**
  * "Move 10 of 17" counter in the header and the short move strip under the move card.
  */
+import { stepLabel } from '../../commands/LinePlayer.js';
+
 export class MoveProgress {
+    static lineShown = false;
+    static last = null;
+
     static update(moveTree, onSelect) {
         MoveProgress.last = [moveTree, onSelect];
         MoveProgress.watchWidth();
+        if (MoveProgress.lineShown) return;   // a line is on the board: the strip shows its moves
         const counter = document.getElementById('move-counter');
         const strip = document.getElementById('move-strip');
         if (!counter || !strip) return;
@@ -117,5 +123,52 @@ export class MoveProgress {
             // also the first time it has a width: chips drawn while the strip was hidden were never fitted
             again();
         }).observe(strip);
+    }
+
+    /**
+     * While a line is on the board the strip shows the line's moves, like Chess.com's move list during a
+     * line: the current one marked, a tap goes there, and the arrows step through the line.
+     */
+    static renderLine(line, onSelect, onStep) {
+        const strip = document.getElementById('move-strip');
+        if (!strip) return;
+        MoveProgress.lineShown = true;
+        strip.hidden = false;
+        strip.classList.add('is-line');
+        strip.setAttribute('aria-label', 'Moves of the line');
+        strip.replaceChildren();
+        const { steps, at } = line;
+        const arrow = (label, text, dir, enabled) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'move-strip-arrow'; b.textContent = text; b.setAttribute('aria-label', label);
+            if (!enabled) b.disabled = true; else b.addEventListener('click', () => onStep(dir));
+            return b;
+        };
+        strip.appendChild(arrow(at < 0 ? 'Back to the game' : 'Previous move of the line', '‹', -1, true));
+        const mid = document.createElement('div'); mid.className = 'move-strip-moves'; strip.appendChild(mid);
+        const cur = Math.max(0, at);
+        const start = Math.max(0, Math.min(cur - 1, steps.length - 4));
+        steps.slice(start, start + 4).forEach((step, k) => {
+            const i = start + k;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'move-strip-item';
+            button.textContent = stepLabel(step, k > 0);
+            button.dataset.label = stepLabel(step);
+            if (i === at) button.setAttribute('aria-current', 'step');
+            button.addEventListener('click', () => onSelect(i));
+            mid.appendChild(button);
+        });
+        MoveProgress.fit(mid);
+        strip.appendChild(arrow('Next move of the line', '›', 1, at < steps.length - 1));
+    }
+
+    /** The line has gone: the strip shows the game again. */
+    static endLine() {
+        if (!MoveProgress.lineShown) return;
+        MoveProgress.lineShown = false;
+        const strip = document.getElementById('move-strip');
+        if (strip) { strip.classList.remove('is-line'); strip.removeAttribute('aria-label'); }
+        if (MoveProgress.last) MoveProgress.update(...MoveProgress.last);
     }
 }

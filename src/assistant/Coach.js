@@ -526,7 +526,7 @@ export class Coach {
         const marks = `the board shows ${at.ply >= 0 ? `ply ${at.ply} (${at.san || 'start'})` : 'a side line'}; arrows on it: ${arrows.join(', ') || 'none'}; ${b.highlights?.length ?? 0} highlighted square(s)`;
         const bad = r.errors && r.errors.length ? ` Rejected: ${r.errors.join(' | ')}.` : '';
         const play = parseCommands(commands).commands.find(c => c.cmd === 'play');
-        const playing = play ? ` A step-by-step playback of ${play.moves.length} moves (${play.moves.join(' ')}) is running by itself on the board, one move about every 1.5 seconds, so the board looks like the starting position only for a moment. It was shown to the person; do not replay it or say the board is back at the start unless they ask.` : '';
+        const playing = play ? ` A step-by-step playback of ${play.moves.length} moves (${play.moves.join(' ')}) is running by itself on the board, one move about every 1.2 seconds, so the board looks like the starting position only for a moment. It was shown to the person; do not replay it or say the board is back at the start unless they ask.` : '';
         return `[Your last board commands: ${r.applied} applied.${bad} ${marks}.${playing}]`;
     }
 

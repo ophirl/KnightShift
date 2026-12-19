@@ -47,6 +47,13 @@ export class StageHeader {
         stage.classList.toggle("idle", !(head.childElementCount || (text.textContent || "").trim()));
     }
 
+    /** The engine's best line from the position before the move (UCI moves, at most 6). */
+    static bestLine(prevNode, max = 6) {
+        const line = prevNode?.evaluatedMove?.lines?.find(l => l.id === 1);
+        const pv = line?.pv?.length ? line.pv : (line?.uciMove ? [line.uciMove] : []);
+        return prevNode?.fen ? pv.slice(0, max) : [];
+    }
+
     static render(node, bestSan = "", prevNode = null) {
         const head = document.getElementById("coach-stage-head");
         if (!head) return;
@@ -71,6 +78,17 @@ export class StageHeader {
             chip.textContent = change ? change.text : StageHeader.evalLabel(node);
             if (change) { chip.classList.add(change.kind); chip.title = "Change in the evaluation caused by this move"; }
             row.append(img, title, chip);
+            const line = bestSan && !IGNORED_BEST.includes(node.classification) ? StageHeader.bestLine(prevNode) : [];
+            if (line.length) {
+                // like Chess.com's review: the better move and what follows, played out on the board
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "stage-line-btn";
+                btn.textContent = "Best line";
+                btn.setAttribute("aria-label", `Show the best line, starting with ${bestSan}`);
+                btn.addEventListener("click", () => document.dispatchEvent(new CustomEvent("knightshift:showline", { detail: { fen: prevNode.fen, moves: line } })));
+                row.append(btn);
+            }
             head.append(row);
             if (bestSan && !IGNORED_BEST.includes(node.classification)) {
                 const best = document.createElement("div");
