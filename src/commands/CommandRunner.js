@@ -91,7 +91,8 @@ export class CommandRunner {
             }
         }
         const ran = commands.map(c => c.text);
-        if (said && !problems.length && !commands.some(c => c.cmd === 'variation' || c.cmd === 'play') && !this.detached) {
+        const vars = commands.filter(c => c.cmd === 'variation');
+        if (said && !problems.length && vars.length <= 1 && !commands.some(c => c.cmd === 'play') && !this.detached) {
             // game moves the text names but the block did not draw: add them from the shown position
             const drawn = new Set();
             for (const c of commands) {
@@ -100,14 +101,24 @@ export class CommandRunner {
                 if (c.cmd === 'arrows') (c.arrows || []).forEach(a => drawn.add(String(a.to || a.uci?.slice(2, 4) || '').toLowerCase()));
             }
             const main = this.ui.moveTree.mainline, at = main.indexOf(this.ui.moveTree.currentNode);
+            const bare = s => String(s).replace(/[+#!?]/g, '');
+            // a variation that is the game's own continuation may be extended; any other one is left alone
+            const v = vars[0];
+            const isGame = !v || (at >= 0 && v.moves.every((s, i) => main[at + 1 + i] && bare(main[at + 1 + i].move.san) === bare(s)));
+            if (v) v.moves.forEach(s => drawn.add(sanDest(s)));
             let upTo = -1;
-            for (let k = 1; at >= 0 && k <= 6 && at + k < main.length; k++) {
+            for (let k = 1; isGame && at >= 0 && k <= 6 && at + k < main.length; k++) {
                 const d = sanDest(main[at + k].move.san);
                 if (said(d) && !drawn.has(d)) upTo = k;
             }
-            if (upTo > 0) {
+            if (upTo > (v ? v.moves.length : 0)) {
                 const sans = main.slice(at + 1, at + 1 + upTo).map(n => n.move.san);
-                try { this._variation(sans); applied++; ran.push(`variation ${sans.join(' ')}`); } catch (e) { /* leave the board as it is */ }
+                try {
+                    if (v) { this.ui.board.clearBoardElements(); for (const c of commands) if (c.cmd === 'compare' || c.cmd === 'arrows' || c.cmd === 'highlight') await this.apply(c); }
+                    this._variation(sans);
+                    if (v) ran.splice(ran.indexOf(v.text), 1); else applied++;
+                    ran.push(`variation ${sans.join(' ')}`);
+                } catch (e) { /* leave the board as it is */ }
             }
         }
         this.lastCommands = ran.join('\n');

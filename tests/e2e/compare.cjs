@@ -38,6 +38,8 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
     check('a reply the coach does not say is not drawn', r.arrows, ['b7-b5 red', 'e7-c7 blue']);
     r = await run('show 15... Nxd7\ncompare 15... Nxd7 15... Qxd7', 'Knight takes d7 was the mistake; better was queen takes d7. Queen to b8, check, and after knight takes b8, rook to d8 is mate.');
     check('game moves the coach names are added from the shown position', [r.ply, r.ran.split('\n').pop()], [30, 'variation Qb8+ Nxb8 Rd8#']);
+    r = await run('show 15... Nxd7\nvariation 16. Qb8+ Nxb8', 'From here, queen to b8 forces knight takes b8, and rook to d8 is mate.');
+    check('a game line the coach names further is drawn to its end', [r.ply, r.ran.split('\n').pop()], [30, 'variation Qb8+ Nxb8 Rd8#']);
     r = await run('show 9... b5\ncompare 9... b5 9... Qc7\nvariation 10. Bxf6 Qb6', 'Pawn to b5 was the mistake; better was queen to c7, and after bishop takes f6, queen to b6 Black holds.');
     check('a line after the better move is drawn from it', [r.error, r.arrows.includes('c7-b6 gold')], [null, true]);
     await b.close();
