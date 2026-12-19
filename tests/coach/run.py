@@ -41,7 +41,11 @@ LEGAL = """async (arrows) => {
   const line = new Chess(fen);
   const blue = other.find(a => arrows.includes(a + ' blue'));   // a line after the better move
   const afterBetter = () => { if (!before || !blue) return false; const c = new Chess(before); if (!move(c, blue)) return false; return gold.every(a => move(c, a)); };
-  return other.every(single) && (gold.every(a => move(line, a)) || gold.every(single) || afterBetter());
+  // side lines the coach said in words are drawn from the position they start in (spokenLines.js)
+  const spoken = new Set((window.__cr.lastLines || []).flatMap(l => { const c = new Chess(l.fen); return l.moves.filter(a => move(c, a)); }));
+  const rest = gold.filter(a => !spoken.has(a));
+  const line2 = new Chess(fen);
+  return other.every(single) && (gold.every(a => move(line, a)) || rest.every(a => move(line2, a)) || gold.every(a => spoken.has(a) || single(a)) || afterBetter());
 }"""
 
 # The moves a "play" command steps through, as from-to pairs (it runs in time with the voice, so the
