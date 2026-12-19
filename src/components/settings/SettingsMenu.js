@@ -305,7 +305,7 @@ export class SettingsMenu {
                                 key: 'boardLightSquareColor',
                                 type: 'color',
                                 label: 'Light Squares',
-                                defaultValue: '#f0d9b5',
+                                defaultValue: '#e7e1d3',
                                 path: 'theme.boardLightSquareColor',
                                 preview: { target: '.color-preview-box' }
                             },
@@ -313,7 +313,7 @@ export class SettingsMenu {
                                 key: 'boardDarkSquareColor',
                                 type: 'color',
                                 label: 'Dark Squares',
-                                defaultValue: '#b58863',
+                                defaultValue: '#6e7f94',
                                 path: 'theme.boardDarkSquareColor',
                                 preview: { target: '.color-preview-box' }
                             }
@@ -1323,7 +1323,23 @@ export class SettingsMenu {
         }
 
         const config = this._findSettingConfig(settingKey);
+        // A setting that a preset sets (the square colours under Board Theme) shows the chosen preset's value
+        const fromPreset = config?.path ? this._presetValueForPath(config.path, settingKey) : undefined;
+        if (fromPreset !== undefined) return fromPreset;
         return config?.defaultValue || null;
+    }
+
+    /** The value the selected visual-list option (saved or default) gives this path, if any. */
+    _presetValueForPath(path, ownKey) {
+        let found;
+        this._traverseSettings((key, cfg) => {
+            if (found !== undefined || key === ownKey || cfg.type !== 'visual-list' || !cfg.options) return;
+            const saved = this._getCookie(key);
+            const option = this._findOptionByValue(cfg, saved !== null ? saved : cfg.defaultValue);
+            const action = option?.actions?.find(a => a.path === path);
+            if (action) found = action.value;
+        });
+        return found;
     }
 
     /**

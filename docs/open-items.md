@@ -24,7 +24,7 @@ Things known to be unfinished or unverified. Remove an item when done.
 - Independent test and UX pass (2026-12-19), not fixed yet:
   - Fixed later the same day: the same game now keeps its report between loads (`EvalCache.js`). A first load can still mix online and local answers, so its numbers can differ slightly from another phone's first load.
   - Fixed later the same day: on an upright tablet the board shrinks just enough for the tab buttons to show above the move buttons (`PhoneLayout.fitTablet`). Checked in headless Chromium at 768x1024, 768x920 and 820x1180 only.
-  - Settings > Custom Board Colors shows #f0d9b5 / #b58863 whatever board theme is chosen.
+  - Fixed later the same day: Settings > Custom Board Colors now shows the colours of the board theme in use (`tests/e2e/boardcolours.cjs`).
   - The same 512 px icon is used as the maskable install icon, so Android may crop the knight.
   - The live site's console messages could not be read from the test browser, so console errors were only checked by the GitHub browser tests (page errors).
 
