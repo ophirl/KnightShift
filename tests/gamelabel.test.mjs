@@ -1,6 +1,6 @@
 // Run with: node tests/gamelabel.test.mjs
 import assert from 'node:assert/strict';
-import { gameLabel, resultWord, timeWord } from '../src/components/games/gameLabel.js';
+import { gameLabel, resultWord, timeWord, shortDate } from '../src/components/games/gameLabel.js';
 
 assert.equal(gameLabel('win', 'GM_dmitrij', 3157, 'blitz'), 'Won against GM_dmitrij (3157), Blitz');
 assert.equal(gameLabel('loss', 'caedrel99', '869', 'rapid'), 'Lost against caedrel99 (869), Rapid');
@@ -10,4 +10,12 @@ assert.equal(gameLabel('win', 'B', 0, 'rapid'), 'Won against B, Rapid', 'a PGN w
 assert.equal(gameLabel('loss', 'B', '?', 'blitz'), 'Lost against B, Blitz');
 assert.equal(resultWord('win'), 'Won');
 assert.equal(timeWord('daily'), 'Daily');
+// Row dates: games were listed with no date at all, so a game from today and one from March looked alike
+const now = new Date(2026, 11, 19, 18, 0);
+const sec = d => d.getTime() / 1000;
+assert.equal(shortDate(sec(new Date(2026, 11, 19, 9, 30)), now), 'Today');
+assert.equal(shortDate(sec(new Date(2026, 11, 18, 23, 59)), now), 'Yesterday');
+assert.equal(shortDate(sec(new Date(2026, 11, 2, 12)), now), 'Dec 2');
+assert.equal(shortDate(sec(new Date(2025, 2, 3, 12)), now), 'Mar 3, 2025');
+for (const bad of [undefined, null, 0, 'x', -5]) assert.equal(shortDate(bad, now), '');
 console.log('game label tests passed');

@@ -1,6 +1,6 @@
 import { Platform } from "./GameLoader.js";
 import { escapeHtml } from "../../utils/escapeHtml.js";
-import { gameLabel, resultWord, timeWord } from "./gameLabel.js";
+import { gameLabel, resultWord, timeWord, shortDate } from "./gameLabel.js";
 
 export const TimeControl = {
     ALL: 'all',
@@ -877,7 +877,9 @@ export class GamesList {
             : `<img class="profile-picture" src="./assets/placeholders/white_400.png" data-username="${escapeHtml(opponent.name)}">`;
 
         // Words for screen readers and a long press: the icons alone (+, x, -) did not say what they meant
-        const label = escapeHtml(gameLabel(game.result, opponent.name, opponent.rating, game.timeControl));
+        const when = shortDate(game.endTime);
+        const label = escapeHtml(gameLabel(game.result, opponent.name, opponent.rating, game.timeControl) + (when ? `, ${when}` : ''));
+        const dateHtml = when ? `<span class="game-date">${escapeHtml(when)}</span>` : '';
         const resultAttr = `role="img" aria-label="${escapeHtml(resultWord(game.result))}" title="${escapeHtml(resultWord(game.result))}"`;
         const timeAttr = `role="img" aria-label="${escapeHtml(timeWord(game.timeControl))}" title="${escapeHtml(timeWord(game.timeControl))}"`;
 
@@ -892,6 +894,7 @@ export class GamesList {
                     </div>
                 </div>
                 <div class="right-side">
+                    ${dateHtml}
                     <div class="accuracy">${displayAccuracy}</div>
                     <div class="game-time" ${timeAttr}>${timeIcons[game.timeControl] || timeIcons.other}</div>
                     <div class="result ${game.result}" ${resultAttr}>
@@ -909,6 +912,7 @@ export class GamesList {
                     </div>
                 </div>
                 <div class="right-side">
+                    ${dateHtml}
                     <div class="accuracy">${displayAccuracy}</div>
                     <div class="game-time" ${timeAttr}>${timeIcons[game.timeControl] || timeIcons.other}</div>
                     <div class="result ${game.result}" ${resultAttr}>

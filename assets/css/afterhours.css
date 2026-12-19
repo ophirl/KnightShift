@@ -720,3 +720,15 @@ body.day_theme .move-counter:not([hidden]) { color: var(--ah-lamp-text); }
 
 /*---------- Settings: board and piece choices reachable by keyboard ----------*/
 .visual-list-option:focus-visible { outline: 2px solid var(--ah-lamp); outline-offset: 2px; }
+
+/*---------- Games list: when each game was played ----------*/
+.game-item .game-date {
+    color: var(--ah-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+/* Let a long name give way (with "...") so the date and icons stay on one line on narrow phones */
+.game-item .left-side { min-width: 0; flex: 1 1 auto; }
+.game-item .opponent { min-width: 0; }
+.game-item .opponent .name { min-width: 0; max-width: none; }
+.game-item .opponent .rating, .game-item .right-side { flex-shrink: 0; }
