@@ -66,6 +66,9 @@ export class CommandRunner {
         const named = spokenText == null ? null : new Set(mentionedMoves(spokenText));   // said as a move
         const said = spokenText == null ? null : d => d && (named.has(d) || new RegExp(`\\b${d}\\b`, 'i').test(spokenText));
         const commands = said ? parsed.flatMap(c => {
+            // a compare whose moves the text never names is left off the board (live test 2026-12-19:
+            // red and blue arrows for 11. Bg5 / 11. Be2 under an answer about 11... Na4 alone)
+            if (c.cmd === 'compare') return [c.played, c.better].some(s => s && said(sanDest(s))) ? [c] : [];
             if (c.cmd !== 'variation') return [c];
             const keep = [];
             for (const san of c.moves) { if (!said(sanDest(san))) break; keep.push(san); }

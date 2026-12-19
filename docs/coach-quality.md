@@ -161,6 +161,11 @@ dossier's book line (the real coach uses its opening tool).
 - Left as slips: a one-side plan named but not drawn ("the threat of Bc4 and Qb3"), and one compare of
   moves from two sides that the board rejected.
 
+## Round 20: sixteenth live run (2026-12-19, 17 of 18 passed)
+- The one fail drew red and blue arrows for 11. Bg5 / 11. Be2 under an answer that talked only about
+  11... Na4. A compare whose moves the text never names is now left off the board, so the line the answer
+  does talk about is drawn from the shown position.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.
