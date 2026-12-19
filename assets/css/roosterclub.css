@@ -240,6 +240,7 @@ body.dark_theme {
 /* a 44px touch target around the smaller pill */
 .stage-line-btn::after { content: ""; position: absolute; inset: -7px -4px; }
 .stage-line-btn:active { transform: translateY(1px); box-shadow: none; }
+.stage-line-btn[aria-pressed="true"] { background: #fff; color: var(--rc-blue); box-shadow: none; transform: translateY(1px); }
 .stage-line-btn:focus-visible { outline: 2px solid var(--rc-blue); outline-offset: 3px; }
 .stage-head-row:has(.stage-line-btn) .stage-chip { margin-left: 0; }
 .stage-head-row .stage-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

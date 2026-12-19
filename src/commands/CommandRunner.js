@@ -278,6 +278,8 @@ export class CommandRunner {
     /** The line on the board changed (null: it ended): the move strip, the banner and the status follow it. */
     onLineChange(line) {
         const text = document.querySelector('#line-banner .line-banner-text');
+        // the bubble's "Best line" button reads as pressed while its line is on the board
+        document.querySelectorAll('.stage-line-btn').forEach(b => b.setAttribute('aria-pressed', String(line?.kind === 'better')));
         if (!line) {
             MoveProgress.endLine();
             if (text) text.textContent = 'Showing a line, not the game';

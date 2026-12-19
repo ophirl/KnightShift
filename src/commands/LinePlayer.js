@@ -184,7 +184,9 @@ export class LinePlayer {
     _slide(step, back) {
         const b = this.board;
         const keep = b.settings.pieceAnimationDuration;
-        b.settings.pieceAnimationDuration = SLIDE;
+        // people who ask their phone for less motion get the move without the slide
+        const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        b.settings.pieceAnimationDuration = still ? 0 : SLIDE;
         try {
             if (back) b.unmove(true, step.move, step.before);
             else b.move({ from: step.from, to: step.to }, true, undefined, step.before, false, step.promotion || null);
