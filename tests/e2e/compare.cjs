@@ -53,6 +53,8 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
     check('a line that starts with the move just compared plays from before it', [r.error, r.ran.split('\n').pop()], [null, 'play 15... Nxd7 16. Qb8+']);
     r = await run('show before 10. Bxb5\nplay 10. Bxb5 cxb5');
     check('"show before" a move the game did not play shows the position before that move number', [r.ply, r.error], [18, null]);
+    r = await run('show 15... Nxd7\ncompare 9... b5 9... Qc7', 'Knight takes d7 opens the d-file for White.');
+    check('a compare the text never names is left off the board', [r.ply, r.arrows], [30, []]);
     await b.close();
     process.exit(failed ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });
