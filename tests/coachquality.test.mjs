@@ -113,5 +113,21 @@ t('the voice stops where the bubble stops (2026-12-18T2332: four sentences shown
     assert.equal(spoken.length, bubble.split(/(?<=[.!?])\s+/).length, `bubble: ${bubble}`);
 });
 
+t('a line of four or more moves may run to 90 words; a normal answer stops at 45 (live run 2026-12-19)', () => {
+    const line = 'Here is the sequence after nine b5: knight takes b5, pawn takes b5, bishop takes b5 with check, knight to d7, castles long, rook to d8, rook takes d7, rook takes d7, rook to d1. White gets both pawns back and owns the d-file, with Black still stuck in the centre and the bishop on g5 pinning the knight.';
+    assert.equal(limitReply(line), line.trim());
+    assert.deepEqual(gradeReply(line, 'show before 10. Nxb5\nplay 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1').filter(i => i.rule === 'too long'), []);
+    const plain = 'Bg4 was a small inaccuracy, not a blunder. It pins the knight, but after pawn takes on e5 Black has to give up the bishop for the knight on f3. White recaptures with the queen, develops quickly and keeps a clear lead in development for the rest of the opening phase.';
+    assert.ok(limitReply(plain).split(/\s+/).length <= 45);
+});
+t('"lost a pawn" is material, "lost about four pawns" is a score', () => {
+    assert.deepEqual(styleIssues('Nine b5 lost a pawn by force and left the king in the centre.').filter(i => i.rule === 'engine talk'), []);
+    assert.ok(styleIssues('That lost about four pawns of your lead.').some(i => i.rule === 'engine talk'));
+    assert.ok(styleIssues('You gave back two and a half pawns there.').some(i => i.rule === 'engine talk'));
+});
+t('the rules ask the coach to say the better move it draws', () => {
+    assert.match(rules, /Say the better move in words too/);
+});
+
 for (const [name, fn] of tests) { try { await fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '-', e.message); } }
 if (fails) { console.log(`${fails} failed`); process.exit(1); }

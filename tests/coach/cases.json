@@ -134,6 +134,7 @@
       "game": "rookd4",
       "say": "So how was the game?",
       "ply": [
+        20,
         52
       ]
     },
