@@ -16,6 +16,15 @@ MOCK = '--mock' in sys.argv
 KEY = 'mock-key' if MOCK else os.environ.get('ANTHROPIC_API_KEY', '').strip()
 if not KEY:
     sys.exit('ANTHROPIC_API_KEY is not set')
+# Check the key itself first (listing models is free): a refused key should say so plainly, not look like a coach failure.
+if not MOCK:
+    import urllib.request, urllib.error
+    try:
+        urllib.request.urlopen(urllib.request.Request('https://api.anthropic.com/v1/models?limit=1', headers={'x-api-key': KEY, 'anthropic-version': '2023-06-01'}), timeout=30)
+        print('key check: Anthropic accepts the key', flush=True)
+    except urllib.error.HTTPError as e:
+        print(f'key check: Anthropic answered {e.code} ({e.read()[:200]!r}); the ANTHROPIC_API_KEY secret needs replacing', flush=True)
+        sys.exit(1)
 spec = json.loads((ROOT / 'tests/coach/cases.json').read_text())
 only = os.environ.get('CASES', '').split()
 
