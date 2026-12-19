@@ -79,8 +79,8 @@ export function belowBoard(board, plate, upTo = 3) {
  * wraps onto fewer lines, the board moves up and the fit asks for a different size again (owner's
  * screenshots 2026-12-19: the Review screen switched between two sizes every second). `seen` holds
  * the sizes already set for this screen size, newest last. A size that would undo the one just set
- * (A, B, then A again, or a longer round) is a loop: the smallest size in it is kept, so everything fits,
- * and the fit then stays there until the screen size or the tab changes or a different size is needed.
+ * (A, B, then A again, or a longer round) is a loop: the biggest size in it at which everything fits is
+ * kept, and the fit then stays there until the screen size or the tab changes or a different size is needed.
  */
 export function settleFit(seen, next) {
     const last = seen[seen.length - 1];
@@ -88,8 +88,13 @@ export function settleFit(seen, next) {
     // back to a size set a moment ago (A, B, A or A, B, C, A): a loop; keep its smallest size
     const at = seen.lastIndexOf(next);
     if (at >= 0) {
-        const pair = [...new Set(seen.slice(at))];
-        const value = Math.min(...pair);
+        // each size in the round was followed by the size the fit asked for at it: a size fits when the fit
+        // asked for at least as much there. Keep the biggest size that fits (else the smallest).
+        const round = seen.slice(at);
+        const after = [...round.slice(1), next];
+        const fitting = round.filter((v, i) => after[i] >= v);
+        const value = fitting.length ? Math.max(...fitting) : Math.min(...round);
+        const pair = [...new Set(round)];
         return { value, seen: [...seen, value], settled: true, pair };
     }
     return { value: next, seen: [...seen.slice(-5), next] };

@@ -43,7 +43,7 @@ console.log('phone layout tests passed');
     for (const v of [262, 293, 314]) st = settleFit(st.seen, v);
     st = settleFit(st.seen, 262);
     assert.equal(st.settled, true);
-    assert.equal(st.value, 262);
+    assert.equal(st.value, 293, 'the biggest size at which the fit asked for no less: at 314 it asked for 262');
     assert.deepEqual([...st.pair].sort(), [262, 293, 314]);
     // ordinary changes (rotating, the dock appearing) are not taken for a loop
     st = { seen: [] };
