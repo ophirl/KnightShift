@@ -74,6 +74,32 @@ export function belowBoard(board, plate, upTo = 3) {
     return Math.max(0, Math.round(lowest - boardBottom));
 }
 
+/**
+ * The board size can feed back on itself: a bigger board widens the coach's bubble, its text then
+ * wraps onto fewer lines, the board moves up and the fit asks for a different size again (owner's
+ * screenshots 2026-12-19: the Review screen switched between two sizes every second). `seen` holds
+ * the sizes already set for this screen size, newest last. A size that would undo the one just set
+ * (A, B, then A again, or a longer round) is a loop: the biggest size in it at which everything fits is
+ * kept, and the fit then stays there until the screen size or the tab changes or a different size is needed.
+ */
+export function settleFit(seen, next) {
+    const last = seen[seen.length - 1];
+    if (next === last) return { value: next, seen };
+    // back to a size set a moment ago (A, B, A or A, B, C, A): a loop; keep its smallest size
+    const at = seen.lastIndexOf(next);
+    if (at >= 0) {
+        // each size in the round was followed by the size the fit asked for at it: a size fits when the fit
+        // asked for at least as much there. Keep the biggest size that fits (else the smallest).
+        const round = seen.slice(at);
+        const after = [...round.slice(1), next];
+        const fitting = round.filter((v, i) => after[i] >= v);
+        const value = fitting.length ? Math.max(...fitting) : Math.min(...round);
+        const pair = [...new Set(round)];
+        return { value, seen: [...seen, value], settled: true, pair };
+    }
+    return { value: next, seen: [...seen.slice(-5), next] };
+}
+
 export class PhoneLayout {
     static init() {
         if (PhoneLayout.started) return;
@@ -175,7 +201,19 @@ export class PhoneLayout {
             });
             if (fitPx >= window.innerWidth * GOOD_BOARD_SHARE) break;
         }
-        const value = `${fitPx}px`;
+        // one history of sizes per screen size, tab and analysing or not; a loop settles on its smallest size
+        const key = `${window.innerWidth}x${window.visualViewport?.height || window.innerHeight}:${PhoneLayout.tab}:${bar?.classList.contains('blur-content') ? 'analysing' : ''}`;
+        if (PhoneLayout.fitKey !== key) { PhoneLayout.fitKey = key; PhoneLayout.fitSeen = []; PhoneLayout.fitPair = null; }
+        // once settled, either size of the loop keeps the board as it is; any other size is a real change
+        if (PhoneLayout.fitPair) {
+            if (PhoneLayout.fitPair.includes(fitPx)) return;
+            PhoneLayout.fitPair = null;
+            PhoneLayout.fitSeen = [];
+        }
+        const step = settleFit(PhoneLayout.fitSeen, fitPx);
+        PhoneLayout.fitSeen = step.seen;
+        if (step.settled) PhoneLayout.fitPair = step.pair;
+        const value = `${step.value}px`;
         if (root.style.getPropertyValue('--board-fit') !== value) {
             root.style.setProperty('--board-fit', value);
             requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));

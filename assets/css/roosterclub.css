@@ -733,8 +733,17 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     /* Engine line, now on the Settings tab */
     #settings-tab > #engine-badge { position: static; margin: 0 var(--rc-gutter) var(--s3); padding: 0; text-align: left; font-size: 12px; color: var(--ah-muted); background: none; white-space: normal; }
 
-    /* The analysis line at the top covers the tabs while a game is analysed */
-    .analysis-overlay { z-index: 40 !important; }
+    /* The analysis line sits where the dock goes (the dock is hidden while a game is analysed), so the
+       tabs at the top stay in view and tappable (owner's screenshots 2026-12-19: the line covered them) */
+    .analysis-overlay {
+        z-index: 40 !important;
+        inset: auto 0 0 0 !important;
+        padding: 10px var(--rc-gutter) calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+        background: var(--ah-ink) !important;
+        border-bottom: 0 !important;
+        box-shadow: 0 -1px 0 var(--ah-line), 0 -8px 16px -12px rgba(31, 36, 48, 0.25) !important;
+    }
+    .analysis-overlay .analysis-progress { order: -1; margin: -10px calc(-1 * var(--rc-gutter)) 8px !important; flex-basis: calc(100% + 2 * var(--rc-gutter)) !important; }
 }
 
 @keyframes rcPulse { 50% { box-shadow: var(--rc-blue-shade), 0 0 0 6px rgba(210, 86, 82, 0.2) !important; } }

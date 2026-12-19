@@ -3,6 +3,8 @@
  */
 export class MoveProgress {
     static update(moveTree, onSelect) {
+        MoveProgress.last = [moveTree, onSelect];
+        MoveProgress.watchWidth();
         const counter = document.getElementById('move-counter');
         const strip = document.getElementById('move-strip');
         if (!counter || !strip) return;
@@ -63,13 +65,57 @@ export class MoveProgress {
     static fit(mid) {
         const avail = mid.clientWidth;
         if (!avail) return;   // not laid out (hidden): leave it
-        const width = () => [...mid.children].reduce((w, k) => w + k.getBoundingClientRect().width, 0) + 2 * Math.max(0, mid.children.length - 1);
-        while (mid.children.length > 1 && width() > avail + 1) {
+        // the real gap between chips (4px in the Rooster Club layout; it was taken as 2px, so on 360-393px
+        // phones the first and last chips were cut off: ". e4", "d(", screenshots 2026-12-19)
+        const gap = parseFloat(getComputedStyle(mid).columnGap) || 0;
+        const width = () => [...mid.children].reduce((w, k) => w + k.getBoundingClientRect().width, 0) + gap * Math.max(0, mid.children.length - 1);
+        // the strip's own overflow too: a chip that grows after it is drawn (its font arriving) is caught
+        const over = () => width() > mid.clientWidth + 1 || mid.scrollWidth > mid.clientWidth + 1;
+        while (mid.children.length > 1 && over()) {
             const kids = [...mid.children];
             const cur = Math.max(0, kids.findIndex(k => k.hasAttribute('aria-current')));
             (kids.length - 1 - cur >= cur ? kids[kids.length - 1] : kids[0]).remove();
         }
         const first = mid.firstElementChild;
-        if (first && first.dataset.label) first.textContent = first.dataset.label;
+        if (first && first.dataset.label && first.textContent !== first.dataset.label) {
+            first.textContent = first.dataset.label;
+            if (mid.children.length > 1 && over()) MoveProgress.fit(mid);
+        }
+        // look again once the page has settled (fonts, the board's final size)
+        if (!mid.dataset.refit) {
+            mid.dataset.refit = '1';
+            requestAnimationFrame(() => MoveProgress.fit(mid));
+            setTimeout(() => mid.isConnected && MoveProgress.fit(mid), 600);
+        }
+    }
+
+    /**
+     * The chips are fitted to the strip's width when drawn; when the strip's width changes (the board
+     * was resized), draw them again, so none is cut off at the ends (". e4", "d(": screenshots 2026-12-19).
+     */
+    static watchWidth() {
+        if (MoveProgress.watching || typeof ResizeObserver === 'undefined') return;
+        const strip = document.getElementById('move-strip');
+        if (!strip) return;
+        MoveProgress.watching = true;
+        let width = 0, queued = false;
+        const again = () => {
+            if (queued || !MoveProgress.last) return;
+            queued = true;
+            requestAnimationFrame(() => { queued = false; MoveProgress.update(...MoveProgress.last); });
+        };
+        // Chips fitted before the move font has loaded are narrower than they end up: fit them again then
+        // (the strip's width does not change, so the observer below does not see it)
+        if (document.fonts) {
+            document.fonts.ready?.then(again);
+            document.fonts.addEventListener?.('loadingdone', again);
+        }
+        new ResizeObserver(entries => {
+            const w = Math.round(entries[0].contentRect.width);
+            if (!w || w === width) return;
+            width = w;
+            // also the first time it has a width: chips drawn while the strip was hidden were never fitted
+            again();
+        }).observe(strip);
     }
 }
