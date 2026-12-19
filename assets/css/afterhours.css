@@ -714,3 +714,6 @@ body.day_theme .eval-bar { box-shadow: 0 0 0 1px var(--ah-line-strong); }
 body.day_theme .stats-box:not(.black) { box-shadow: inset 0 0 0 1px var(--ah-line-strong); }
 /* Amber text on paper was too faint (move counter, graph value): Day uses the darker amber for text */
 body.day_theme .move-counter:not([hidden]) { color: var(--ah-lamp-text); }
+
+/*---------- Games: platform buttons reachable by keyboard ----------*/
+.three-tag-layout .tag:focus-visible { outline: 2px solid var(--ah-lamp); outline-offset: 2px; }
