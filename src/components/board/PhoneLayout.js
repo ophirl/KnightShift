@@ -5,10 +5,18 @@
  * - Summary, Games and Settings pull their panel up: the board shrinks to a thumbnail at the top
  *   instead of scrolling away, so tapping a tab shows that tab at once. Tapping the thumbnail goes
  *   back to the Coach tab and the full board.
- * Desktop and tablet (wider than 655px) are left alone.
+ * - On a tablet held upright (656-1280px wide) the board shrinks just enough for the tab buttons
+ *   (Coach, Summary, Games, Settings) to show above the fixed move buttons; before, the move
+ *   buttons covered them until the page was scrolled.
+ * Desktop and landscape screens are left alone.
  */
 
 export const PHONE_QUERY = '(max-width: 655px)';
+export const TABLET_QUERY = '(min-width: 656px) and (max-width: 1280px) and (orientation: portrait)';
+
+/** The board's normal size (--board-scale in style.css) and the smallest a tablet fit may make it. */
+export const TABLET_MAX_SCALE = 80;
+export const TABLET_MIN_SCALE = 50;
 
 /** Smallest full board as a share of the screen width: below this a scrolled board reads better. */
 export const MIN_BOARD_SHARE = 0.6;
@@ -23,6 +31,20 @@ export function boardFit({ viewportHeight, viewportWidth, boardTop, below, botto
     return Math.max(Math.round(viewportWidth * MIN_BOARD_SHARE), room);
 }
 
+/**
+ * --board-scale (percent of the smaller screen side) for an upright tablet, so the board, the
+ * player bar and the tab buttons under it all sit above the fixed move buttons.
+ * @param {{viewportHeight:number, viewportWidth:number, boardTop:number, after:number, bottomBars:number, gap?:number}} m
+ *   after: from the board's bottom edge to the tab buttons' bottom edge (does not change with the board's size)
+ */
+export function tabletScale({ viewportHeight, viewportWidth, boardTop, after, bottomBars, gap = 8 }) {
+    const vmin = Math.min(viewportWidth, viewportHeight);
+    if (!vmin) return TABLET_MAX_SCALE;
+    const room = viewportHeight - bottomBars - boardTop - after - gap;
+    const scale = Math.floor((room * 100) / vmin);
+    return Math.min(TABLET_MAX_SCALE, Math.max(TABLET_MIN_SCALE, scale));
+}
+
 /** The panel is pulled up (thumbnail board) on every phone tab except the Coach. */
 export function panelUpFor(tab, isPhone) {
     return !!isPhone && !!tab && tab !== 'coach';
@@ -33,6 +55,7 @@ export class PhoneLayout {
         if (PhoneLayout.started) return;
         PhoneLayout.started = true;
         PhoneLayout.media = window.matchMedia(PHONE_QUERY);
+        PhoneLayout.tablet = window.matchMedia(TABLET_QUERY);
 
         // The thumbnail is one button: it never starts a piece drag, it brings the board back
         const box = document.querySelector('.chess-box');
@@ -59,6 +82,7 @@ export class PhoneLayout {
         window.addEventListener('resize', refit);
         window.visualViewport?.addEventListener('resize', refit);
         PhoneLayout.media.addEventListener?.('change', () => PhoneLayout.setTab(PhoneLayout.tab));
+        PhoneLayout.tablet.addEventListener?.('change', refit);
         if ('ResizeObserver' in window) {
             const ro = new ResizeObserver(refit);
             ['#coach-stage', '.header', '.tab-buttons'].forEach(sel => { const el = document.querySelector(sel); if (el) ro.observe(el); });
@@ -90,9 +114,10 @@ export class PhoneLayout {
         if (changed) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
     }
 
-    /** Sets --board-fit (px) for the full board on phones. */
+    /** Sets --board-fit (px) for the full board on phones, and --board-scale on upright tablets. */
     static fit() {
         const root = document.documentElement;
+        PhoneLayout.fitTablet();
         if (!PhoneLayout.media?.matches || document.body.classList.contains('panel-up')) {
             root.style.removeProperty('--board-fit');
             return;
@@ -115,6 +140,35 @@ export class PhoneLayout {
         const value = `${fitPx}px`;
         if (root.style.getPropertyValue('--board-fit') !== value) {
             root.style.setProperty('--board-fit', value);
+            requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+        }
+    }
+
+    /** Upright tablet: shrink --board-scale until the tab buttons clear the fixed move buttons. */
+    static fitTablet() {
+        const root = document.documentElement;
+        const board = document.querySelector('#chessboard');
+        const nav = document.querySelector('.tab-buttons');
+        const bar = document.querySelector('.bottom-content');
+        if (!PhoneLayout.tablet?.matches || !board || !nav) {
+            if (root.style.getPropertyValue('--board-scale')) {
+                root.style.removeProperty('--board-scale');
+                requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+            }
+            return;
+        }
+        const b = board.getBoundingClientRect();
+        const n = nav.getBoundingClientRect();
+        const scale = tabletScale({
+            viewportHeight: window.visualViewport?.height || window.innerHeight,
+            viewportWidth: window.innerWidth,
+            boardTop: b.top + window.scrollY,
+            after: n.bottom - b.bottom,
+            bottomBars: bar && bar.offsetHeight ? bar.offsetHeight : 76,
+        });
+        const value = String(scale);
+        if (root.style.getPropertyValue('--board-scale') !== value) {
+            root.style.setProperty('--board-scale', value);
             requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
         }
     }

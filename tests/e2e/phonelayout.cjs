@@ -196,6 +196,39 @@ async function checkDesktop(browser) {
     await ctx.close();
 }
 
+// Upright tablets: the tab buttons sit above the fixed move buttons without scrolling
+async function checkTablet(browser, vp) {
+    const where = `tablet ${vp.width}x${vp.height}`;
+    const { ctx, page, errors } = await open(browser, vp, `?pgn=${encodeURIComponent(PGN)}`);
+    await page.waitForTimeout(300);
+    const m = await rects(page);
+    const scale = await page.evaluate(() => document.documentElement.style.getPropertyValue('--board-scale'));
+    console.log(`     ${where}: board ${Math.round(m.board.width)}px at ${Math.round(m.board.top)}, tabs end ${Math.round(m.nav.bottom)}, move bar from ${Math.round(m.bar.top)}, scale ${scale || '80 (css)'}`);
+    if (m.scrollY > 0) fail(where, `page opened scrolled (${m.scrollY})`);
+    if (m.nav.bottom > m.bar.top + 1) fail(where, `the move buttons cover the tab buttons (tabs end ${Math.round(m.nav.bottom)}, bar starts ${Math.round(m.bar.top)})`);
+    else ok(where, 'tab buttons above the move buttons');
+    if (m.board.width < Math.min(vp.width, vp.height) * 0.5 - 1) fail(where, `board too small (${Math.round(m.board.width)}px)`);
+    if (m.board.top < 0 || m.board.bottom > m.bar.top) fail(where, 'board not fully in view');
+    // A plain tap on a tab works (Playwright refuses to click a covered button)
+    await page.click('.tab-button[data-tab="summary"]', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (!(await page.locator('#summary-tab.active').count())) fail(where, 'Summary tab did not open');
+    else ok(where, 'Summary opens with a tap');
+    if (errors.length) fail(where, `page errors: ${errors.join(' | ')}`);
+    await ctx.close();
+}
+
+// Sideways tablet: left alone (no fitted scale)
+async function checkLandscapeTablet(browser) {
+    const where = 'tablet 1024x768';
+    const { ctx, page, errors } = await open(browser, { width: 1024, height: 768 }, `?pgn=${encodeURIComponent(PGN)}`);
+    const scale = await page.evaluate(() => document.documentElement.style.getPropertyValue('--board-scale'));
+    if (scale) fail(where, `landscape board was resized (scale ${scale})`);
+    else ok(where, 'landscape layout unchanged');
+    if (errors.length) fail(where, `page errors: ${errors.join(' | ')}`);
+    await ctx.close();
+}
+
 (async () => {
     const browser = await chromium.launch();
     try {
@@ -205,6 +238,10 @@ async function checkDesktop(browser) {
         for (const vp of [PHONES[0], PHONES[3]]) {
             try { await checkPlainVisit(browser, vp); } catch (e) { fail(`plain visit ${vp.width}x${vp.height}`, e.message.split('\n')[0]); }
         }
+        for (const vp of [{ width: 768, height: 1024 }, { width: 768, height: 920 }, { width: 820, height: 1180 }]) {
+            try { await checkTablet(browser, vp); } catch (e) { fail(`tablet ${vp.width}x${vp.height}`, e.message.split('\n')[0]); }
+        }
+        try { await checkLandscapeTablet(browser); } catch (e) { fail('tablet 1024x768', e.message.split('\n')[0]); }
         try { await checkDesktop(browser); } catch (e) { fail('desktop', e.message.split('\n')[0]); }
     } finally { await browser.close(); }
     console.log(failures.length ? `${failures.length} phone layout check(s) FAILED` : 'phone layout tests passed');
