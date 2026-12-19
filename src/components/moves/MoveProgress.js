@@ -108,7 +108,11 @@ export class MoveProgress {
         const again = () => {
             if (queued || !MoveProgress.last) return;
             queued = true;
-            requestAnimationFrame(() => { queued = false; MoveProgress.update(...MoveProgress.last); });
+            requestAnimationFrame(() => {
+                queued = false;
+                if (MoveProgress.lineShown && MoveProgress.lastLine) MoveProgress.renderLine(...MoveProgress.lastLine);
+                else MoveProgress.update(...MoveProgress.last);
+            });
         };
         // Chips fitted before the move font has loaded are narrower than they end up: fit them again then
         // (the strip's width does not change, so the observer below does not see it)
@@ -133,6 +137,8 @@ export class MoveProgress {
         const strip = document.getElementById('move-strip');
         if (!strip) return;
         MoveProgress.lineShown = true;
+        MoveProgress.lastLine = [line, onSelect, onStep];
+        MoveProgress.watchWidth();
         strip.hidden = false;
         strip.classList.add('is-line');
         strip.setAttribute('aria-label', 'Moves of the line');
@@ -167,6 +173,7 @@ export class MoveProgress {
     static endLine() {
         if (!MoveProgress.lineShown) return;
         MoveProgress.lineShown = false;
+        MoveProgress.lastLine = null;
         const strip = document.getElementById('move-strip');
         if (strip) { strip.classList.remove('is-line'); strip.removeAttribute('aria-label'); }
         if (MoveProgress.last) MoveProgress.update(...MoveProgress.last);
