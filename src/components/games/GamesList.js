@@ -287,12 +287,23 @@ export class GamesList {
 
     bindPlatformEvents() {
         const platformTags = document.querySelectorAll('.three-tag-layout .tag');
+        // The three platform buttons were plain list items: no name for screen readers, no keyboard
+        const markSelected = sel => platformTags.forEach(t => {
+            t.classList.toggle('selected', t === sel);
+            t.setAttribute('aria-selected', String(t === sel));
+        });
+        platformTags.forEach(tag => {
+            tag.setAttribute('role', 'tab');
+            tag.setAttribute('tabindex', '0');
+            tag.setAttribute('aria-selected', String(tag.classList.contains('selected')));
+            tag.querySelector('svg')?.setAttribute('aria-hidden', 'true');
+            tag.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tag.click(); }
+            });
+        });
         platformTags.forEach((tag, index) => {
             tag.addEventListener('click', () => {
-                // Remove selected class from all tags
-                platformTags.forEach(t => t.classList.remove('selected'));
-
-                tag.classList.add('selected');
+                markSelected(tag);
                 
                 // Update selected platform
                 if (index === 0) {
