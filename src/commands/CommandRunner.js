@@ -108,7 +108,8 @@ export class CommandRunner {
             // is only mentioned ("the knight on c6") never pulls in more of the game (live run 2026-12-19)
             let upTo = -1;
             for (let k = (v ? v.moves.length : 0) + 1; isGame && at >= 0 && k <= 6 && at + k < main.length; k++) {
-                if (!named.has(sanDest(main[at + k].move.san))) break;
+                const d = sanDest(main[at + k].move.san);
+                if (!named.has(d) || drawn.has(d)) break;   // a square the block already draws is that move's mention
                 upTo = k;
             }
             if (upTo > (v ? v.moves.length : 0)) {
