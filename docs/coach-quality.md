@@ -142,6 +142,11 @@ dossier's book line (the real coach uses its opening tool).
   sentences the bubble keeps.
 - Grader: a line answer may also run 15 words over when its last sentence names a board move.
 
+## Round 17: thirteenth live run (2026-12-19, 17 of 18 passed)
+- The one fail: "show before 12. O-O" was rejected because the game's move 12 was Qxb7. "Show before"
+  names the position before that move number, which is the same whatever move follows, so it is now
+  accepted; "show 12. O-O" (after the move) is still checked against the game.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.

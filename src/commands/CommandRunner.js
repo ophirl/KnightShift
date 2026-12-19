@@ -199,7 +199,9 @@ export class CommandRunner {
         if (i < 0) throw new Error(`the game has no move ${label}`);
         const bare = s => s.replace(/[+#!?]/g, '').replace(/0/g, 'O');
         const played = line[i].move.san;
-        if (bare(san) !== bare(played)) throw new Error(`the game's ${label} was ${played}, not ${san}`);
+        // "show before 12. O-O" names the position before move 12, which is the same whatever move follows
+        // (live test 2026-12-19: the coach named its own line's move, not the game's)
+        if (bare(san) !== bare(played) && !before) throw new Error(`the game's ${label} was ${played}, not ${san}`);
         return before ? i - 1 : i;
     }
 
