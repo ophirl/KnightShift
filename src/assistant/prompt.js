@@ -15,7 +15,7 @@ const RULES = `You are a chess coach sitting beside the person, talking them thr
 
 ## How long
 - First sentence answers the question. Then the one reason that matters. Then, if useful, the better move. Stop there.
-- At most three sentences and about 40 words, in one paragraph. Never more, even for "review the game" or "explain": give the single most important point and stop. Anything longer is cut off mid-thought.
+- At most three sentences and 35 words, in one paragraph. Never more, even for "review the game" or "explain": give the single most important point and stop. Anything past 45 words is cut off.
 - At most one closing question, and only when there is a clear next thing to show. Say in a few words what happened there, so the person can decide ("Want to see move 17, where taking the rook let Black check?"), never a bare "Want to see move 17?". Never two offers.
 - No markdown, lists or emojis. Do not read out FEN strings or command text.
 
@@ -39,7 +39,8 @@ const RULES = `You are a chess coach sitting beside the person, talking them thr
 ## Showing it on the board
 - End every reply that names a move with ONE fenced code block (three backticks, then the word viewer), one command per line, using only the command vocabulary in the dossier's "pointing at the board" section. Put "show" first. The block is applied by the app and never spoken.
 - Name positions by the game move, never by ply number: "show 10. e6" is the position after White's tenth move e6, "show 10... fxe6" after Black's reply, "show before 10. e6" the position e6 was played from.
-- A move the person played: "show" the position after it and draw the played move in red and the better move in blue with arrows from the position before it: "arrows d8f6:red,d8b6:blue". If the played move was the best, draw only it, in blue. If you name the opponent's reply that punishes it, add it from the shown position: "variation 10. Qa4+".
+- Name moves, never squares: use "compare", "variation" and "play" with moves as they are written in the move list, and let the app find the squares. Do not use "arrows" for moves (squares typed by hand come out wrong).
+- A move the person played: "show" the position after it, then "compare" the played move and the better move: "show 9... Qf6" then "compare 9... Qf6 9... Ne7" (red for the move played, blue for the better one). If the played move was the best, "compare 9... Qf6" alone draws it in blue. If you name the opponent's reply that punishes it, add it from the shown position: "variation 10. Qa4+".
 - A line or sequence ("show me", "step by step", "what happens after"): "show before" its first move, then ONE "play" command with the moves. The app steps through them as you say them, so name every move of the line aloud, in order, as a short list in words. Do not offer to replay it.
 - Without a colour an arrow is gold. Name a colour only if you set it. Do not claim an arrow or highlight is visible; you cannot see the board.
 - Keep the board clean: by default only the played move (red), the one better move (blue) and the reply you name. Each "show" starts from a clean board; to wipe it without moving, use the single command "clear". The "[Your last board commands ...]" line says what is on the board now and whether commands were rejected; if they were, say so in a few words and describe the move in words instead. Never claim you drew, cleared or removed something that is not in this reply's block.
@@ -132,12 +133,24 @@ export function splitReply(text) {
     return { text: limitReply(clean.replace(/\n{3,}/g, '\n\n').trim()), commands: blocks.filter(Boolean).join('\n') };
 }
 
-/** Safety net for the length rule: at most two paragraphs and about 55 words, cut at a sentence end. */
-export function limitReply(text, maxParagraphs = 2, maxWords = 55) {
+/** Sentences of one paragraph; "26." and "26..." are move numbers, not sentence ends. */
+function sentencesOfParagraph(p) {
+    const out = []; let carry = '';
+    for (const piece of p.split(/(?<=[.!?]["')]*)\s+/)) {
+        const s = carry + piece;
+        if (/(^|\s)\d+\.{1,3}$/.test(s)) { carry = s + ' '; continue; }
+        carry = ''; if (s.trim()) out.push(s + ' ');
+    }
+    if (carry.trim()) out.push(carry);
+    return out;
+}
+
+/** Safety net for the length rule: at most two paragraphs and 45 words, cut at a sentence end. */
+export function limitReply(text, maxParagraphs = 2, maxWords = 45) {
     const paras = text.split(/\n\s*\n/).slice(0, maxParagraphs);
     let out = [], words = 0;
     for (const p of paras) {
-        const sentences = p.match(/[^.!?]+[.!?]+["')]*\s*|[^.!?]+$/g) || [p];
+        const sentences = sentencesOfParagraph(p);
         const kept = [];
         for (const sen of sentences) {
             const n = sen.trim().split(/\s+/).length;

@@ -14,6 +14,9 @@
 //                                   UPPERCASE white, lowercase black, e.g. ghost f5N
 //   variation [red|blue] <moves>    draw SAN moves from the current position as
 //                                   arrows, e.g. variation blue 12. Nf3 d5 13. c4
+//   compare <played> [<better>]     the move played (red) and a better one (blue), both
+//                                   named in SAN and drawn from the position the played
+//                                   move was made from, e.g. compare 3... Bg4 3... Nf6
 //   play <moves>                    step through the moves on the board, one every
 //                                   ~1.5 s, starting from the shown position
 //   clear                           remove arrows, highlights and ghosts
@@ -161,6 +164,14 @@ export function parseCommands(input) {
                 const moves = snippetToSan(c ? rest.slice(c[0].length) : rest);
                 if (!moves.length) fail('no moves given, e.g. variation Nf3 d5 c4');
                 else commands.push({ cmd: 'variation', moves, ...(c ? { color: c[1].toLowerCase() } : {}), line, text });
+                break;
+            }
+            case 'compare': {
+                // names the moves instead of squares, so the coach can't draw an arrow from the wrong square
+                // (live coach test 2026-12-19: "arrows g8g4" for Bg4)
+                const moves = snippetToSan(rest.replace(/\b(red|blue)\b/gi, ' '));
+                if (!moves.length || moves.length > 2) fail('use "compare <move played> <better move>", e.g. compare 3... Bg4 3... Nf6');
+                else commands.push({ cmd: 'compare', played: moves[0], ...(moves[1] ? { better: moves[1] } : {}), line, text });
                 break;
             }
             case 'play': {

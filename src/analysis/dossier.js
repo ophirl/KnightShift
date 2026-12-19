@@ -278,6 +278,7 @@ export function dossierToMarkdown(d, { verbose = false } = {}) {
     out.push('arrows d4f5:blue          optional arrow colour, red or blue');
     out.push('highlight f5,e4           highlight squares');
     out.push('ghost f5N                 translucent piece: UPPERCASE = white, lowercase = black (f5N white knight, c6n black knight)');
+    out.push('compare 12. Nf3 12. c4    the move played (red) and a better one (blue), named as moves, drawn from the position it was played from');
     out.push('variation 12. Nf3 d5      draw these moves as arrows from the shown position');
     out.push('play 12. Nf3 d5 13. c4    step through these moves on the board one by one (about every 1.5 s) from the shown position');
     out.push('clear                     remove arrows, highlights and ghosts');

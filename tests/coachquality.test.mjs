@@ -9,7 +9,7 @@ import { buildSystem, limitReply, splitReply } from '../src/assistant/prompt.js'
 import { SpokenTextFilter, speakable } from '../src/assistant/speech.js';
 
 let fails = 0;
-const t = (name, fn) => { try { fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '-', e.message); } };
+const tests = []; const t = (name, fn) => tests.push([name, fn]);
 const load = f => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
 
 const golden = load('./coach/golden-replies.json').replies;
@@ -62,6 +62,20 @@ t('board sync: a drawn move must be named, and a named arrow colour must exist',
     assert.ok(has(boardSyncIssues('The blue arrow shows queen to f6.', 'show 9... Qf6\narrows d8f6:red'), 'board', /blue arrow/));
     assert.ok(has(boardSyncIssues('Knight to f3 develops.', ''), 'board', /shows nothing/));
 });
+t('compare draws the played and better moves from the position before, by name', async () => {
+    const { parseCommands } = await import('../src/commands/parser.js');
+    const { commands, errors } = parseCommands('show 9... Qf6\ncompare 9... Qf6 9... Ne7\nvariation 10. Qa4+');
+    assert.deepEqual(errors, []);
+    assert.deepEqual(commands[1], { cmd: 'compare', played: 'Qf6', better: 'Ne7', line: 2, text: 'compare 9... Qf6 9... Ne7' });
+    assert.deepEqual(boardSyncIssues('Queen to f6 was the decisive mistake. White answers queen to a4, check. Better was knight to e7.', 'show 9... Qf6\ncompare 9... Qf6 9... Ne7\nvariation 10. Qa4+'), []);
+    assert.ok(parseCommands('compare').errors.length && parseCommands('compare a b c').errors.length);
+});
+t('the length cut never breaks a sentence at a move number (live test 2026-12-19: "Better was 3...")', () => {
+    const out = limitReply('Bishop to g4 gave White an edge that Black did not need to give at all in this quiet opening position. After 4. dxe5 Bxf3 5. Qxf3 dxe5, White is clearly better with the bishop pair. White then plays 6. Bc4, aiming at f7. Better was 3... Nf6.');
+    assert.ok(!/(^|\s)\d+\.{1,3}$/.test(out.trim()), out);
+    assert.ok(out.length > 20, 'something is kept');
+    assert.ok(out.split(/\s+/).length <= 45);
+});
 t('moves are read from words and from notation', () => {
     assert.deepEqual(mentionedMoves('Rook takes d4, then queen to c6 and 27. Qxc6 or exf4.').sort(), ['c6', 'd4', 'f4']);
     assert.deepEqual(mentionedMoves('Your knight on b4 was loose. Want to see queen to a4?'), [], 'piece placement and a closing question are not moves');
@@ -75,7 +89,7 @@ t('rules ask for chess talk, not engine talk', () => {
         assert.doesNotMatch(rules, bad);
 });
 t('rules set one length, one move per reply, and the board rule both ways', () => {
-    assert.match(rules, /At most three sentences and about 40 words/);
+    assert.match(rules, /At most three sentences and 35 words/);
     assert.match(rules, /Explain one game move per reply/);
     assert.match(rules, /Every move you name in words must be drawn on the board in that same reply, and everything you draw must be named in words/);
     assert.match(rules, /Do not preach/);
@@ -99,4 +113,5 @@ t('the voice stops where the bubble stops (2026-12-18T2332: four sentences shown
     assert.equal(spoken.length, bubble.split(/(?<=[.!?])\s+/).length, `bubble: ${bubble}`);
 });
 
+for (const [name, fn] of tests) { try { await fn(); console.log('ok  ', name); } catch (e) { fails++; console.log('FAIL', name, '-', e.message); } }
 if (fails) { console.log(`${fails} failed`); process.exit(1); }
