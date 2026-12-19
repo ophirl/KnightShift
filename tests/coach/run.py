@@ -72,6 +72,7 @@ def expose_runner(route):
     src = src.replace("const start = this._fen();", "const start = this._fen(); window.__playLine = { start, moves };", 1)
     route.fulfill(content_type='text/javascript', body=src)
 
+LAST_RAW = ['']  # the whole streamed reply of the last question, for the report
 CAPTURED = []  # every answer body from the API during the current question (all tool rounds)
 
 def capture_api(route):
@@ -114,6 +115,7 @@ def ask(page, case):
             raw = reply_from_stream(CAPTURED)
             split = page.evaluate("async (raw) => { const m = await import('/src/assistant/prompt.js'); return m.splitReply(raw); }", raw)
             ran = page.evaluate("() => window.__cr && window.__cr.lastCommands")   # what the board really ran
+            LAST_RAW[0] = raw
             return split['text'], (ran if ran is not None else split['commands']), page.inner_text('#coach-status')
     return '', '', 'TIMED OUT'
 
@@ -188,7 +190,7 @@ try:
             failed += bool(fails)
             verdict = 'FAIL' if fails else 'check' if warns else 'pass'
             rows.append(f"| {case['id']} | {verdict} | {'; '.join(fails + warns)} |")
-            details.append(f"## {case['id']}: {verdict}\n\n**Asked:** {case['say']}\n\n**Coach:** {reply}\n\n**Board commands (as run):** {commands.replace(chr(10), ' | ') or 'none'}\n\n**Board:** ply {state['ply']}, arrows: {', '.join(state['arrows']) or 'none'}\n\n**Status:** {status}\n\n![board]({case['id']}.png)\n")
+            details.append(f"## {case['id']}: {verdict}\n\n**Asked:** {case['say']}\n\n**Coach:** {reply}\n\n**Board commands (as run):** {commands.replace(chr(10), ' | ') or 'none'}\n\n**Board:** ply {state['ply']}, arrows: {', '.join(state['arrows']) or 'none'}\n\n**Status:** {status}\n\n<details><summary>Raw reply</summary>\n\n```\n{LAST_RAW[0].replace('```', "'''")}\n```\n</details>\n\n![board]({case['id']}.png)\n")
             print(case['id'], verdict, '; '.join(fails + warns), flush=True)
             if re.search(r'rejected the key|not allowed|no credit|spend limit', status, re.I):
                 stopped = status
