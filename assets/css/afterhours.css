@@ -698,3 +698,7 @@ label.setting-sub-label { cursor: pointer; -webkit-tap-highlight-color: transpar
     .thumb-caption .stage-chip.gain { background: #2f6fd1; }
     .thumb-caption .thumb-best { color: var(--ah-muted); font-size: 13px; }
 }
+
+/* How far the analysis is, in the thin line at the top */
+.analysis-overlay .progress-percentage { margin: 0; color: var(--ah-lamp-text); font-family: var(--ah-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+.analysis-overlay .progress-percentage:empty { display: none; }

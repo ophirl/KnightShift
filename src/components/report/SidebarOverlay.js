@@ -49,6 +49,13 @@ export const funFacts = [
     `If you have a fun fact, please send it to me! Please. I need more.`
 ];
 
+/** "40%", clamped to 0-100 and rounded; empty before the analysis has a number. */
+export function progressLabel(percentage) {
+    const n = Number(percentage);
+    if (!Number.isFinite(n)) return '';
+    return `${Math.max(0, Math.min(100, Math.round(n)))}%`;
+}
+
 export class SidebarOverlay {
     static overlay = null;
     static factIntervalId = null;
@@ -132,11 +139,8 @@ export class SidebarOverlay {
         if (this.isAnalysisOverlayActive) {
             $('.analysis-progress-bar').css('width', `${percentage}%`);
             
-            let progressText = `${Math.round(percentage)}% complete`;
-            if (typeof progress === 'object' && progress?.depth) {
-                progressText += ` (Depth ${progress.depth}/${progress.targetDepth})`;
-            }
-            $('.progress-percentage').text(progressText);
+            // How far the analysis is, next to "Stockfish is analyzing your game..." in the thin top line
+            $('.progress-percentage').text(progressLabel(percentage));
         }
 
         // Hide overlay when complete
