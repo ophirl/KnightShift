@@ -311,13 +311,24 @@ export class CommandRunner {
 
     /** Draws a line of moves as arrows. The board stays on the position the line starts from. */
     _variation(moves, color) {
-        const chess = new Chess(this._fen());
-        const arrows = moves.map(san => {
-            let mv;
-            try { mv = chess.move(san); } catch (e) { mv = null; }
-            if (!mv) throw new Error(`"${san}" is not a legal move here`);
-            return { from: mv.from, to: mv.to, color };
-        });
-        this._drawArrows(arrows);
+        const line = (fen, sans) => {
+            const chess = new Chess(fen);
+            return sans.map(san => {
+                let mv;
+                try { mv = chess.move(san); } catch (e) { mv = null; }
+                if (!mv) throw new Error(`"${san}" is not a legal move here`);
+                return { from: mv.from, to: mv.to, color };
+            });
+        };
+        try { return this._drawArrows(line(this._fen(), moves)); } catch (e) {
+            // A line that starts a move or two later in the game (after "compare" went back to the
+            // mistake, live test 2026-12-19): draw the game moves that lead to it as well.
+            const tree = this.ui.moveTree, main = tree.mainline, at = this.detached ? -1 : main.indexOf(tree.currentNode);
+            for (let k = 1; at >= 0 && k <= 2 && at + k < main.length; k++) {
+                const lead = main.slice(at + 1, at + 1 + k).map(n => n.move.san);
+                try { return this._drawArrows(line(this._fen(), [...lead, ...moves])); } catch (e2) { /* try one more */ }
+            }
+            throw e;
+        }
     }
 }
