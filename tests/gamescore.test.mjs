@@ -1,6 +1,6 @@
 // Game accuracy, average centipawn loss and estimated Elo (src/classification/gameScore.js).
 import assert from 'node:assert/strict';
-import { parseRating, gameAccuracy, averageCpl, eloFromAverageCpl, averageCplFromElo, estimateElo } from '../src/classification/gameScore.js';
+import { parseRating, gameAccuracy, averageCpl, eloFromAverageCpl, averageCplFromElo, estimateElo, whiteWinPercent, winDropAccuracy, accuracyFromWinPercents, reportAccuracy } from '../src/classification/gameScore.js';
 
 // ratings from PGN headers
 assert.equal(parseRating('1500'), 1500);
@@ -46,5 +46,38 @@ const typical = estimateElo(40, '1500');
 assert.ok(typical > 1300 && typical < 1700, `typical ${typical}`);
 // the opponent's rating is used when the player has none
 assert.equal(estimateElo(40, '?', '1800'), estimateElo(40, '1800'));
+
+// report accuracy: Lichess-style (volatility-weighted mean and harmonic mean of per-move accuracies)
+assert.equal(whiteWinPercent({ type: 'cp', score: 0 }), 50);
+assert.ok(whiteWinPercent({ type: 'cp', score: 300 }) > 80);
+assert.equal(whiteWinPercent({ type: 'mate', score: 3 }), whiteWinPercent({ type: 'cp', score: 5000 }));
+assert.ok(winDropAccuracy(50, 50) > 99.9 && winDropAccuracy(50, 50) <= 100);
+assert.ok(winDropAccuracy(80, 30) < 15);
+assert.deepEqual(accuracyFromWinPercents([50]), { white: 0, black: 0 });
+{
+    // the same flawless play from both sides
+    const even = accuracyFromWinPercents([50, 50, 50, 50, 50]);
+    assert.ok(even.white > 0.99 && even.black > 0.99);
+    // one big blunder among many good moves pulls the number down well below the plain average
+    const wins = [50]; for (let i = 0; i < 40; i++) wins.push(50);
+    wins.push(15); for (let i = 0; i < 9; i++) wins.push(15);
+    const r = accuracyFromWinPercents(wins);
+    const plain = (20 * 100 + winDropAccuracy(50, 15) + 4 * 100) / 25 / 100;
+    assert.ok(r.white < plain - 0.03, `white ${r.white} vs plain ${plain}`);
+    assert.ok(r.black > 0.99, 'Black made no mistakes');
+}
+{
+    const L = (score, type = 'cp') => [{ id: 1, score, type }];
+    const moves = [{ move: 'e4', lines: L(30) }, { move: 'f6', lines: L(400) }, { move: 'Qh5+', lines: L(420) }];
+    const r = reportAccuracy(moves, L(20));
+    assert.ok(r.white > 0.95 && r.black < r.white, JSON.stringify(r));
+    // a mating move has no engine line afterwards: the mover gets full marks for it
+    const mate = reportAccuracy([{ move: 'e4', lines: L(30) }, { move: 'f6', lines: L(1, 'mate') }, { move: 'Qh5#', lines: [] }], L(20));
+    assert.ok(mate.white > 0.95, JSON.stringify(mate));
+    assert.deepEqual(reportAccuracy([], L(20)), { white: 0, black: 0 });
+    // moves without engine lines (an old saved report) fall back to the plain average
+    const old = reportAccuracy([{ move: 'e4', moveAccuracy: 1 }, { move: 'e5', moveAccuracy: 0.5 }]);
+    assert.deepEqual(old, { white: 1, black: 0.5 });
+}
 
 console.log('game score tests passed');

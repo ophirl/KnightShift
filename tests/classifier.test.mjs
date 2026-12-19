@@ -131,4 +131,53 @@ test('opening book: only moves whose whole line is in the book are theory', () =
     assert.equal(book.cls.type, 'theory');
 });
 
+// Closer to Chess.com's Game Review (a 700-rated game whose review showed two fake brilliants and too many "Best")
+const NE5_BEFORE = 'rn2k1nr/p1pp1pp1/1p1bp2p/5q2/3P4/2P2N2/PP1NB2P/R1BQKR2 w Qkq - 0 15';
+const BE3_BEFORE = 'rn2k1nN/p1pp2p1/1p2p2p/8/3P4/2P3b1/PP2BR2/R1BQKNq1 w Qq - 5 20';
+
+test('a knight that can only be traded (bishop takes, pawn takes back) is not a sacrifice', () => {
+    const p = play(['Ne5'], NE5_BEFORE);
+    assert.ok(MoveClassifier.exchangeGain(p.fen, 'e5') < 2);
+    assert.equal(MoveClassifier.isRealSacrifice(p.fen, p.prevFen, 'e5', p.uci), false);
+    const { cls } = classify({ sans: ['Ne5'], fen: NE5_BEFORE, prevLines: [line(1, 300, 'cp', 'f3e5'), line(2, 120)], lines: [line(1, 310), line(2, 290)] });
+    assert.notEqual(cls.type, 'brilliant');
+});
+
+test('defending a rook that was already en prise is not a sacrifice of it', () => {
+    const p = play(['Be3'], BE3_BEFORE);
+    assert.equal(MoveClassifier.exchangeGain(p.prevFen, 'f2'), 5, 'the rook was hanging before the move');
+    assert.equal(MoveClassifier.isRealSacrifice(p.fen, p.prevFen, 'f2', p.uci), false);
+    const { cls } = classify({ sans: ['Be3'], fen: BE3_BEFORE, prevLines: [line(1, 200, 'cp', 'c1e3'), line(2, -100)], lines: [line(1, 210), line(2, 190)] });
+    assert.notEqual(cls.type, 'brilliant');
+});
+
+test('a bishop put where it is taken for nothing is a real sacrifice; one already attacked is not', () => {
+    // 1.d4 g6 2.Bh6: the knight and the f8 bishop can take it and nothing takes back
+    const p = play(['d4', 'g6', 'Bh6']);
+    assert.equal(MoveClassifier.exchangeGain(p.fen, 'h6'), 3);
+    assert.equal(MoveClassifier.isRealSacrifice(p.fen, p.prevFen, 'h6', p.uci), true);
+    // 1.e4 d5 2.Bb5+ c6 3.Ba4 b5: the a4 bishop is attacked; a later quiet move only leaves it there
+    const q = play(['e4', 'd5', 'Bb5+', 'c6', 'Ba4', 'b5']);
+    const r = play(['Nf3'], q.fen);
+    assert.ok(MoveClassifier.exchangeGain(r.fen, 'a4') >= 2);
+    assert.equal(MoveClassifier.isRealSacrifice(r.fen, r.prevFen, 'a4', r.uci), false, 'it was already attacked before Nf3');
+});
+
+test('a non-top move that loses next to nothing is Excellent, not Best', () => {
+    const { cls } = classify({ sans: ['e4', 'c5', 'Nc3'], prevLines: [line(1, 30, 'cp', 'g1f3'), line(2, 28, 'cp', 'b1c3')], lines: [line(1, 29), line(2, 20)] });
+    assert.equal(cls.type, 'excellent');
+});
+
+test('getting out of check is never Great, even when it is the only good move', () => {
+    // 1.e4 e5 2.f3 Qh4+ 3.g3: the only move that does not lose
+    const { cls } = classify({ sans: ['g3'], fen: play(['e4', 'e5', 'f3', 'Qh4+']).fen, prevLines: [line(1, -100, 'cp', 'g2g3'), line(2, -900, 'cp', 'e1e2')], lines: [line(1, -100), line(2, -150)] });
+    assert.notEqual(cls.type, 'great');
+});
+
+test('taking back a queen is not Great', () => {
+    // 1.d4 d5 2.c4 dxc4 3.Qa4+ Qd7 4.Qxd7+: taking back the queen is the only move
+    const { cls } = classify({ sans: ['Nxd7'], fen: play(['d4', 'd5', 'c4', 'dxc4', 'Qa4+', 'Qd7', 'Qxd7+']).fen, prevLines: [line(1, 0, 'cp', 'b8d7'), line(2, -300, 'cp', 'c8d7')], lines: [line(1, 0), line(2, -20)] });
+    assert.notEqual(cls.type, 'great');
+});
+
 console.log(`classifier tests passed (${passed})`);

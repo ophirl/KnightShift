@@ -21,6 +21,12 @@ const GAMES = {
 1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7
 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7
 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`,
+    // A 700-rated online game whose Chess.com Game Review showed 86.3 / 80.9 accuracy and no brilliant moves
+    club: `1. e4 b6 2. Nf3 Bb7 3. Ne5 Bxe4 4. Bc4 e6 5. f3 Qh4+ 6. g3 Qg5 7. d4 Bb4+ 8. c3 Qf5 9. g4 Bxf3
+10. Nxf3 Qe4+ 11. Be2 Bd6 12. Nbd2 Qxg4 13. Rg1 Qf5 14. Rf1 h6 15. Ne5 Qh3 16. Nxf7 Bxh2 17. Nxh8 Bg3+
+18. Rf2 Qh1+ 19. Nf1 Qg1 20. Be3 Nf6 21. Qd3 Ng4 22. Qg6+ Kd8 23. Qxg4 Bxf2+ 24. Bxf2 Qxg4 25. Bxg4 Nc6
+26. Bh4+ Kc8 27. Ng6 Kb7 28. Bf3 d5 29. O-O-O Rf8 30. Be2 Re8 31. Bb5 a6 32. Bxc6+ Kxc6 33. Ne5+ Kb7
+34. Ng3 Rf8 35. Nh5 g6 36. Nxg6 Rf5 37. Nhf4 h5 38. Nxe6 1-0`,
     // White pushes a pawn to promotion against a lone king.
     promotion: '[SetUp "0"]\n\n1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. d4 Nf6 5. Nf3 Bf5 6. Bc4 e6 7. Bd2 c6 8. Nd5 Qd8 9. Nxf6+ gxf6 *',
 };
@@ -91,6 +97,29 @@ await check('Opera game: the loser has real mistakes and lower accuracy, the win
     assert.deepEqual(r.moves.slice(0, 4).map(label), ['theory', 'theory', 'theory', 'theory']);
     // the final mate is never a mistake
     assert.ok(!BAD.has(label(r.moves.at(-1))), `17.Rd8# is ${label(r.moves.at(-1))}`);
+});
+
+await check('Opera game: the knight, rook and queen sacrifices are brilliant', async () => {
+    const r = await analyse('opera');
+    const at = san => label(r.moves.find(m => m.move === san));
+    assert.equal(at('Rxd7'), 'brilliant', '13.Rxd7');
+    assert.equal(at('Qb8+'), 'brilliant', '16.Qb8+ (the reply is forced)');
+});
+
+await check('club game: close to Chess.com\'s review (no fake brilliants, accuracy near 86 / 81)', async () => {
+    const r = await analyse('club');
+    sane(r);
+    assert.ok(!r.white.counts.brilliant && !r.black.counts.brilliant, `brilliants ${r.white.counts.brilliant} / ${r.black.counts.brilliant}`);
+    // Chess.com: 86.3 / 80.9. Engine and depth differ, so only a range is checked.
+    assert.ok(r.white.accuracy > 0.83 && r.white.accuracy < 0.93, `white ${r.white.accuracy}`);
+    assert.ok(r.black.accuracy > 0.76 && r.black.accuracy < 0.87, `black ${r.black.accuracy}`);
+    assert.ok(r.white.accuracy > r.black.accuracy);
+    // Chess.com: Best 16 / 13 and Excellent 10 / 10; "Best" is only the engine's top move
+    assert.ok(r.white.counts.excellent >= 6 && r.black.counts.excellent >= 6, `excellent ${r.white.counts.excellent} / ${r.black.counts.excellent}`);
+    assert.ok((r.white.counts.great || 0) <= 3 && (r.black.counts.great || 0) <= 3);
+    // getting out of check (6.g3) and taking back a queen (24...Qxg4) are not Great
+    assert.notEqual(label(r.moves[10]), 'great', '6.g3');
+    assert.notEqual(label(r.moves[47]), 'great', '24...Qxg4');
 });
 
 await check('Opera game: Elo estimate follows the given ratings and is never 1400 by default', async () => {
