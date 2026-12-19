@@ -135,7 +135,8 @@ export function splitReply(text) {
         return '';
     });
     const commands = blocks.filter(Boolean).join('\n');
-    return { text: limitReply(clean.replace(/\n{3,}/g, '\n\n').trim(), 2, undefined, commands ? blockSquares(commands) : null), commands };
+    const full = clean.replace(/\n{3,}/g, '\n\n').trim();
+    return { text: limitReply(full, 2, undefined, commands ? blockSquares(commands) : null), commands, full };
 }
 
 /** Sentences of one paragraph; "26." and "26..." are move numbers, not sentence ends. */
@@ -200,20 +201,20 @@ export const BOARD_SENTENCE_WORDS = 15;
  */
 export function limitReply(text, maxParagraphs = 2, maxWords = replyWordLimit(text), boardSquares = null) {
     const paras = text.split(/\n\s*\n/).slice(0, maxParagraphs);
-    let out = [], words = 0;
-    for (const p of paras) {
-        const sentences = sentencesOfParagraph(p);
-        const kept = [];
-        for (const sen of sentences) {
-            const n = sen.trim().split(/\s+/).length;
-            if (words + n > maxWords && (kept.length || out.length)) {
-                if (boardSquares && words + n <= maxWords + BOARD_SENTENCE_WORDS && [...namedSquares(sen)].some(q => boardSquares.has(q))) { kept.push(sen); words += n; }
-                words = Infinity; break;
-            }
-            kept.push(sen); words += n;
+    const all = paras.flatMap(p => sentencesOfParagraph(p).map(s => s.trim()).filter(Boolean));
+    const count = s => s.split(/\s+/).length;
+    const out = [];
+    let words = 0;
+    for (let i = 0; i < all.length; i++) {
+        const n = count(all[i]);
+        if (words + n > maxWords && out.length) {
+            // past the limit: keep the first later sentence that names a move the board shows, if it fits
+            // within BOARD_SENTENCE_WORDS more (live test 2026-12-19: "Better for Black was knight to e7.")
+            const keep = boardSquares && all.slice(i).find(s => words + count(s) <= maxWords + BOARD_SENTENCE_WORDS && [...namedSquares(s)].some(q => boardSquares.has(q)));
+            if (keep) out.push(keep);
+            break;
         }
-        if (kept.length) out.push(kept.join('').trim());
-        if (words === Infinity) break;
+        out.push(all[i]); words += n;
     }
     return out.join(' ');   // one paragraph in the bubble, the same shape every time (live test 2026-12-19)
 }
