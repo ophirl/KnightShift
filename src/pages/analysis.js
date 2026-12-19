@@ -117,8 +117,9 @@ $(document).ready(async () => {
 
         //GameLoader.matchGameURL()
 
-        console.log(gameData)
         resetLoadError();
+        // A game loaded from the list or the PGN box opens on the board, like a game link does
+        $('.tab-button[data-tab="coach"]').trigger('click');
         chessUI.load(gameData).catch(showLoadError);
         loadPlayerData(gameData.white, gameData.black);
     });
