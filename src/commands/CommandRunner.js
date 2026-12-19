@@ -235,7 +235,13 @@ export class CommandRunner {
      * until finished or until any other command or navigation stops them.
      */
     _play(moves) {
-        const start = this._fen();
+        // a line that starts with the move just shown (e.g. after "compare 17... Be6" went to it) is played
+        // from the position that move was made from (live test 2026-12-19)
+        const node = this.detached ? null : this.ui.moveTree.currentNode;
+        const bare = s => String(s).replace(/[+#!?]/g, '');
+        const fromBefore = node?.move?.before && moves.length && bare(node.move.san) === bare(moves[0]);
+        let start = this._fen();
+        if (fromBefore) { try { new Chess(start).move(moves[0]); } catch (e) { start = node.move.before; } }
         const chess = new Chess(start);
         const steps = moves.map(san => {
             let mv;

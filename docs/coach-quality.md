@@ -114,6 +114,13 @@ dossier's book line (the real coach uses its opening tool).
   moves said in words: 1949 of 2013 lines drawn, 0 wrong; placement-only sentences draw nothing.
 - Not covered: a line inside a `play` (step-by-step) answer; the steps would wipe it.
 
+## Round 13: ninth live run (2026-12-19, 15 of 18 passed, after side lines were drawn)
+- The spoken side lines were drawn where they came up; the three fails were other things. One was the
+  harness: a reply without a board block was graded against the last question's commands (now reset).
+  One was a `play` that started with the move a `compare` had just gone to (now played from before it).
+- Grader judgment: a game move from the last two plies, named as context ("Black's last move, knight to
+  d7, had left ..."), is not asked to be drawn; the piece already stands on that square.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.

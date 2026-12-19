@@ -49,6 +49,8 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
     check('a line said in words is drawn', [r.ply, r.lines.map(l => l.moves.join(' ')), r.ran.split('\n').pop()], [18, ['g5-f6 g7-f6 c4-a6 b7-a6'], 'variation Bxf6 gxf6 Bxa6 bxa6']);
     r = await run('show 9... b5\ncompare 9... b5 9... Na6', 'Pawn to b5 on move nine was the mistake; better was knight to a6. The knight on c3 and the bishop on g5 are both strong.');
     check('pieces named by square draw nothing more', [r.lines, r.arrows], [[], ['b7-b5 red', 'b8-a6 blue']]);
+    r = await run('show 15. Bxd7+\ncompare 15... Nxd7\nplay 15... Nxd7 16. Qb8+');
+    check('a line that starts with the move just compared plays from before it', [r.error, r.ran.split('\n').pop()], [null, 'play 15... Nxd7 16. Qb8+']);
     await b.close();
     process.exit(failed ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });
