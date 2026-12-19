@@ -73,7 +73,7 @@ def expose_runner(route):
     src = (ROOT / 'src/commands/CommandRunner.js').read_text()
     src = src.replace("board.on('clear'", "window.__cr = this; board.on('clear'", 1)
     src = src.replace("async run(text) {", "async run(text) { window.__lastCmds = String(text || ''); window.__playLine = null;", 1)
-    src = src.replace("const start = this._fen();", "const start = this._fen(); window.__playLine = { start, moves };", 1)
+    src = src.replace("const chess = new Chess(start);", "window.__playLine = { start, moves }; const chess = new Chess(start);", 1)
     route.fulfill(content_type='text/javascript', body=src)
 
 LAST_RAW = ['']  # the whole streamed reply of the last question, for the report
@@ -105,6 +105,7 @@ def reply_from_stream(bodies):
 
 def ask(page, case):
     CAPTURED.clear()
+    page.evaluate("() => { if (window.__cr) window.__cr.lastCommands = ''; }")   # a reply without a block runs nothing
     page.evaluate("() => { document.getElementById('coach-status').textContent = ''; }")
     page.fill('#coach-text', case['say'])
     page.press('#coach-text', 'Enter')
@@ -154,6 +155,11 @@ def check(page, case, reply, commands, status):
     # moves named but not drawn are checked by the standard below (replyCheck.js)
     grade = page.evaluate("""async (reply) => { const m = await import('/src/assistant/replyCheck.js');
         return m.gradeReply(reply[0], reply[1]).map(i => `${i.rule}: ${i.detail}`); }""", [reply, commands])
+    # a game move played just before the shown position, named as context ("Black's last move, knight to d7,
+    # had left ..."), is history the board already shows: the piece stands on its square
+    recent = page.evaluate("""() => { const t = window.__cr.ui.moveTree, m = t.mainline, i = m.indexOf(t.currentNode);
+        return [1, 2].map(k => m[i - k]?.move?.to).filter(Boolean); }""")
+    grade = [g for g in grade if not any(g == f'board: names a move to {sq} that is not drawn' for sq in recent)]
     fails += [f'standard: {g}' for g in grade]
     return state, fails, warns
 
