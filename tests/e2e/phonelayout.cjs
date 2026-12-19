@@ -159,6 +159,24 @@ async function checkPlainVisit(browser, vp) {
     if (!games) fail(where, 'did not open on the Games tab');
     else if (!m.search || m.search.bottom > m.bar.top - 4) fail(where, `the username field is hidden (bottom ${m.search && Math.round(m.search.bottom)}, move buttons at ${Math.round(m.bar.top)})`);
     else ok(where, 'username field on screen without scrolling');
+    // PGN tab: paste a game, load it, open it: it opens on the Coach tab with the full board
+    await page.click('#games-tab .tag:has-text("PGN")');
+    await page.fill('#pgn-textarea', PGN);
+    await page.click('.pgn-load-button');
+    const item = page.locator('.pgn-game-item').first();
+    await item.waitFor({ timeout: 10000 });
+    const label = await item.getAttribute('aria-label');
+    if (!label || !/against|with/.test(label)) fail(where, `game row has no spoken label: ${label}`);
+    else ok(where, `game row label: "${label}"`);
+    await item.click();
+    await page.waitForTimeout(600);
+    await page.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 300000 });
+    await page.waitForTimeout(300);
+    const after = await rects(page);
+    const coach = await page.$eval('.tab-button[data-tab="coach"]', el => el.classList.contains('active'));
+    if (!coach || after.panelUp) fail(where, 'a game opened from the list did not go to the Coach tab');
+    else ok(where, 'a game opened from the PGN list goes to the Coach tab and the full board');
+
     if (errors.length) fail(where, `page errors: ${errors.join(' | ')}`);
     await ctx.close();
 }

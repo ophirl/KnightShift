@@ -1,5 +1,6 @@
 import { Platform } from "./GameLoader.js";
 import { escapeHtml } from "../../utils/escapeHtml.js";
+import { gameLabel, resultWord, timeWord } from "./gameLabel.js";
 
 export const TimeControl = {
     ALL: 'all',
@@ -864,9 +865,14 @@ export class GamesList {
             ? `<div class="profile-picture-placeholder"></div>`
             : `<img class="profile-picture" src="./assets/placeholders/white_400.png" data-username="${escapeHtml(opponent.name)}">`;
 
+        // Words for screen readers and a long press: the icons alone (+, x, -) did not say what they meant
+        const label = escapeHtml(gameLabel(game.result, opponent.name, opponent.rating, game.timeControl));
+        const resultAttr = `role="img" aria-label="${escapeHtml(resultWord(game.result))}" title="${escapeHtml(resultWord(game.result))}"`;
+        const timeAttr = `role="img" aria-label="${escapeHtml(timeWord(game.timeControl))}" title="${escapeHtml(timeWord(game.timeControl))}"`;
+
         // Handle PGN games differently - they load directly without URL params
         const gameItemContent = game.platform === Platform.PGN ? `
-            <div class="game-item pgn-game-item" data-pgn="${encodeURIComponent(game.pgn)}">
+            <div class="game-item pgn-game-item" data-pgn="${encodeURIComponent(game.pgn)}" role="button" tabindex="0" aria-label="${label}">
                 <div class="left-side">
                     <div class="opponent">
                         ${profilePicture}
@@ -876,14 +882,14 @@ export class GamesList {
                 </div>
                 <div class="right-side">
                     <div class="accuracy">${displayAccuracy}</div>
-                    <div class="game-time">${timeIcons[game.timeControl] || timeIcons.other}</div>
-                    <div class="result ${game.result}">
+                    <div class="game-time" ${timeAttr}>${timeIcons[game.timeControl] || timeIcons.other}</div>
+                    <div class="result ${game.result}" ${resultAttr}>
                         ${resultIcons[game.result]}
                     </div>
                 </div>
             </div>
         ` : `
-            <a class="game-item" href="index.html?platform=${encodeURIComponent(game.platform)}&user=${encodeURIComponent(this.currentUsername)}&id=${encodeURIComponent(game.gameId)}">
+            <a class="game-item" aria-label="${label}" href="index.html?platform=${encodeURIComponent(game.platform)}&user=${encodeURIComponent(this.currentUsername)}&id=${encodeURIComponent(game.gameId)}">
                 <div class="left-side">
                     <div class="opponent">
                         ${profilePicture}
@@ -893,8 +899,8 @@ export class GamesList {
                 </div>
                 <div class="right-side">
                     <div class="accuracy">${displayAccuracy}</div>
-                    <div class="game-time">${timeIcons[game.timeControl] || timeIcons.other}</div>
-                    <div class="result ${game.result}">
+                    <div class="game-time" ${timeAttr}>${timeIcons[game.timeControl] || timeIcons.other}</div>
+                    <div class="result ${game.result}" ${resultAttr}>
                         ${resultIcons[game.result]}
                     </div>
                 </div>
@@ -926,6 +932,9 @@ export class GamesList {
                 // Trigger a custom event to load the game
                 window.dispatchEvent(new CustomEvent('loadPGNGame', { detail: gameData }));
             });
+        });
+        this.$container.find('.pgn-game-item').off('keydown').on('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(this).trigger('click'); }
         });
     }
 
