@@ -134,7 +134,8 @@ export function splitReply(text) {
         blocks.push(body.trim());
         return '';
     });
-    return { text: limitReply(clean.replace(/\n{3,}/g, '\n\n').trim()), commands: blocks.filter(Boolean).join('\n') };
+    const commands = blocks.filter(Boolean).join('\n');
+    return { text: limitReply(clean.replace(/\n{3,}/g, '\n\n').trim(), 2, undefined, commands ? blockSquares(commands) : null), commands };
 }
 
 /** Sentences of one paragraph; "26." and "26..." are move numbers, not sentence ends. */
@@ -169,7 +170,35 @@ export function longestMoveList(text) {
 export const REPLY_WORDS = 45, LINE_WORDS = 90;
 export const replyWordLimit = text => (longestMoveList(text) >= 4 ? LINE_WORDS : REPLY_WORDS);
 
-export function limitReply(text, maxParagraphs = 2, maxWords = replyWordLimit(text)) {
+/** Squares of the moves a sentence names, spoken ("rook to d8") or written ("Rd8#"). */
+export function namedSquares(sentence) {
+    const out = new Set(), s = String(sentence);
+    for (const m of s.matchAll(/\b(?:king|queen|rook|bishop|knight|pawn)(?:\s+(?:on|from)\s+[a-h][1-8])?\s+(?:to|takes(?:\s+on)?|captures(?:\s+on)?)\s+([a-h][1-8])/gi)) out.add(m[1].toLowerCase());
+    for (const m of s.matchAll(/\b[a-h]\s+(?:pawn\s+)?takes(?:\s+on)?\s+([a-h][1-8])/gi)) out.add(m[1].toLowerCase());
+    for (const m of s.matchAll(/(?:^|[\s(])(?:\d+\.{1,3}\s*)?(?:[KQRBN][a-h]?[1-8]?x?([a-h][1-8])|[a-h]x([a-h][1-8]))/g)) out.add((m[1] || m[2]).toLowerCase());
+    return out;
+}
+
+/** Squares the board block draws moves to (moves written in the commands). */
+export function blockSquares(commandsText) {
+    const out = new Set();
+    for (const line of String(commandsText || '').split('\n')) {
+        if (!/^\s*(compare|variation|play|show)\b/i.test(line)) continue;
+        for (const m of line.matchAll(/(?:^|\s)(?:\d+\.{1,3}\s*)?(?:[KQRBN][a-h]?[1-8]?x?|[a-h]x)?([a-h][1-8])(?:=[QRBN])?[+#]?(?=\s|$)/g)) out.add(m[1].toLowerCase());
+    }
+    return out;
+}
+
+/** How far past the limit one more sentence may run when it names a move the board shows. */
+export const BOARD_SENTENCE_WORDS = 15;
+
+/**
+ * Cuts a reply to the word limit at a sentence end. With the board block's squares, one more sentence
+ * is kept, up to BOARD_SENTENCE_WORDS over, when it names a move the board shows: otherwise the board
+ * shows a move the coach never says (live test 2026-12-19: "Then rook to d8 is checkmate" was cut while
+ * the board played Rd8#).
+ */
+export function limitReply(text, maxParagraphs = 2, maxWords = replyWordLimit(text), boardSquares = null) {
     const paras = text.split(/\n\s*\n/).slice(0, maxParagraphs);
     let out = [], words = 0;
     for (const p of paras) {
@@ -177,7 +206,10 @@ export function limitReply(text, maxParagraphs = 2, maxWords = replyWordLimit(te
         const kept = [];
         for (const sen of sentences) {
             const n = sen.trim().split(/\s+/).length;
-            if (words + n > maxWords && (kept.length || out.length)) { words = Infinity; break; }
+            if (words + n > maxWords && (kept.length || out.length)) {
+                if (boardSquares && words + n <= maxWords + BOARD_SENTENCE_WORDS && [...namedSquares(sen)].some(q => boardSquares.has(q))) { kept.push(sen); words += n; }
+                words = Infinity; break;
+            }
             kept.push(sen); words += n;
         }
         if (kept.length) out.push(kept.join('').trim());

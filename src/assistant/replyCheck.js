@@ -3,7 +3,7 @@
 // does not name). Pure functions, no browser APIs: used by the unit tests on saved replies, by the
 // live coach tests (tests/coach/run.py) and by the offline prompt rounds (tests/coach/grade.mjs).
 import { parseCommands } from '../commands/parser.js';
-import { replyWordLimit } from './prompt.js';
+import { replyWordLimit, namedSquares, blockSquares, BOARD_SENTENCE_WORDS } from './prompt.js';
 
 export const TARGET_WORDS = 45;     // the prompt asks for about 40; more than this is a fail
 export const MAX_SENTENCES = 4;     // the prompt asks for three
@@ -152,5 +152,12 @@ export function boardSyncIssues(text, commandsText) {
 
 /** Everything at once: the reply text (without its viewer block) and the block's commands. */
 export function gradeReply(text, commandsText = '') {
-    return [...styleIssues(text), ...boardSyncIssues(text, commandsText)];
+    let style = styleIssues(text);
+    // the app keeps one more sentence past the limit when it names a move the board shows (limitReply)
+    const sents = sentencesOf(text), last = sents[sents.length - 1] || '';
+    const before = words(sents.slice(0, -1).join(' '));
+    const board = blockSquares(commandsText);
+    if (sents.length > 1 && before <= TARGET_WORDS && words(text) <= replyWordLimit(text) + BOARD_SENTENCE_WORDS && [...namedSquares(last)].some(q => board.has(q)))
+        style = style.filter(i => !(i.rule === 'too long' && /words/.test(i.detail)));
+    return [...style, ...boardSyncIssues(text, commandsText)];
 }
