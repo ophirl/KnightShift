@@ -577,3 +577,64 @@ input[type="range"] { accent-color: var(--ah-lamp); }
 }
 #summary-key-moments .summary-key-btn:active { background-color: var(--ah-raised-2); }
 .summary-key-none { margin: 0; color: var(--ah-muted); font-size: 14px; text-align: center; }
+
+/*---------- More options menu ----------*/
+/* Real buttons with one outline icon each; on phones it opens from the right edge, inside the screen
+   (it used to be centred on the button and ran off the right edge, cutting its labels). */
+.quick-menu-item {
+    width: 100%;
+    margin: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+.quick-menu-item svg { width: 20px; height: 20px; flex: none; }
+.quick-menu-item:focus-visible { outline: 2px solid var(--ah-lamp); outline-offset: -2px; }
+.quick-menu-item.desktop-only-item { display: flex; }
+
+@media (max-width: 655px) {
+    .controls .quick-menu,
+    .controls .quick-menu.show {
+        left: auto;
+        right: 0;
+        bottom: calc(100% + 10px);
+        transform: none;
+        min-width: 0;
+        width: max-content;
+        max-width: calc(100vw - 24px);
+        padding: 6px;
+    }
+    .controls .quick-menu.show { animation: ahMenuIn 180ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .controls .quick-menu-item { padding: 10px 14px; gap: 14px; font-size: 15px; }
+    .controls .quick-menu-item svg { width: 20px; height: 20px; }
+    .controls .quick-menu-item span { white-space: nowrap; }
+    /* The move bar already has its own Flip button */
+    .quick-menu-item.desktop-only-item { display: none; }
+}
+@keyframes ahMenuIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .controls .quick-menu.show { animation: none; opacity: 1; } }
+
+/*---------- Settings switches ----------*/
+/* The checkbox behind each switch stays in the page (hidden from sight only), so screen readers and
+   keyboards can use it; the setting's name is its label, so a tap on the words flips it too. */
+.toggle-input {
+    display: block !important;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.toggle-input-container { position: relative; }
+.toggle-input:focus-visible + .toggle-label .toggle-slider { outline: 2px solid var(--ah-lamp); outline-offset: 2px; }
+label.setting-sub-label { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.setting-sub-item:has(.toggle-input) { min-height: 44px; }
