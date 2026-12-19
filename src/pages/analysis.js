@@ -51,7 +51,7 @@ function showLoadError(err) {
     const box = $('.analysis-overlay .analysis-content');
     box.find('h2').text('This game could not be analysed');
     box.find('p').first().text(`${msg}. Check the game (PGN) and load it again.`);
-    box.find('.analysis-progress, .fun-fact').hide();
+    box.find('.analysis-progress, .fun-fact, .progress-percentage').hide();
     $('.analysis-overlay').addClass('active');
 }
 
@@ -59,7 +59,7 @@ function showLoadingGame() {
     const box = $('.analysis-overlay .analysis-content');
     box.find('h2').text('Loading game');
     box.find('p').first().text('Fetching your game...');
-    box.find('.analysis-progress, .fun-fact').hide();
+    box.find('.analysis-progress, .fun-fact, .progress-percentage').hide();
     $('.analysis-overlay').addClass('active');
 }
 
@@ -67,7 +67,8 @@ function resetLoadError() {
     const box = $('.analysis-overlay .analysis-content');
     box.find('h2').text('Analyzing Game');
     box.find('p').first().text('Stockfish is analyzing your game...');
-    box.find('.analysis-progress, .fun-fact').show();
+    box.find('.analysis-progress, .fun-fact, .progress-percentage').show();
+    box.find('.progress-percentage').text('');
 }
 
 // Initialize the application when the document is ready
