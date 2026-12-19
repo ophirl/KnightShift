@@ -310,8 +310,9 @@ export class MoveClassifier {
         if (gain < 2) return false;
         if (!previousFen) return true;
         const movedTo = uciMove ? uciMove.slice(2, 4) : null;
+        // a piece that already stood where the opponent could win the exchange or more was not given up by this move
         const before = square === movedTo ? 0 : this.exchangeGain(previousFen, square);
-        return gain > before;
+        return before < 2;
     }
 
     /**

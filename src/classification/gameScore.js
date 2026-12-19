@@ -1,5 +1,6 @@
 // Game-level numbers shown in the report: accuracy, average centipawn loss and estimated Elo.
 // Pure functions (no browser APIs) so they can be unit-tested.
+import { WIN_STEEPNESS } from './winChance.js';
 
 /** A PGN rating header ("1500", "?", "-", "Unrated", undefined) as a number, or null when there is none. */
 export function parseRating(value) {
@@ -19,14 +20,15 @@ export function gameAccuracy(moves) {
     return sum / moves.length;
 }
 
-// Game accuracy as shown in the report, worked out the way Lichess does (Chess.com's own formula is not public):
-// each move's accuracy comes from how much it lowered the mover's chance of winning, then the game number is the
-// average of a volatility-weighted mean (moves in sharp positions count more) and a harmonic mean (one big mistake
-// pulls the number down). A plain average let a few blunders hide among many easy moves, so KnightShift showed
-// 91.9 / 90.0 where Chess.com showed 86.3 / 80.9 for the same game.
-// The chance-of-winning curve here is steeper than Lichess's 0.00368: fitted so that a reviewed 38-move game
-// between 700-rated players lands near Chess.com's numbers (one game, so treat it as a rough fit).
-export const ACCURACY_STEEPNESS = 0.006;
+// Game accuracy as shown in the report (Chess.com's own formula is not public). Each move's accuracy comes from how
+// much it lowered the mover's chance of winning (the same chance-of-winning curve the move labels use), and the game
+// number is the plain average of those. The only fitted number is how fast a move's accuracy falls as the drop grows.
+// Fitted on 34 games that Chess.com reviewed (24 of the owner's games around 700 and 10 titled-player blitz games
+// around 2500-3000, 2026-12-19, see tests/fixtures/chesscom-reviewed.json): about 5 points off Chess.com per player
+// on average, the same on both halves of the set and on both rating bands. An earlier fit on one game (PR 142) was
+// 7 points off on the 700-rated games. Re-check on that set before changing either number.
+export const ACCURACY_STEEPNESS = WIN_STEEPNESS;
+export const ACCURACY_DECAY = 0.17;
 
 /** White's chance of winning, 0 to 100, from an engine line ({type: 'cp'|'mate', score} from White's view). */
 export function whiteWinPercent(line, steepness = ACCURACY_STEEPNESS) {
@@ -35,10 +37,10 @@ export function whiteWinPercent(line, steepness = ACCURACY_STEEPNESS) {
     return 50 + 50 * (2 / (1 + Math.exp(-steepness * cp)) - 1);
 }
 
-/** One move's accuracy, 0 to 100, from the mover's chance of winning before and after it (Lichess's curve). */
-export function winDropAccuracy(before, after) {
+/** One move's accuracy, 0 to 100, from the mover's chance of winning before and after it (Lichess's curve shape). */
+export function winDropAccuracy(before, after, decay = ACCURACY_DECAY) {
     const drop = Math.max(0, before - after);
-    return Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * drop) - 3.1669 + 1));
+    return Math.max(0, Math.min(100, 103.1668 * Math.exp(-decay * drop) - 3.1669 + 1));
 }
 
 /**
@@ -46,32 +48,18 @@ export function winDropAccuracy(before, after) {
  * wins[0] is the start position, wins[i] the position after ply i. White moved on odd i.
  * Returns { white, black }; a side with no moves gets 0.
  */
-export function accuracyFromWinPercents(wins) {
-    const n = wins.length;
+export function accuracyFromWinPercents(wins, decay = ACCURACY_DECAY) {
     const result = { white: 0, black: 0 };
-    if (n < 2) return result;
-    const size = Math.max(2, Math.min(8, Math.floor((n - 1) / 10)));
-    const sides = { white: { acc: [], weight: [] }, black: { acc: [], weight: [] } };
-    for (let i = 0; i < n - 1; i++) {
+    const sums = { white: [0, 0], black: [0, 0] };
+    for (let i = 0; i < wins.length - 1; i++) {
         const whiteMoved = i % 2 === 0;
         const before = whiteMoved ? wins[i] : 100 - wins[i];
         const after = whiteMoved ? wins[i + 1] : 100 - wins[i + 1];
-        // how much the game was swinging around this move
-        const start = Math.max(0, Math.min(i - size + 1, n - size));
-        const window = wins.slice(start, start + size);
-        const mean = window.reduce((a, b) => a + b, 0) / window.length;
-        const sd = Math.sqrt(window.reduce((a, b) => a + (b - mean) ** 2, 0) / window.length);
-        const side = sides[whiteMoved ? 'white' : 'black'];
-        side.acc.push(winDropAccuracy(before, after));
-        side.weight.push(Math.max(0.5, Math.min(12, sd)));
+        const side = sums[whiteMoved ? 'white' : 'black'];
+        side[0] += winDropAccuracy(before, after, decay);
+        side[1]++;
     }
-    for (const key of ['white', 'black']) {
-        const { acc, weight } = sides[key];
-        if (acc.length === 0) continue;
-        const weighted = acc.reduce((s, a, i) => s + a * weight[i], 0) / weight.reduce((s, w) => s + w, 0);
-        const harmonic = acc.length / acc.reduce((s, a) => s + 1 / Math.max(1, a), 0);
-        result[key] = (weighted + harmonic) / 2 / 100;
-    }
+    for (const key of ['white', 'black']) if (sums[key][1]) result[key] = sums[key][0] / sums[key][1] / 100;
     return result;
 }
 
