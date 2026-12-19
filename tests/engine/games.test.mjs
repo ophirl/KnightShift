@@ -110,9 +110,10 @@ await check('club game: close to Chess.com\'s review (no fake brilliants, accura
     const r = await analyse('club');
     sane(r);
     assert.ok(!r.white.counts.brilliant && !r.black.counts.brilliant, `brilliants ${r.white.counts.brilliant} / ${r.black.counts.brilliant}`);
-    // Chess.com: 86.3 / 80.9. Engine and depth differ, so only a range is checked.
-    assert.ok(r.white.accuracy > 0.83 && r.white.accuracy < 0.93, `white ${r.white.accuracy}`);
-    assert.ok(r.black.accuracy > 0.76 && r.black.accuracy < 0.87, `black ${r.black.accuracy}`);
+    // Chess.com: 86.3 / 80.9. Engine and depth differ, so only a range is checked; the accuracy curve is fitted on
+    // 34 reviewed games (tests/chesscom-reviewed.test.mjs), not on this one, so this game may sit a few points off.
+    assert.ok(Math.abs(r.white.accuracy - 0.863) <= 0.06, `white ${r.white.accuracy}`);
+    assert.ok(Math.abs(r.black.accuracy - 0.809) <= 0.06, `black ${r.black.accuracy}`);
     assert.ok(r.white.accuracy > r.black.accuracy);
     // Chess.com: Best 16 / 13 and Excellent 10 / 10; "Best" is only the engine's top move
     assert.ok(r.white.counts.excellent >= 6 && r.black.counts.excellent >= 6, `excellent ${r.white.counts.excellent} / ${r.black.counts.excellent}`);

@@ -9,6 +9,13 @@ Live: GitHub Pages from `main`.
 - Local server for browser checks: `python3 -m http.server 8161 -d <dir containing a "centichess" symlink to this repo>`
 - Browser tests (Playwright, need the server): `node tests/e2e/<name>.cjs`
 
+- Accuracy and labels against Chess.com on 34 reviewed games: `node tests/chesscom-reviewed.test.mjs` (also in `run.mjs`)
+
+## Checking a fix (owner's rule)
+- A fix found on one example (one game, one position, one screen size) is checked on a wider set before it ships,
+  and the PR says on how many cases and with what numbers. Numbers fitted to data are fitted on a set, never on one
+  example. Details and the standing sets: `docs/testing.md`.
+
 ## Code style
 - Plain ES modules, jQuery for DOM, private `#fields` for state (the API key must stay private).
 - Pure logic goes in small exported functions with a unit test in `tests/`; DOM code stays thin.
