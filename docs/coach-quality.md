@@ -86,6 +86,11 @@ dossier's book line (the real coach uses its opening tool).
   added from the shown position. A variation that follows the better move is drawn from it. The live
   harness grades the commands as run (`lastCommands`), which is what the person sees.
 
+## Round 9: sixth live run (2026-12-19, 16 of 18 passed)
+- Left: a game line drawn two moves short of what was said (now extended to the last game move the text
+  names), and one answer that said "I think" and named the earlier move Bg5 without showing it (one-off;
+  the rules already cover both).
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.
