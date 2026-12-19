@@ -28,7 +28,10 @@ const has = (issues, rule, re) => issues.some(i => i.rule === rule && (!re || re
 t('engine talk is caught ("the engine preferred", "cost about 9.8 pawns", "+2.58", "by the numbers")', () => {
     for (const s of ['The engine preferred queen to b6.', 'That cost about 9.8 pawns.', 'The +2.58 is the score.', 'By the numbers, g6 was first.', 'I measured it at depth 14.'])
         assert.ok(has(styleIssues(s), 'engine talk'), s);
+    for (const s of ['That cost you about two pawns of advantage.', 'a swing of about four and a half pawns your way.', 'It keeps you far ahead, about twelve pawns.'])
+        assert.ok(has(styleIssues(s), 'engine talk'), 'score in words: ' + s);
     assert.ok(!has(styleIssues('You are a piece up and White is two pawns down.'), 'engine talk'));
+    assert.ok(!has(styleIssues('White wins a pawn, and you are a pawn up after that.'), 'engine talk'));
 });
 t('preaching, hedging and apologies are caught', () => {
     assert.ok(has(styleIssues('Before any capture, ask whether the move uncovers an attack.'), 'preachy'));
@@ -44,7 +47,8 @@ t('length: over about 45 words, more than four sentences or two paragraphs fails
 });
 t('focus: two separate game moves fail, the punishing reply and a closing offer do not', () => {
     assert.ok(has(styleIssues('Your 11... Rc8 lost time, and 3... Bg7 and 8... e5 were loose too.'), 'off point'));
-    assert.ok(!has(styleIssues('After 9... Qf6, 10. Qa4+ wins the knight. Want to see move 18 next?'), 'off point'));
+    assert.ok(!has(styleIssues('After 9... Qf6, 10. Qa4+ wins the knight. Want to see move 18, where you could win a rook?'), 'off point'));
+    assert.ok(has(styleIssues('Better was knight to e7. Want to see move 18 next?'), 'off point', /bare offer/), 'a bare offer says nothing about the move');
     assert.ok(has(styleIssues('Want to see it? Or move 18?'), 'off point'), 'two questions');
 });
 t('board sync: a named move must be drawn (transcript 2026-12-18T2332, queen to a4)', () => {

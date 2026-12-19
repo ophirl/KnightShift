@@ -17,7 +17,10 @@ const STYLE = [
         /\b(the )?engines?\b/i, /\bstockfish\b/i, /\bevaluat(e|es|ed|ion|ions)\b/i, /\bevals?\b/i, /\bcentipawns?\b/i,
         /\bdepth\b/i, /\bmeasured\b/i, /\b(by )?the numbers\b/i, /\bthe data\b/i, /\bdossier\b/i, /\bswing list\b/i,
         /\b(cost|costs|costing|lost|loses|losing|worth|swing of|dropped)\s+(you\s+)?(about\s+|around\s+|roughly\s+)?\d+(\.\d+)?\s+pawns?\b/i,
-        /(^|\s)[+-]\d+\.\d+\b/, /\b\d+\.\d+\s+pawns?\b/i, /\btop line\b/i, /\bengine line\b/i]],
+        /(^|\s)[+-]\d+\.\d+\b/, /\b\d+\.\d+\s+pawns?\b/i, /\btop line\b/i, /\bengine line\b/i,
+        // a score said in words (transcripts 2026-12-19T1308 and T1721)
+        /\bpawns?(?:'s)?\s+(?:of|in)\s+(?:your\s+|the\s+|his\s+|her\s+|white's\s+|black's\s+)?(?:advantage|value|lead|edge)\b/i,
+        /\b(?:swing|cost|costs|worth|lost|gave (?:up|back)|ahead|behind|lead)\b[^.?!]{0,30}\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+|a|half a)(?: and a half)?\s+pawns?\b(?! up| down| more| less| ahead)/i]],
     ['preachy', [
         /\balways\b/i, /\bremember to\b/i, /\bmake sure (to|you)\b/i, /\bask yourself\b/i, /\bthe lesson\b/i,
         /\bbefore (any|every|each) (move|capture|check)\b/i, /\bblunder[- ]check\b/i, /\bhabit\b/i, /\bthinking routine\b/i,
@@ -67,6 +70,9 @@ export function styleIssues(text) {
     if (sents.length > MAX_SENTENCES) issues.push({ rule: 'too long', detail: `${sents.length} sentences (target three)` });
     if (t.split(/\n\s*\n/).length > 1) issues.push({ rule: 'too long', detail: 'more than one paragraph' });
     if ((t.match(/\?/g) || []).length > 1) issues.push({ rule: 'off point', detail: 'more than one question or offer' });
+    // an offer to show another move says what happened there (transcript 2026-12-19T1721)
+    const bare = t.match(/\bwant to see (?:it|move \d+|move \w+)(?: next)?\s*\?/i);
+    if (bare) issues.push({ rule: 'off point', detail: `bare offer "${bare[0]}" (say what happens there)` });
     for (const [rule, pats] of STYLE) {
         for (const p of pats) {
             const m = t.match(p);

@@ -1,5 +1,5 @@
 {
- "note": "Coach replies as saved in the coach transcripts of 2026-12-17 and 2026-12-18 (before the rework), with their board commands. The grader must flag nearly all of them.",
+ "note": "Coach replies as saved in the coach transcripts of 2026-12-17 and 2026-12-18 (before the rework) and 2026-12-19 (after it: scores said in words, bare \"want to see move N\" offers), with their board commands. The grader must flag nearly all of them.",
  "replies": [
   {
    "report": "2026-12-17T1357",
@@ -315,6 +315,96 @@
    "report": "2026-12-18T2332",
    "reply": "Yes, that's right. The queen on f6 was the wrong square, and the engine preferred queen to b6. After queen to f6, White's queen to a4 comes with check and also attacks the knight on b4. I think queen to b6 would have kept that knight protected, but I haven't checked that line.",
    "board": "show 9... Qf6\narrows d8f6:red,d8b6:blue"
+  },
+  {
+   "report": "2026-12-19T1308",
+   "reply": "Your game turned on move 8. Knight to d2 left your knight on d4 without enough protection, and Black could have taken it with the knight from c6. That cost you about two pawns of advantage, and you were worse from there. Castling was better.",
+   "board": "show 8. Nd2\narrows b1d2:red,e1g1:blue\nvariation 8... Nxd4"
+  },
+  {
+   "report": "2026-12-19T1308",
+   "reply": "You stayed in book through move 3. That was 1.e4 e5 2.Nf3 Nc6 3.Bc4 h6, which is the Italian Game, Anti-Fried Liver Defense. Your 4.d4 isn't in the book, but that doesn't make it a mistake. It's a normal central break.",
+   "board": "show 4. d4\narrows d2d4:blue"
+  },
+  {
+   "report": "2026-12-19T1308",
+   "reply": "Not quite. Your game had Bc4 and Black's h6 before d4, so the book doesn't list it as a Scotch. The setup is close to the Scotch Gambit, which is 3.d4 exd4 4.Bc4. Your game reached a similar position by a different move order, with h6 added.",
+   "board": "show 4. d4\narrows d2d4:blue"
+  },
+  {
+   "report": "2026-12-19T1308",
+   "reply": "Your 4.d4 was a good move. White stood clearly better there, a bit more than a pawn up in value, and castling first was slightly less strong. After 4.d4 exd4 5.Nxd4, the line goes 5...Nf6 6.Nxc6 bxc6 7.e5, and White keeps the pressure.",
+   "board": "show before 4. d4\narrows d2d4:blue"
+  },
+  {
+   "report": "2026-12-19T1308",
+   "reply": "Here is the sequence from the position before 4.d4. White plays d4, Black takes on d4, White takes back with the knight, Black plays knight to f6, White takes on c6, Black takes with the b-pawn, and White plays e5. That leaves White clearly better.",
+   "board": "show before 4. d4\nplay 4. d4 exd4 5. Nxd4 Nf6 6. Nxc6 bxc6 7. e5"
+  },
+  {
+   "report": "2026-12-19T1308",
+   "reply": "Yes, 3...h6 was a mistake. It cost Black about a pawn and a half in value, going from roughly equal to clearly better for White. It spends a move on the rim pawn and doesn't develop a piece. Better was knight to f6.",
+   "board": "show 3... h6\narrows h7h6:red,g8f6:blue"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "You won, but the game turned on 3. Ne5, which left your e-pawn hanging. Black took it with bishop takes e4, and you went from slightly better to a pawn down. Knight to c3 was the better move. Black's later mistakes gave you the win.\n\nWant to see move 5 next?",
+   "board": "show 3. Ne5\narrows f3e5:red,b1c3:blue\nvariation 3... Bxe4"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "Move 5 is worth a look because 5. f3 was your next slip, worth about two pawns. It opened the e1-h4 diagonal, so Black answered with queen to h4, check, and you had almost no safe moves left. Castling was better.",
+   "board": "show 5. f3\narrows f2f3:red,e1g1:blue\nvariation 5... Qh4+"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "Good. After 5. f3 Black's best was knight to c6, but Black played queen to h4, check, which gave back about two pawns. Then you played g3 and the game swung your way after Black's queen to g5.\n\nIf you want, I can show the move that turned it around.",
+   "board": "show 6. g3\narrows d8h4:red,b8c6:blue"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "Black's queen to g5 on move 6 is the move that turned it. It left the queen loose and let you out of trouble, a swing of about four and a half pawns your way. Black's better move was queen to f6.\n\nWant to see move 14 next?",
+   "board": "show 6... Qg5\narrows h4g5:red,h4f6:blue"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "Move 14 is your rook retreat, rook to f1. It gave up about two and a half pawns of your advantage. Rook to g5 was better: it attacks Black's queen on f5, and your knight on f3 protects the rook.\n\nWant to see move 17 next?",
+   "board": "show 14. Rf1\narrows g1f1:red,g1g5:blue"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "Move 17 is when you took the rook with knight takes h8, and it cost about three and a half pawns of your lead. The knight was already safe on f7, and the capture let Black play bishop to g3, check. Better was queen to c2.",
+   "board": "show 17. Nxh8\narrows f7h8:red,d1c2:blue\nvariation 17... Bg3+"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "You gained most of it from Black's mistakes, and the biggest was 14... h6 right after your rook move. It left the queen on f5 facing your rook on f1. Knight to e5 then uncovered that attack and also hit f7. Black's better move was knight to e7.\n\nWant to see move 21 next?",
+   "board": "show 14... h6\narrows h7h6:red,g8e7:blue\nvariation 15. Ne5"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "Move 21 is your queen to d3, and it cost you about five pawns of your lead. Bishop to h5, check, was better. Do you want to see it?",
+   "board": "show 21. Qd3\narrows d1d3:red,e2h5:blue"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "Bishop to h5, check, keeps you far ahead, about twelve pawns. Black has to answer with bishop takes f2, check, and after bishop takes f2 the knight on g8 is still ready to take on g6. Queen to d3 kept a big lead too, but it gave up about five pawns of it.",
+   "board": "show before 21. Qd3\nplay 21. Bh5+ Bxf2+ 22. Bxf2 Qh1 23. Nxg6"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "Yes, bishop to f3 and then knight to g6 is a good plan, and you'd still be winning by a lot. Bishop to h5, check, was stronger, because it forces Black's king to move and your lead stays near twelve pawns.",
+   "board": "show before 21. Qd3\nplay 21. Bf3 d5 22. Qe2 h5 23. Ng6"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "Bishop to f3 can't go on to g6 in one move, because g6 isn't on a diagonal from f3. From f3 the bishop reaches g6 only through h5, so it takes three moves.",
+   "board": "show before 21. Qd3\narrows e2f3,f3h5,h5g6"
+  },
+  {
+   "report": "2026-12-19T1721",
+   "reply": "Yes, the idea of bringing the bishop to h5 and then g6 is sound, but going through f3 is the slow way. From e2 the bishop already reaches h5 with check, so the detour costs two moves.",
+   "board": "show before 21. Qd3\nplay 21. Bh5+ Kf8 22. Qf3 Nc6 23. Ng6+"
   }
  ]
 }

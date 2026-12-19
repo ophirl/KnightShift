@@ -33,6 +33,15 @@ number, a misheard square, a bare "why", a plan, the opening, a good move, a vag
 Result: 9 of 9 pass. Read by hand: claims checked against Stockfish are right; the opening answer used the
 dossier's book line (the real coach uses its opening tool).
 
+## Round 3: the real coach after the rework (transcripts 2026-12-19T1308 and T1721, Claude Sonnet 5.5 with tools)
+- "The engine" and "I measured" are gone, but 16 of 18 replies still fail once the grader also catches
+  scores said in words ("about two pawns of advantage", "a swing of four and a half pawns") and bare offers
+  ("Want to see move 14 next?", which the owner asked to have explained). Also too long (8: the offer is put
+  in a second paragraph) and moves named but not drawn (9).
+- The offline rounds (another Claude model without tools) were too kind: the real coach needs its own runs.
+- Changes: the rules forbid scores in words and ask every offer to say what happened at that move; the grader
+  catches both; today's replies were added to `tests/coach/saved-replies.json`.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.
