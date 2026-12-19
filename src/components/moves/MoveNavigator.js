@@ -33,6 +33,13 @@ export class MoveNavigator {
             if (target) this.handleTreeNodeClick(target);
         });
 
+        // A step on the Report's key-moment path jumps to that move
+        $(document).on("click", ".key-path-item", (e) => {
+            this.stopAutoplay();
+            const node = this.chessUI.moveTree.mainline[Number(e.currentTarget.dataset.index)];
+            if (node) this.handleTreeNodeClick(node);
+        });
+
         // Extra items in the quick menu (mobile only: the bar shows just flip / back / play / next)
         $("#restart-menu").on("click", () => { $("#restart").trigger("click"); this.closeQuickMenu(); });
         $("#skip-menu").on("click", () => { $("#skip-to-end").trigger("click"); this.closeQuickMenu(); });

@@ -1,0 +1,605 @@
+/*===================================*\
+ * Rooster Club: the KnightShift layout, in One Thumb colours (Dec 2026)
+ *
+ * Chosen by the owner from the three design directions: "Rooster Club for layout with One Thumb
+ * for colour scheme". Loaded after style.css and afterhours.css and restyles through their
+ * variables and classes.
+ *
+ * - Day is the default (One Thumb: light grey page, white cards, one blue for the main action,
+ *   the Chess.com green board). Night (the After Hours palette) is Settings > Day Theme off.
+ * - Chunky, friendly shapes: thick dark edges, round corners, a "pressed" shadow under buttons.
+ * - Phone: pill tabs at the top (Review, Report, Games, settings), a bottom dock with back, a big
+ *   round mic and next. The Review tab keeps everything about the move on one screen: the coach's
+ *   bubble, the board, the move chips and the evaluation graph (RoosterClub.js moves the graph).
+ * - Colour still means move quality: teal brilliant, orange mistake, red blunder.
+\*===================================*/
+
+/*---------- Palettes ----------*/
+
+body.dark_theme {
+    --rc-edge: #05070B;
+    --rc-press: 0 4px 0 var(--rc-edge);
+    --rc-press-sm: 0 3px 0 var(--rc-edge);
+    --rc-r: 16px;
+    --rc-r-lg: 20px;
+    --rc-teal: #2FC4B2;
+    --rc-orange: #EE8A3C;
+    --rc-red: #E5534B;
+    --rc-green: #4ADE80;
+    --rc-sticker: #FDE68A;
+}
+
+/* Day = One Thumb */
+body.dark_theme.day_theme {
+    --ah-ink: #F5F6F8;
+    --ah-slate: #FFFFFF;
+    --ah-raised: #E3E6EB;
+    --ah-raised-2: #D8DCE3;
+    --ah-line: #D8DCE3;
+    --ah-line-strong: #B8BFCB;
+    --ah-text: #111827;
+    --ah-muted: #4B5563;
+    --ah-lamp: #2F5BEA;
+    --ah-lamp-text: #1E3A8A;
+    --ah-on-lamp: #FFFFFF;
+    --ah-shadow: 0 -6px 20px rgba(17, 24, 39, 0.08);
+    --dark-overlay: rgba(245, 246, 248, 0.94);
+    --hover-light: rgba(17, 24, 39, 0.05);
+    --card-shadow: rgba(17, 24, 39, 0.10);
+    --selected-blue: #DBEAFE;
+    --engine-white-bg: #FFFFFF;
+    --engine-black-bg: #111827;
+
+    --rc-edge: #111827;
+    --rc-teal: #14B8A6;
+    --rc-orange: #F97316;
+    --rc-red: #DC2626;
+    --rc-green: #16A34A;
+    --rc-sticker: #FEF08A;
+
+    /* Move quality on light paper */
+    --brilliant-cyan: #14B8A6;
+    --great-blue: #2F5BEA;
+    --excellent-green: #16A34A;
+    --inaccuracy-yellow: #EAB308;
+    --mistake-orange: #F97316;
+    --blunder-red: #DC2626;
+    --miss-red: #DC2626;
+    --theory-yellow: #C9A46A;
+}
+
+body.dark_theme.day_theme ::selection { background: #DBEAFE; }
+
+/* Inter is not bundled (fonts come only from this site); Jost and the phone's sans keep the friendly round look */
+body.dark_theme {
+    font-family: "Jost", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.nameplate .name, .settings-group-title, .analysis-content h2, .dossier-title, .command-title {
+    font-family: inherit;
+    font-weight: 700;
+}
+
+/*---------- Chunky buttons everywhere ----------*/
+
+.coach-panel button, .dossier-buttons button, .pgn-load-button, .pgn-upload-button,
+.load-more-button, .apply-filters, .reset-filters, #summary-key-moments .summary-key-btn, .key-path-item {
+    border: 2px solid var(--rc-edge) !important;
+    border-radius: var(--rc-r) !important;
+    box-shadow: var(--rc-press-sm);
+    font-weight: 700;
+    transition: transform 80ms ease, box-shadow 80ms ease;
+}
+.coach-panel button:active, .dossier-buttons button:active, .pgn-load-button:active, .pgn-upload-button:active,
+.load-more-button:active, #summary-key-moments .summary-key-btn:active, .key-path-item:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--rc-edge);
+}
+.coach-panel button, .dossier-buttons button, .pgn-upload-button, .load-more-button, .reset-filters {
+    background: var(--ah-slate) !important;
+    color: var(--ah-text) !important;
+}
+#coach-use-key, #coach-use-token, #cmd-run, #dossier-copy-md, .pgn-load-button, .apply-filters {
+    background: var(--ah-lamp) !important;
+    color: var(--ah-on-lamp) !important;
+}
+
+/* Fields: white, clear edge */
+#coach-key, #coach-token, #coach-text, #coach-voicekey, .cmd-input, .search-field, .setting-input, .pgn-textarea {
+    background: var(--ah-slate) !important;
+    color: var(--ah-text) !important;
+    border: 2px solid var(--ah-line-strong) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+}
+#coach-key:focus, #coach-token:focus, #coach-text:focus, #coach-voicekey:focus, .search-field:focus, .pgn-textarea:focus {
+    border-color: var(--ah-lamp) !important;
+    outline: none;
+}
+
+/* Switches: blue when on */
+.toggle-slider { border-width: 2px; }
+
+/*---------- Coach bubble (all sizes) ----------*/
+
+.coach-avatar {
+    background: #fff;
+    box-shadow: 0 0 0 2.5px var(--rc-edge), 0 4px 0 2.5px var(--rc-edge) !important;
+}
+.coach-stage .coach-msg.coach:not(.thinking) {
+    background: #fff;
+    color: #111827;
+    border: 2.5px solid var(--rc-edge);
+    border-radius: var(--rc-r-lg);
+    box-shadow: var(--rc-press);
+}
+/* The move's rating icon reads as a sticker on the bubble */
+.coach-stage .stage-icon { transform: rotate(-8deg); filter: drop-shadow(0 2px 0 rgba(17, 24, 39, 0.35)); }
+.coach-stage .stage-title { font-weight: 800; }
+/* Gain/loss chip keeps its red and blue (owner's choice), drawn as a chunky tag */
+.stage-chip { border: 2px solid var(--rc-edge); border-radius: 10px !important; box-shadow: 0 2px 0 var(--rc-edge); font-weight: 800; }
+.stage-chip.loss { background: #DC2626 !important; color: #fff !important; }
+.stage-chip.gain { background: #2F5BEA !important; color: #fff !important; }
+
+/*---------- "Showing a line, not the game" over the top player bar ----------*/
+
+.nameplate.top { position: relative; }
+.line-banner[hidden] { display: none !important; }
+.line-banner {
+    position: absolute;
+    inset: -7px 8px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 4px 0 12px;
+    background: var(--rc-sticker);
+    color: #111827;
+    border: 2px solid var(--rc-edge);
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+}
+.line-banner button {
+    min-height: 34px;
+    padding: 0 10px;
+    border: 2px solid var(--rc-edge);
+    border-radius: 9px;
+    background: #fff;
+    color: #111827;
+    font-weight: 800;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/*---------- Report: accuracy rings and the path of key moments ----------*/
+
+
+
+#summary-key-moments .summary-key-btn {
+    background: var(--ah-lamp) !important;
+    color: var(--ah-on-lamp) !important;
+    min-height: 52px;
+    font-size: 16px;
+}
+.key-path {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0 0 0 4px;
+    position: relative;
+}
+.key-path::before {
+    content: '';
+    position: absolute;
+    left: 25px;
+    top: 26px;
+    bottom: 26px;
+    width: 4px;
+    border-radius: 2px;
+    background: var(--ah-line-strong);
+}
+.key-path li + li { margin-top: 10px; }
+.key-path-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 12px 0 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--ah-text);
+    text-align: left;
+    cursor: pointer;
+}
+.key-path-node {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2.5px solid var(--rc-edge);
+    box-shadow: 0 3px 0 var(--rc-edge);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    background: var(--ah-muted);
+}
+.key-path-item.brilliant .key-path-node { background: var(--rc-teal); }
+.key-path-item.mistake .key-path-node { background: var(--rc-orange); }
+.key-path-item.blunder .key-path-node { background: var(--rc-red); }
+.key-path-item:active .key-path-node { transform: translateY(2px); box-shadow: 0 1px 0 var(--rc-edge); }
+.key-path-text { display: flex; flex-direction: column; min-width: 0; }
+.key-path-title { font-size: 16px; font-weight: 800; font-family: var(--ah-mono); }
+.key-path-sub { font-size: 13px; color: var(--ah-muted); }
+.key-path-item:focus-visible { outline: 3px solid var(--ah-lamp); outline-offset: 2px; border-radius: 12px; }
+
+/*---------- Games: cards with result stickers ----------*/
+
+.game-item {
+    background: var(--ah-slate) !important;
+    border: 2px solid var(--rc-edge) !important;
+    border-radius: var(--rc-r) !important;
+    box-shadow: var(--rc-press-sm);
+    margin: 0 0 12px;
+}
+.game-item:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--rc-edge); }
+.game-item .profile-picture, .game-item .profile-picture-placeholder {
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--rc-edge);
+}
+.game-item .opponent .name { font-weight: 700; }
+.game-item .result svg { display: none; }
+.game-item .result {
+    display: inline-grid;
+    place-items: center;
+    min-width: 3.4em;
+    padding: 2px 6px;
+    border: 2px solid var(--rc-edge);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    transform: rotate(-6deg);
+    box-shadow: 0 2px 0 var(--rc-edge);
+}
+.game-item .result.win { background: var(--rc-green); color: #fff; }
+.game-item .result.loss { background: var(--rc-red); color: #fff; }
+.game-item .result.draw { background: var(--ah-raised); color: var(--ah-text); }
+.game-item .result.win::before { content: 'WIN'; }
+.game-item .result.loss::before { content: 'LOSS'; }
+.game-item .result.draw::before { content: 'DRAW'; }
+
+/* Where the games are: one chunky segmented control */
+.three-tag-layout {
+    background: var(--ah-raised) !important;
+    border: 2px solid var(--rc-edge) !important;
+    border-radius: 999px !important;
+    padding: 4px !important;
+    gap: 4px;
+}
+.three-tag-layout .tag {
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    color: var(--ah-text) !important;
+    font-weight: 700;
+    min-height: 40px;
+}
+.three-tag-layout .tag.selected {
+    background: var(--ah-slate) !important;
+    box-shadow: 0 0 0 2px var(--rc-edge), 0 3px 0 2px var(--rc-edge);
+}
+.three-tag-layout .tag.selected .icon { color: var(--ah-lamp); }
+.search-bar {
+    background: var(--ah-slate) !important;
+    border: 2px solid var(--rc-edge) !important;
+    border-radius: var(--rc-r) !important;
+    box-shadow: var(--rc-press-sm);
+}
+.search-bar .search-field { border: 0 !important; background: transparent !important; }
+
+/*---------- Settings: chunky cards ----------*/
+
+.settings-group {
+    background: var(--ah-slate);
+    border: 2px solid var(--rc-edge);
+    border-radius: var(--rc-r-lg);
+    box-shadow: var(--rc-press);
+    padding: 4px 14px 10px;
+    margin: 0 0 16px;
+}
+.settings-group-header { border-bottom: 0 !important; }
+.setting-item, .setting-group-item { background: transparent !important; border-color: var(--ah-line) !important; }
+.visual-list-option.selected, .visual-option.selected, .setting-option.selected {
+    box-shadow: 0 0 0 3px var(--ah-lamp) !important;
+    border-radius: 12px;
+}
+
+/*---------- Tabs: pills (all sizes) ----------*/
+
+.tab-button {
+    border-radius: 999px !important;
+    font-weight: 700;
+}
+.tab-button.active {
+    background: var(--ah-lamp) !important;
+    color: var(--ah-on-lamp) !important;
+}
+.tab-button.active .tab-icon { stroke: currentColor; }
+
+/*===================================*\
+ * Phone
+\*===================================*/
+
+#dock-mic { display: none; }
+
+@media (max-width: 655px) {
+    body {
+        --rc-tabs-h: 56px;
+        --rc-safe-top: env(safe-area-inset-top, 0px);
+        --rc-dock-h: 92px;
+        /* A board card: the board plus its slim evaluation bar, inside a thick rounded edge */
+        --board-size: min(calc(100vw - 44px), var(--board-fit, 100vw));
+    }
+    body.panel-up { --board-size: min(36vw, 150px); }
+
+    /* The page header (move counter, engine line) is gone on phones: the move chips and the graph
+       show where you are, and the engine line is on the Settings tab */
+    .header { display: none !important; }
+    .main-panel { padding-top: calc(var(--rc-tabs-h) + var(--rc-safe-top) + 6px) !important; }
+    main { padding-bottom: calc(var(--rc-dock-h) + env(safe-area-inset-bottom, 0px) + 16px) !important; }
+
+    /* Pill tabs at the top */
+    .tab-buttons {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: auto !important;
+        left: 0;
+        right: 0;
+        z-index: 30;
+        display: flex;
+        gap: 6px;
+        box-sizing: border-box;
+        height: calc(var(--rc-tabs-h) + var(--rc-safe-top)) !important;
+        padding: calc(var(--rc-safe-top) + 8px) calc(10px + env(safe-area-inset-right, 0px)) 8px calc(10px + env(safe-area-inset-left, 0px)) !important;
+        background: var(--ah-ink) !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+    .tab-button, .tab-button.active {
+        flex: 1 1 0;
+        flex-direction: row !important;
+        gap: 6px;
+        height: 40px;
+        min-height: 40px !important;
+        padding: 0 8px !important;
+        border: 2px solid var(--rc-edge) !important;
+        background: var(--ah-slate) !important;
+        color: var(--ah-text) !important;
+        box-shadow: var(--rc-press-sm) !important;
+        font-size: 15px !important;
+    }
+    .tab-button.active {
+        background: var(--ah-lamp) !important;
+        color: var(--ah-on-lamp) !important;
+    }
+    .tab-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--rc-edge) !important; }
+    .tab-button .tab-icon { display: none; }
+    .tab-button .tab-label { font-size: 15px !important; line-height: 1; }
+    /* Settings is an icon-only pill (its name stays for screen readers) */
+    .tab-button[data-tab="settings"] { flex: 0 0 48px; padding: 0 !important; }
+    .tab-button[data-tab="settings"] .tab-icon { display: block; width: 22px; height: 22px; stroke-width: 2.2; }
+    .tab-button[data-tab="settings"] .tab-label {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    .tab-button:focus-visible { outline: 3px solid var(--ah-lamp); outline-offset: 2px; }
+
+    /* Bottom dock: menu, back, the big mic, next, autoplay */
+    .bottom-content {
+        bottom: 0 !important;
+        padding: 8px calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)) !important;
+        background: var(--ah-ink) !important;
+        border-top: 0 !important;
+        box-shadow: 0 -10px 18px -10px rgba(17, 24, 39, 0.18) !important;
+    }
+    .controls { align-items: center; gap: 10px !important; }
+    .controls button, .quick-menu-container button {
+        border: 2.5px solid var(--rc-edge) !important;
+        border-radius: 18px !important;
+        background: var(--ah-slate) !important;
+        color: var(--ah-text) !important;
+        box-shadow: 0 5px 0 var(--rc-edge) !important;
+        min-height: 60px !important;
+        transition: transform 80ms ease, box-shadow 80ms ease;
+    }
+    .controls button svg, .quick-menu-container button svg { color: var(--ah-text) !important; }
+    .controls button:active, .quick-menu-container button:active {
+        transform: translateY(3px) !important;
+        box-shadow: 0 2px 0 var(--rc-edge) !important;
+    }
+    #flip { display: none !important; } /* Flip board is in the menu */
+    .controls .quick-menu-container { order: 1 !important; flex: 0 0 48px !important; min-width: 48px !important; }
+    .controls .quick-menu-container > button { min-height: 48px !important; border-radius: 14px !important; width: 48px; }
+    #backward { order: 2 !important; flex: 1 1 0 !important; }
+    #dock-mic {
+        order: 3;
+        display: grid;
+        place-items: center;
+        flex: 0 0 76px !important;
+        width: 76px;
+        height: 76px;
+        min-height: 76px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        border-width: 3px !important;
+        background: var(--ah-lamp) !important;
+        color: var(--ah-on-lamp) !important;
+        margin-top: -14px;
+    }
+    #dock-mic svg { width: 34px; height: 34px; color: var(--ah-on-lamp) !important; }
+    #dock-mic.live { background: var(--rc-red) !important; animation: rcPulse 1.1s ease-in-out infinite; }
+    #forward { order: 4 !important; flex: 1 1 0 !important; background: var(--ah-slate) !important; }
+    #forward svg { color: var(--ah-text) !important; }
+    #autoplay { order: 5 !important; flex: 0 0 48px !important; min-height: 48px !important; border-radius: 14px !important; }
+    #autoplay[aria-pressed="true"] { background: var(--ah-lamp) !important; }
+    #autoplay[aria-pressed="true"] svg { color: var(--ah-on-lamp) !important; }
+    #backward svg, #forward svg { width: 26px; height: 26px; }
+    #autoplay svg { width: 20px; height: 20px; }
+
+    /* The menu opens above the dock, inside the screen */
+    .controls .quick-menu, .controls .quick-menu.show { left: 0 !important; right: auto !important; }
+    .quick-menu-item.desktop-only-item { display: flex !important; } /* Flip board lives here now */
+    .controls .quick-menu {
+        border: 2.5px solid var(--rc-edge) !important;
+        border-radius: var(--rc-r-lg) !important;
+        box-shadow: var(--rc-press) !important;
+        background: var(--ah-slate) !important;
+    }
+
+    /* Review screen: the coach's bubble, then the board card */
+    .coach-stage { padding-left: 12px; padding-right: 12px; }
+    .coach-avatar { width: 76px; height: 76px; padding: 9px; }
+
+    /* Player bars: name and rating; no accuracy (that is on the Report), no clock when the game has none */
+    .nameplate { padding: 0 16px !important; background: transparent !important; }
+    .nameplate .profile-picture { margin-left: 0 !important; box-shadow: 0 0 0 2px var(--rc-edge); border: 0 !important; }
+    .nameplate .name { font-weight: 800; color: var(--ah-text); }
+    .nameplate .np-accuracy { display: none !important; }
+    .clock.is-empty { display: none !important; }
+    .clock-time { border: 2px solid var(--rc-edge) !important; border-radius: 8px !important; font-weight: 700; background: var(--ah-slate); color: var(--ah-text); }
+
+    /* The board card */
+    .chess-box {
+        width: fit-content;
+        max-width: calc(100vw - 16px);
+        margin: 2px auto 8px;
+        border: 3px solid var(--rc-edge);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 5px 0 var(--rc-edge);
+        background: var(--rc-edge);
+    }
+    .chess-box #chessboard { border-radius: 0 !important; }
+    body.panel-up .chess-box { margin-top: 8px; padding-top: 0 !important; border-width: 2.5px; border-radius: 12px; box-shadow: 0 4px 0 var(--rc-edge); }
+    body.panel-up #chessboard { box-shadow: none !important; }
+
+    /* Move chips under the board */
+    .move-strip { padding: 6px 12px 2px !important; gap: 6px; }
+    .move-strip button {
+        border: 2px solid var(--rc-edge) !important;
+        border-radius: 12px !important;
+        background: var(--ah-slate) !important;
+        color: var(--ah-text) !important;
+        font-weight: 700;
+        min-height: 36px;
+        box-shadow: 0 3px 0 var(--rc-edge);
+    }
+    .move-strip button[aria-current="true"], .move-strip button.current, .move-strip button.active {
+        background: var(--ah-lamp) !important;
+        color: var(--ah-on-lamp) !important;
+    }
+
+    /* The evaluation graph under the board (Review tab): tap a point to go to that move */
+    .chess-container > .game-graph.on-board {
+        display: block;
+        box-sizing: border-box;
+        height: 64px;
+        margin: 10px 12px 4px;
+        padding: 0 !important;
+        background: var(--ah-slate) !important;
+        border: 2.5px solid var(--rc-edge);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: var(--rc-press-sm);
+    }
+    .chess-container > .game-graph.on-board #game-analysis-graph { display: block; width: 100%; height: 100% !important; }
+    body.panel-up .chess-container > .game-graph { display: none !important; }
+    /* No game yet: no empty graph under the board */
+    .chess-container:has(#move-strip[hidden]) > .game-graph.on-board { display: none; }
+
+    /* The move card under the board repeated the bubble (rating, "best was"): gone on phones */
+    #coach-tab .report-move-card { display: none !important; }
+    /* One mic: the big one in the dock (the coach panel keeps its typing box and Stop) */
+    #coach-controls #coach-mic { display: none !important; }
+
+    /* Coach setup and options under the board read as one card */
+    #coach-tab .coach-panel {
+        margin: 14px 12px 0 !important;
+        padding: 12px 14px !important;
+        background: var(--ah-slate) !important;
+        border: 2px solid var(--rc-edge) !important;
+        border-radius: var(--rc-r-lg) !important;
+        box-shadow: var(--rc-press) !important;
+    }
+
+    /* Report: graph card on top, then rings, counts and the key-moment path */
+    /* Accuracy as rings, each filled to its accuracy, centred in its player's column */
+    .stats-row.stats-accuracy { height: 4.8em; font-size: 15px; }
+    .stats-accuracy .stats-box {
+        --pct: 0;
+        --ring: var(--ah-lamp);
+        align-self: stretch;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        font-weight: 800;
+        color: var(--ah-text) !important;
+        background:
+            radial-gradient(closest-side, transparent 0 97%, var(--ah-slate) 99%) center / 4.4em 4.4em no-repeat,
+            radial-gradient(closest-side, transparent 0 90%, var(--rc-edge) 91% 97%, transparent 98%) center / 4.4em 4.4em no-repeat,
+            radial-gradient(closest-side, var(--ah-slate) 0 66%, var(--rc-edge) 67% 70%, transparent 71%) center / 4.4em 4.4em no-repeat,
+            conic-gradient(var(--ring) calc(var(--pct) * 1%), var(--ah-raised) 0) center / 4.4em 4.4em no-repeat,
+            var(--ah-slate) !important;
+    }
+    .stats-accuracy .stats-box.white { --ring: var(--rc-green); }
+
+    #summary-tab .eval-card-head { display: none !important; }
+    /* Chess.com's order: graph, then accuracy and move counts, then the way into the review */
+    #summary-tab.active { display: flex; flex-direction: column; }
+    #summary-tab > .game-graph { order: 1; }
+    #summary-tab > .game-stats { order: 2; }
+    #summary-tab > .summary-key-moments { order: 3; margin-bottom: 8px !important; }
+    #summary-tab .game-graph {
+        margin: 12px 12px 0 !important;
+        padding: 6px !important;
+        height: 96px !important;
+        background: var(--ah-slate) !important;
+        border: 2.5px solid var(--rc-edge) !important;
+        border-radius: var(--rc-r) !important;
+        box-shadow: var(--rc-press-sm);
+    }
+    #summary-tab #game-analysis-graph { height: 80px !important; }
+    #summary-tab .game-stats, #summary-tab .top-content.game-stats {
+        margin: 14px 12px 0 !important;
+        background: var(--ah-slate) !important;
+        border: 2px solid var(--rc-edge) !important;
+        border-radius: var(--rc-r-lg) !important;
+        box-shadow: var(--rc-press);
+    }
+    .summary-key-moments { margin: 14px 12px 0 !important; }
+
+    /* Panels under the thumbnail sit on the page, cards on the grey */
+    .sidebar, .tab-content, .sidebar-header { background: var(--ah-ink) !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+    .top-content { background: var(--ah-slate) !important; }
+    #games-tab .selection-content, .settings-menu-container { padding-left: 12px; padding-right: 12px; }
+    #games-tab .three-tag-layout { margin: 12px 12px 0 !important; }
+
+    /* Engine line, now on the Settings tab */
+    #settings-tab > #engine-badge { position: static; margin: 10px 12px 0; padding: 0; text-align: left; font-size: 12px; color: var(--ah-muted); background: none; white-space: normal; }
+
+    /* The analysis line at the top covers the tabs while a game is analysed */
+    .analysis-overlay { z-index: 40 !important; }
+}
+
+@keyframes rcPulse { 50% { box-shadow: 0 5px 0 var(--rc-edge), 0 0 0 8px rgba(220, 38, 38, 0.25) !important; } }
+@media (prefers-reduced-motion: reduce) {
+    #dock-mic.live { animation: none; }
+    .controls button, .coach-panel button, .key-path-item, .game-item { transition: none !important; }
+}

@@ -23,4 +23,10 @@ assert.equal(KeyMoments.next({ mainline: [{ id: 'root' }], currentNode: null, ge
 
 assert.equal(KeyMoments.summaryLabel(3), 'Next key moment (3 in this game)');
 assert.equal(KeyMoments.summaryLabel(1), 'Go to the key moment');
+// The Report's path: one step per key moment, with move number, side and mark
+const named = { mainline: [{ id: 'root' }, { san: 'e4', classification: 'best' }, { san: 'f6', classification: 'mistake' },
+    { san: 'd4', classification: 'good' }, { san: 'g5', classification: 'blunder' }, { san: 'Qh5#', classification: 'brilliant' }] };
+assert.deepEqual(KeyMoments.path(named).map(s => [s.index, s.moveNo, s.side, s.san, s.mark]),
+    [[2, 1, 'black', 'f6', '?'], [4, 2, 'black', 'g5', '??'], [5, 3, 'white', 'Qh5#', '!!']]);
+assert.deepEqual(KeyMoments.path(null), []);
 console.log('key moments tests passed');
