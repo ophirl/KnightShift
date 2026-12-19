@@ -147,6 +147,13 @@ dossier's book line (the real coach uses its opening tool).
   names the position before that move number, which is the same whatever move follows, so it is now
   accepted; "show 12. O-O" (after the move) is still checked against the game.
 
+## Round 18: fourteenth live run (2026-12-19, 15 of 18 passed)
+- A line written as a numbered list ("1. Bishop to e6." on its own line) was read as move numbers and cut
+  after two items; a numbered list now becomes one sentence before the cut.
+- Left as coach slips the rules already cover: "with the engine's best moves" once, and a two-move plan for
+  one side ("pawn to d5 and queen to h6") that is not a line and so is not drawn.
+- Pass rates over the evening: 1, 8, 12, 11, 16, 11, 15, 15, 15, 16, 14, 17, 15 of 18.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.
