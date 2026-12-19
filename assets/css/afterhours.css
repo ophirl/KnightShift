@@ -638,3 +638,40 @@ input[type="range"] { accent-color: var(--ah-lamp); }
 .toggle-input:focus-visible + .toggle-label .toggle-slider { outline: 2px solid var(--ah-lamp); outline-offset: 2px; }
 label.setting-sub-label { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .setting-sub-item:has(.toggle-input) { min-height: 44px; }
+
+/*---------- Coach setup: one set of fields ----------*/
+/* The natural-voice key field had no frame (it was missed when the other fields got theirs), its note
+   ran to the screen edges and its checkbox was the browser's raw white box. */
+#coach-voicekey {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    background: var(--ah-ink) !important;
+    color: var(--ah-text) !important;
+    border: 1px solid var(--ah-line) !important;
+    border-radius: var(--ah-r) !important;
+    box-shadow: none !important;
+    min-height: 44px;
+    font: inherit;
+}
+#coach-voicekey:focus { outline: none; border-color: var(--ah-lamp) !important; }
+#coach-voicekey::placeholder, #coach-key::placeholder { color: var(--ah-muted); opacity: 1; }
+#coach-cloud-row {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ah-line);
+}
+#coach-cloud-row .coach-note { margin: 0 0 10px; color: var(--ah-muted); font-size: 13px; line-height: 1.45; }
+#coach-cloud-row .dossier-buttons { margin-top: 8px; }
+.coach-panel input[type="checkbox"], .dossier-verbose input[type="checkbox"] {
+    accent-color: var(--ah-lamp);
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    flex: none;
+}
+.coach-panel .dossier-verbose { min-height: 44px; margin: 4px 0; font-size: 14px; color: var(--ah-text); }
+.coach-actions { margin-top: 12px; }
+@media (max-width: 655px) {
+    #coach-tab .coach-panel { padding-left: 12px !important; padding-right: 12px !important; }
+}
