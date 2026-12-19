@@ -1,6 +1,6 @@
 // Run with: node tests/phonelayout.test.mjs
 import assert from 'node:assert/strict';
-import { boardFit, panelUpFor, MIN_BOARD_SHARE, tabletScale, TABLET_MAX_SCALE, TABLET_MIN_SCALE } from '../src/components/board/PhoneLayout.js';
+import { boardFit, settleFit, panelUpFor, MIN_BOARD_SHARE, tabletScale, TABLET_MAX_SCALE, TABLET_MIN_SCALE } from '../src/components/board/PhoneLayout.js';
 
 // 412x915 phone in full screen: plenty of room, the board stays full width (CSS caps it at 100vw - 16px)
 assert.ok(boardFit({ viewportHeight: 915, viewportWidth: 412, boardTop: 260, below: 30, bottomBars: 136 }) >= 396);
@@ -26,3 +26,20 @@ assert.equal(tabletScale({ ...t, viewportHeight: 1366, viewportWidth: 1024 }), T
 assert.equal(tabletScale({ ...t, viewportHeight: 700 }), TABLET_MIN_SCALE);
 assert.equal(tabletScale({ ...t, viewportWidth: 0 }), TABLET_MAX_SCALE);
 console.log('phone layout tests passed');
+
+// The board size can feed back on itself (owner's screenshots 2026-12-19: two sizes, switching every second)
+{
+    let st = settleFit([], 343);
+    assert.equal(st.value, 343);
+    st = settleFit(st.seen, 300);
+    assert.equal(st.value, 300, 'a first change goes through');
+    st = settleFit(st.seen, 343);
+    assert.equal(st.settled, true, 'back to the size before: a loop');
+    assert.equal(st.value, 300, 'the loop settles on the smaller size, so everything fits');
+    assert.deepEqual(st.pair.sort(), [300, 343]);
+    assert.equal(settleFit([343], 343).value, 343, 'the same size again is no change');
+    // ordinary changes (rotating, the dock appearing) are not taken for a loop
+    st = { seen: [] };
+    for (const v of [400, 380, 360, 350]) { st = settleFit(st.seen, v); assert.equal(st.value, v); assert.ok(!st.settled); }
+}
+console.log('settle fit tests passed');

@@ -3,6 +3,8 @@
  */
 export class MoveProgress {
     static update(moveTree, onSelect) {
+        MoveProgress.last = [moveTree, onSelect];
+        MoveProgress.watchWidth();
         const counter = document.getElementById('move-counter');
         const strip = document.getElementById('move-strip');
         if (!counter || !strip) return;
@@ -71,5 +73,26 @@ export class MoveProgress {
         }
         const first = mid.firstElementChild;
         if (first && first.dataset.label) first.textContent = first.dataset.label;
+    }
+
+    /**
+     * The chips are fitted to the strip's width when drawn; when the strip's width changes (the board
+     * was resized), draw them again, so none is cut off at the ends (". e4", "d(": screenshots 2026-12-19).
+     */
+    static watchWidth() {
+        if (MoveProgress.watching || typeof ResizeObserver === 'undefined') return;
+        const strip = document.getElementById('move-strip');
+        if (!strip) return;
+        MoveProgress.watching = true;
+        let width = 0, queued = false;
+        new ResizeObserver(entries => {
+            const w = Math.round(entries[0].contentRect.width);
+            if (!w || w === width) return;
+            const first = !width;
+            width = w;
+            if (first || queued || !MoveProgress.last) return;
+            queued = true;
+            requestAnimationFrame(() => { queued = false; MoveProgress.update(...MoveProgress.last); });
+        }).observe(strip);
     }
 }

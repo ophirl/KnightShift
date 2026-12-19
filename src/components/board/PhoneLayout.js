@@ -74,6 +74,24 @@ export function belowBoard(board, plate, upTo = 3) {
     return Math.max(0, Math.round(lowest - boardBottom));
 }
 
+/**
+ * The board size can feed back on itself: a bigger board widens the coach's bubble, its text then
+ * wraps onto fewer lines, the board moves up and the fit asks for a different size again (owner's
+ * screenshots 2026-12-19: the Review screen switched between two sizes every second). `seen` holds
+ * the sizes already set for this screen size, newest last. A size that would undo the one just set
+ * (A, B, then A again) is a loop: the smaller of the two is kept, so everything fits, and the fit
+ * then stays there until the screen size or the tab changes.
+ */
+export function settleFit(seen, next) {
+    const last = seen[seen.length - 1];
+    if (next === last) return { value: next, seen };
+    if (seen.length >= 2 && seen[seen.length - 2] === next) {
+        const value = Math.min(next, last);
+        return { value, seen: [...seen, value], settled: true, pair: [next, last] };
+    }
+    return { value: next, seen: [...seen.slice(-3), next] };
+}
+
 export class PhoneLayout {
     static init() {
         if (PhoneLayout.started) return;
@@ -175,7 +193,19 @@ export class PhoneLayout {
             });
             if (fitPx >= window.innerWidth * GOOD_BOARD_SHARE) break;
         }
-        const value = `${fitPx}px`;
+        // one history of sizes per screen size and tab; a loop between two sizes settles on the smaller
+        const key = `${window.innerWidth}x${window.visualViewport?.height || window.innerHeight}:${PhoneLayout.tab}`;
+        if (PhoneLayout.fitKey !== key) { PhoneLayout.fitKey = key; PhoneLayout.fitSeen = []; PhoneLayout.fitPair = null; }
+        // once settled, either size of the loop keeps the board as it is; any other size is a real change
+        if (PhoneLayout.fitPair) {
+            if (PhoneLayout.fitPair.includes(fitPx)) return;
+            PhoneLayout.fitPair = null;
+            PhoneLayout.fitSeen = [];
+        }
+        const step = settleFit(PhoneLayout.fitSeen, fitPx);
+        PhoneLayout.fitSeen = step.seen;
+        if (step.settled) PhoneLayout.fitPair = step.pair;
+        const value = `${step.value}px`;
         if (root.style.getPropertyValue('--board-fit') !== value) {
             root.style.setProperty('--board-fit', value);
             requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
