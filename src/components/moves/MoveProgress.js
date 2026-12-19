@@ -69,13 +69,24 @@ export class MoveProgress {
         // phones the first and last chips were cut off: ". e4", "d(", screenshots 2026-12-19)
         const gap = parseFloat(getComputedStyle(mid).columnGap) || 0;
         const width = () => [...mid.children].reduce((w, k) => w + k.getBoundingClientRect().width, 0) + gap * Math.max(0, mid.children.length - 1);
-        while (mid.children.length > 1 && width() > avail + 1) {
+        // the strip's own overflow too: a chip that grows after it is drawn (its font arriving) is caught
+        const over = () => width() > mid.clientWidth + 1 || mid.scrollWidth > mid.clientWidth + 1;
+        while (mid.children.length > 1 && over()) {
             const kids = [...mid.children];
             const cur = Math.max(0, kids.findIndex(k => k.hasAttribute('aria-current')));
             (kids.length - 1 - cur >= cur ? kids[kids.length - 1] : kids[0]).remove();
         }
         const first = mid.firstElementChild;
-        if (first && first.dataset.label) first.textContent = first.dataset.label;
+        if (first && first.dataset.label && first.textContent !== first.dataset.label) {
+            first.textContent = first.dataset.label;
+            if (mid.children.length > 1 && over()) MoveProgress.fit(mid);
+        }
+        // look again once the page has settled (fonts, the board's final size)
+        if (!mid.dataset.refit) {
+            mid.dataset.refit = '1';
+            requestAnimationFrame(() => MoveProgress.fit(mid));
+            setTimeout(() => mid.isConnected && MoveProgress.fit(mid), 600);
+        }
     }
 
     /**
