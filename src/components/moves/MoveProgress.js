@@ -65,7 +65,10 @@ export class MoveProgress {
     static fit(mid) {
         const avail = mid.clientWidth;
         if (!avail) return;   // not laid out (hidden): leave it
-        const width = () => [...mid.children].reduce((w, k) => w + k.getBoundingClientRect().width, 0) + 2 * Math.max(0, mid.children.length - 1);
+        // the real gap between chips (4px in the Rooster Club layout; it was taken as 2px, so on 360-393px
+        // phones the first and last chips were cut off: ". e4", "d(", screenshots 2026-12-19)
+        const gap = parseFloat(getComputedStyle(mid).columnGap) || 0;
+        const width = () => [...mid.children].reduce((w, k) => w + k.getBoundingClientRect().width, 0) + gap * Math.max(0, mid.children.length - 1);
         while (mid.children.length > 1 && width() > avail + 1) {
             const kids = [...mid.children];
             const cur = Math.max(0, kids.findIndex(k => k.hasAttribute('aria-current')));

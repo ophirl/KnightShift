@@ -85,6 +85,33 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
             });
             if (sim.flips.length > 1) fail(where, `analysing: board changed size ${sim.flips.length} times in 4 s: ${sim.flips.join(' ')}`);
             else ok(where, 'analysing: board holds its size');
+            // Whether the bubble's text wraps onto one line more or less depends on the font and the exact
+            // width, so try greetings of many lengths: none may set the board swinging between two sizes
+            const swing = game === GAMES[2] ? [] : await page.evaluate(async () => {
+                const hello = document.querySelector('#coach-stage-hello .hello-nokey');
+                if (!hello) return [];
+                const on = v => {
+                    document.querySelectorAll('.analysis-overlay, .board-overlay').forEach(e => e.classList.toggle('active', v));
+                    document.querySelectorAll('.tab-content, .bottom-content').forEach(e => e.classList.toggle('blur-content', v));
+                };
+                const keep = hello.textContent;
+                const words = 'Hi! Tap the mic to set me up, and I will go through your games with you, move by move, one key moment at a time, at your own pace.'.split(' ');
+                const bad = [];
+                for (const a of [true]) for (let n = 8; n <= words.length; n++) {
+                    on(a);
+                    hello.textContent = words.slice(0, n).join(' ');
+                    window.dispatchEvent(new Event('resize'));
+                    await new Promise(r => setTimeout(r, 400));
+                    const start = window.__fits.length;
+                    await new Promise(r => setTimeout(r, 900));
+                    const changes = window.__fits.length - start;
+                    if (changes > 1) bad.push(`${n} words${a ? ', analysing' : ''}: ${window.__fits.slice(start).map(f => f.v).join(' ')}`);
+                }
+                on(false); hello.textContent = keep; window.dispatchEvent(new Event('resize'));
+                return bad;
+            });
+            if (swing.length) fail(where, `board swings between sizes: ${swing.join(' | ')}`);
+            else ok(where, 'greetings of 8 to 27 words while analysing: the board never swings between sizes');
             if (sim.covered || !sim.hitTab) fail(where, 'analysing: the analysis line covers the tabs');
             else ok(where, 'analysing: tabs in view and tappable');
             await page.waitForTimeout(1200);
