@@ -154,6 +154,13 @@ dossier's book line (the real coach uses its opening tool).
   one side ("pawn to d5 and queen to h6") that is not a line and so is not drawn.
 - Pass rates over the evening: 1, 8, 12, 11, 16, 11, 15, 15, 15, 16, 14, 17, 15 of 18.
 
+## Round 19: fifteenth live run (2026-12-19, 15 of 18 passed)
+- "rxd4-seq" said "the engine's top line" in two runs in a row: the follow-up message carried a block
+  titled "[Engine lines for this position ...]" and the tool said "Runs the chess engine". The coach is no
+  longer shown the word: "[Best lines from this position ...]", and the tool "checks a position".
+- Left as slips: a one-side plan named but not drawn ("the threat of Bc4 and Qb3"), and one compare of
+  moves from two sides that the board rejected.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.
