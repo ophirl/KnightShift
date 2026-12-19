@@ -91,9 +91,9 @@ export class MoveProgress {
         new ResizeObserver(entries => {
             const w = Math.round(entries[0].contentRect.width);
             if (!w || w === width) return;
-            const first = !width;
             width = w;
-            if (first || queued || !MoveProgress.last) return;
+            // also the first time it has a width: chips drawn while the strip was hidden were never fitted
+            if (queued || !MoveProgress.last) return;
             queued = true;
             requestAnimationFrame(() => { queued = false; MoveProgress.update(...MoveProgress.last); });
         }).observe(strip);

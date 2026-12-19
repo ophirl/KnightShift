@@ -38,6 +38,13 @@ console.log('phone layout tests passed');
     assert.equal(st.value, 300, 'the loop settles on the smaller size, so everything fits');
     assert.deepEqual(st.pair.sort(), [300, 343]);
     assert.equal(settleFit([343], 343).value, 343, 'the same size again is no change');
+    // a round of three sizes (seen in the browser test at 360x740): 262, 293, 314, then 262 again
+    st = { seen: [] };
+    for (const v of [262, 293, 314]) st = settleFit(st.seen, v);
+    st = settleFit(st.seen, 262);
+    assert.equal(st.settled, true);
+    assert.equal(st.value, 262);
+    assert.deepEqual([...st.pair].sort(), [262, 293, 314]);
     // ordinary changes (rotating, the dock appearing) are not taken for a loop
     st = { seen: [] };
     for (const v of [400, 380, 360, 350]) { st = settleFit(st.seen, v); assert.equal(st.value, v); assert.ok(!st.settled); }

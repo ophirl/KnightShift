@@ -79,17 +79,20 @@ export function belowBoard(board, plate, upTo = 3) {
  * wraps onto fewer lines, the board moves up and the fit asks for a different size again (owner's
  * screenshots 2026-12-19: the Review screen switched between two sizes every second). `seen` holds
  * the sizes already set for this screen size, newest last. A size that would undo the one just set
- * (A, B, then A again) is a loop: the smaller of the two is kept, so everything fits, and the fit
- * then stays there until the screen size or the tab changes.
+ * (A, B, then A again, or a longer round) is a loop: the smallest size in it is kept, so everything fits,
+ * and the fit then stays there until the screen size or the tab changes or a different size is needed.
  */
 export function settleFit(seen, next) {
     const last = seen[seen.length - 1];
     if (next === last) return { value: next, seen };
-    if (seen.length >= 2 && seen[seen.length - 2] === next) {
-        const value = Math.min(next, last);
-        return { value, seen: [...seen, value], settled: true, pair: [next, last] };
+    // back to a size set a moment ago (A, B, A or A, B, C, A): a loop; keep its smallest size
+    const at = seen.lastIndexOf(next);
+    if (at >= 0) {
+        const pair = [...new Set(seen.slice(at))];
+        const value = Math.min(...pair);
+        return { value, seen: [...seen, value], settled: true, pair };
     }
-    return { value: next, seen: [...seen.slice(-3), next] };
+    return { value: next, seen: [...seen.slice(-5), next] };
 }
 
 export class PhoneLayout {
@@ -193,8 +196,8 @@ export class PhoneLayout {
             });
             if (fitPx >= window.innerWidth * GOOD_BOARD_SHARE) break;
         }
-        // one history of sizes per screen size and tab; a loop between two sizes settles on the smaller
-        const key = `${window.innerWidth}x${window.visualViewport?.height || window.innerHeight}:${PhoneLayout.tab}`;
+        // one history of sizes per screen size, tab and analysing or not; a loop settles on its smallest size
+        const key = `${window.innerWidth}x${window.visualViewport?.height || window.innerHeight}:${PhoneLayout.tab}:${bar?.classList.contains('blur-content') ? 'analysing' : ''}`;
         if (PhoneLayout.fitKey !== key) { PhoneLayout.fitKey = key; PhoneLayout.fitSeen = []; PhoneLayout.fitPair = null; }
         // once settled, either size of the loop keeps the board as it is; any other size is a real change
         if (PhoneLayout.fitPair) {
