@@ -51,6 +51,8 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
     check('pieces named by square draw nothing more', [r.lines, r.arrows], [[], ['b7-b5 red', 'b8-a6 blue']]);
     r = await run('show 15. Bxd7+\ncompare 15... Nxd7\nplay 15... Nxd7 16. Qb8+');
     check('a line that starts with the move just compared plays from before it', [r.error, r.ran.split('\n').pop()], [null, 'play 15... Nxd7 16. Qb8+']);
+    r = await run('show before 10. Bxb5\nplay 10. Bxb5 cxb5');
+    check('"show before" a move the game did not play shows the position before that move number', [r.ply, r.error], [18, null]);
     await b.close();
     process.exit(failed ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });
