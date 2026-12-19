@@ -313,7 +313,14 @@ export class CommandRunner {
         this._stopPlay();
         this.lines.end();
         if (!this.detached) return;
-        this.ui.board.fen(this.ui.moveTree.currentNode.fen);
+        const node = this.ui.moveTree.currentNode, b = this.ui.board;
+        b.fen(node.fen);
+        // the game's last move keeps its tint and badge, as before the line
+        if (node.move?.from && node.move?.to) {
+            const f = b.getSquare(b.algebraicToIndex(node.move.from, b.flipped)), t = b.getSquare(b.algebraicToIndex(node.move.to, b.flipped));
+            if (node.classification) b.addClassification(node.classification, f, t);
+            else { f?.classList.add('just-moved', 'move-origin'); t?.classList.add('just-moved', 'move-dest'); }
+        }
         this._setDetached(false);
     }
 
