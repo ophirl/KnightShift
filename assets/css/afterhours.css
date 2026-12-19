@@ -527,3 +527,25 @@ input[type="range"] { accent-color: var(--ah-lamp); }
 .toggle-input:checked + .toggle-label .toggle-slider { background-color: var(--ah-lamp); border-color: var(--ah-lamp); }
 .toggle-input:checked + .toggle-label .toggle-slider:before { background-color: var(--ah-on-lamp); }
 .toggle-label:hover .toggle-slider { border-color: var(--ah-lamp); }
+
+/*---------- Phone: the board is always there (rule 1) ----------*/
+/* PhoneLayout.js sets --board-fit (the largest board that fits above the move buttons) and
+   body.panel-up on Summary, Games and Settings, where the board becomes a thumbnail. */
+
+@media (max-width: 655px) {
+    body { --board-size: min(calc(100vw - 16px), var(--board-fit, 100vw)); }
+    .chess-box { justify-content: center; }
+
+    body.panel-up { --board-size: min(36vw, 150px); }
+    body.panel-up #coach-stage,
+    body.panel-up .nameplate,
+    body.panel-up .move-strip,
+    body.panel-up .eval-bar-container { display: none !important; }
+    body.panel-up .chess-box { padding-top: 8px; cursor: pointer; }
+    body.panel-up .chess-box:focus-visible { outline: 2px solid var(--ah-lamp); outline-offset: 2px; }
+    body.panel-up #chessboard { border-radius: var(--ah-r-chip); box-shadow: 0 0 0 1px var(--ah-line-strong); }
+    body.panel-up [id^="squares-"] .classification { width: 12px !important; height: 12px !important; }
+    body.panel-up [id^="squares-"] .square::before,
+    body.panel-up [id^="squares-"] .square::after { display: none; }
+    body.panel-up .sidebar { margin-top: 10px; }
+}

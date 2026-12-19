@@ -1,0 +1,132 @@
+// Browser test of the phone layout (After Hours rule 1, "the board is always there"):
+// - on the Coach tab the whole board is above the move buttons, also on small phones;
+// - Summary, Games and Settings pull their panel up under a thumbnail board, so a tap on a tab shows it;
+// - tapping the thumbnail brings the full board back; wide screens are not changed.
+// Run: node tests/e2e/phonelayout.cjs (needs the local server, see CLAUDE.md).
+const { chromium } = require('playwright');
+
+const BASE = process.env.CENTICHESS_URL || 'http://localhost:8161/centichess/index.html';
+const PGN = '[White "A"]\n[Black "B"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0';
+const PHONES = [
+    { width: 360, height: 640 },
+    { width: 375, height: 667 },
+    { width: 412, height: 780 },
+    { width: 412, height: 915 },
+];
+
+const failures = [];
+const fail = (where, msg) => { failures.push(`${where}: ${msg}`); console.log(`FAIL ${where}: ${msg}`); };
+const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
+
+async function open(browser, vp, query) {
+    const phone = vp.width <= 655;
+    const ctx = await browser.newContext({ viewport: vp, isMobile: phone, hasTouch: phone });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+    await page.route('https://api.anthropic.com/**', r => r.abort());
+    await page.goto(`${BASE}${query}`);
+    await page.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 300000 });
+    await page.waitForTimeout(400);
+    return { ctx, page, errors };
+}
+
+const rects = page => page.evaluate(() => {
+    const r = sel => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, width: b.width, height: b.height }; };
+    return {
+        board: r('#chessboard'), bar: r('.bottom-content'), nav: r('.tab-buttons'), stats: r('.game-stats'),
+        search: r('#games-tab .search-field'), settings: r('#settings-tab'), panelUp: document.body.classList.contains('panel-up'),
+        scrollY: window.scrollY, vw: innerWidth,
+    };
+});
+
+async function checkPhone(browser, vp) {
+    const where = `phone ${vp.width}x${vp.height}`;
+    const { ctx, page, errors } = await open(browser, vp, `?pgn=${encodeURIComponent(PGN)}`);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+
+    // Coach tab: the whole board sits above the move buttons, and it is not tiny
+    let m = await rects(page);
+    if (!m.board || !m.bar) fail(where, 'board or move buttons missing');
+    else if (m.board.bottom > m.bar.top + 1) fail(where, `move buttons cover the board's bottom ${Math.round(m.board.bottom - m.bar.top)}px`);
+    else if (m.board.width < m.vw * 0.59) fail(where, `board only ${Math.round(m.board.width)}px wide`);
+    else ok(where, `Coach tab: whole ${Math.round(m.board.width)}px board above the move buttons`);
+
+    // Summary: the panel comes up under a thumbnail board, its content on screen at once
+    await page.click('.tab-button[data-tab="summary"]');
+    await page.waitForTimeout(300);
+    m = await rects(page);
+    if (!m.panelUp) fail(where, 'Summary did not pull the panel up');
+    else if (!(m.board.width <= 151 && m.board.width >= 80)) fail(where, `thumbnail board is ${Math.round(m.board.width)}px`);
+    else if (!m.stats || m.stats.top > m.bar.top - 60) fail(where, `summary starts at ${m.stats && Math.round(m.stats.top)}, move buttons at ${Math.round(m.bar.top)}`);
+    else ok(where, `Summary on screen at ${Math.round(m.stats.top)}px under a ${Math.round(m.board.width)}px board`);
+
+    // The move buttons still step the game while the panel is up
+    const before = await page.$eval('#move-counter', el => el.innerText);
+    await page.click('#forward');
+    await page.waitForTimeout(200);
+    const after = await page.$eval('#move-counter', el => el.innerText);
+    if (before === after) fail(where, 'forward did nothing with the panel up');
+    else ok(where, `forward with the panel up: ${before} → ${after}`);
+
+    // Settings opens at its top
+    await page.click('.tab-button[data-tab="settings"]');
+    await page.waitForTimeout(300);
+    m = await rects(page);
+    if (!m.settings || m.settings.top > m.bar.top - 60) fail(where, 'Settings not on screen after the tap');
+    else ok(where, 'Settings on screen after the tap');
+
+    // Tapping the thumbnail brings back the Coach tab and the full board (and does not pick up a piece)
+    await page.click('#chessboard');
+    await page.waitForTimeout(400);
+    m = await rects(page);
+    const coach = await page.$eval('.tab-button[data-tab="coach"]', el => el.classList.contains('active'));
+    if (!coach || m.panelUp) fail(where, 'tapping the thumbnail did not go back to the Coach tab');
+    else if (m.board.width < 200) fail(where, `board still small after going back: ${Math.round(m.board.width)}px`);
+    else ok(where, 'thumbnail tap: back to the Coach tab and the full board');
+
+    if (errors.length) fail(where, `page errors: ${errors.join(' | ')}`);
+    await ctx.close();
+}
+
+async function checkPlainVisit(browser, vp) {
+    const where = `plain visit ${vp.width}x${vp.height}`;
+    const { ctx, page, errors } = await open(browser, vp, '');
+    const m = await rects(page);
+    const games = await page.$eval('.tab-button[data-tab="games"]', el => el.classList.contains('active'));
+    if (!games) fail(where, 'did not open on the Games tab');
+    else if (!m.search || m.search.bottom > m.bar.top - 4) fail(where, `the username field is hidden (bottom ${m.search && Math.round(m.search.bottom)}, move buttons at ${Math.round(m.bar.top)})`);
+    else ok(where, 'username field on screen without scrolling');
+    if (errors.length) fail(where, `page errors: ${errors.join(' | ')}`);
+    await ctx.close();
+}
+
+async function checkDesktop(browser) {
+    const where = 'desktop 1280x800';
+    const { ctx, page, errors } = await open(browser, { width: 1280, height: 800 }, `?pgn=${encodeURIComponent(PGN)}`);
+    const w0 = (await rects(page)).board.width;
+    await page.click('.tab-button[data-tab="summary"]');
+    await page.waitForTimeout(300);
+    const m = await rects(page);
+    if (m.panelUp || Math.abs(m.board.width - w0) > 1) fail(where, 'the wide layout changed on a tab tap');
+    else ok(where, 'wide layout unchanged');
+    if (errors.length) fail(where, `page errors: ${errors.join(' | ')}`);
+    await ctx.close();
+}
+
+(async () => {
+    const browser = await chromium.launch();
+    try {
+        for (const vp of PHONES) {
+            try { await checkPhone(browser, vp); } catch (e) { fail(`phone ${vp.width}x${vp.height}`, e.message.split('\n')[0]); }
+        }
+        for (const vp of [PHONES[0], PHONES[3]]) {
+            try { await checkPlainVisit(browser, vp); } catch (e) { fail(`plain visit ${vp.width}x${vp.height}`, e.message.split('\n')[0]); }
+        }
+        try { await checkDesktop(browser); } catch (e) { fail('desktop', e.message.split('\n')[0]); }
+    } finally { await browser.close(); }
+    console.log(failures.length ? `${failures.length} phone layout check(s) FAILED` : 'phone layout tests passed');
+    process.exit(failures.length ? 1 : 0);
+})();

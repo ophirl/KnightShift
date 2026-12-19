@@ -2,6 +2,7 @@ import { GameLoader } from '../components/games/GameLoader.js';
 import { ChessUI } from '../components/ChessUI.js';
 import { GameGraph } from '../components/report/GameGraph.js';
 import { Coach } from '../assistant/Coach.js';
+import { PhoneLayout } from '../components/board/PhoneLayout.js';
 
 async function loadPlayerData(white, black) {
     if (!white || !black) return;
@@ -129,12 +130,16 @@ $(document).ready(async () => {
         $(this).addClass('active');
 
         const tabName = $(this).data('tab');
-        // Coach: go to the top so the board and the conversation are both on screen
-        if (tabName === 'coach' && window.matchMedia('(max-width: 655px)').matches) window.scrollTo({ top: 0 });
         $('#' + tabName + '-tab').addClass('active');
+        // Phones: Coach shows the full board, the other tabs pull their panel up under a thumbnail.
+        // Start each tab at the top, so what the tab shows is on screen at once.
+        PhoneLayout.setTab(tabName);
+        if (window.matchMedia('(max-width: 655px)').matches) window.scrollTo({ top: 0 });
 
         GameGraph.render();
     });
+
+    PhoneLayout.init();
 
     // A plain visit (no game in the link) opens on the Games tab; a link with a game opens on the Coach
     if (openedEmpty) $('.tab-button[data-tab="games"]').trigger('click');
