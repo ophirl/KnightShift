@@ -183,6 +183,25 @@ async function checkPlainVisit(browser, vp) {
     await ctx.close();
 }
 
+// Short desktop windows: the board and the player bar under it fit without scrolling
+async function checkShortDesktop(browser, vp) {
+    const where = `desktop ${vp.width}x${vp.height}`;
+    const { ctx, page, errors } = await open(browser, vp, `?pgn=${encodeURIComponent(PGN)}`);
+    await page.waitForTimeout(300);
+    const m = await page.evaluate(() => {
+        const r = sel => document.querySelector(sel)?.getBoundingClientRect();
+        const b = r('#chessboard'), p = r('.nameplate.bottom'), s = r('.sidebar');
+        return { top: b.top, bottom: b.bottom, width: b.width, plate: p ? p.bottom : b.bottom, sidebar: s ? s.bottom : 0, vh: innerHeight };
+    });
+    console.log(`     ${where}: board ${Math.round(m.width)}px from ${Math.round(m.top)}, player bar ends ${Math.round(m.plate)}, sidebar ends ${Math.round(m.sidebar)}`);
+    if (m.plate > m.vh + 1) fail(where, `the board's player bar ends below the window (${Math.round(m.plate)} > ${m.vh})`);
+    else ok(where, 'board and player bar in the window');
+    if (m.sidebar > m.vh + 1) fail(where, `the side panel ends below the window (${Math.round(m.sidebar)})`);
+    if (m.width < Math.min(vp.width, vp.height) * 0.5 - 1) fail(where, `board too small (${Math.round(m.width)}px)`);
+    if (errors.length) fail(where, `page errors: ${errors.join(' | ')}`);
+    await ctx.close();
+}
+
 async function checkDesktop(browser) {
     const where = 'desktop 1280x800';
     const { ctx, page, errors } = await open(browser, { width: 1280, height: 800 }, `?pgn=${encodeURIComponent(PGN)}`);
@@ -243,6 +262,9 @@ async function checkLandscapeTablet(browser) {
         }
         try { await checkLandscapeTablet(browser); } catch (e) { fail('tablet 1024x768', e.message.split('\n')[0]); }
         try { await checkDesktop(browser); } catch (e) { fail('desktop', e.message.split('\n')[0]); }
+        for (const vp of [{ width: 1440, height: 900 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+            try { await checkShortDesktop(browser, vp); } catch (e) { fail(`desktop ${vp.width}x${vp.height}`, e.message.split('\n')[0]); }
+        }
     } finally { await browser.close(); }
     console.log(failures.length ? `${failures.length} phone layout check(s) FAILED` : 'phone layout tests passed');
     process.exit(failures.length ? 1 : 0);

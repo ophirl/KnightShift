@@ -8,11 +8,14 @@
  * - On a tablet held upright (656-1280px wide) the board shrinks just enough for the tab buttons
  *   (Coach, Summary, Games, Settings) to show above the fixed move buttons; before, the move
  *   buttons covered them until the page was scrolled.
- * Desktop and landscape screens are left alone.
+ * - On a desktop (wider than 1280px) the board shrinks when the window is too short for it and
+ *   the player bar under it; before, a 1440x900 laptop showed the board's bottom rank cut off.
+ * Sideways tablets and other screens up to 1280px wide are left alone.
  */
 
 export const PHONE_QUERY = '(max-width: 655px)';
 export const TABLET_QUERY = '(min-width: 656px) and (max-width: 1280px) and (orientation: portrait)';
+export const DESKTOP_QUERY = '(min-width: 1281px)';
 
 /** The board's normal size (--board-scale in style.css) and the smallest a tablet fit may make it. */
 export const TABLET_MAX_SCALE = 80;
@@ -56,6 +59,7 @@ export class PhoneLayout {
         PhoneLayout.started = true;
         PhoneLayout.media = window.matchMedia(PHONE_QUERY);
         PhoneLayout.tablet = window.matchMedia(TABLET_QUERY);
+        PhoneLayout.desktop = window.matchMedia(DESKTOP_QUERY);
 
         // The thumbnail is one button: it never starts a piece drag, it brings the board back
         const box = document.querySelector('.chess-box');
@@ -83,6 +87,7 @@ export class PhoneLayout {
         window.visualViewport?.addEventListener('resize', refit);
         PhoneLayout.media.addEventListener?.('change', () => PhoneLayout.setTab(PhoneLayout.tab));
         PhoneLayout.tablet.addEventListener?.('change', refit);
+        PhoneLayout.desktop.addEventListener?.('change', refit);
         if ('ResizeObserver' in window) {
             const ro = new ResizeObserver(refit);
             ['#coach-stage', '.header', '.tab-buttons'].forEach(sel => { const el = document.querySelector(sel); if (el) ro.observe(el); });
@@ -144,13 +149,19 @@ export class PhoneLayout {
         }
     }
 
-    /** Upright tablet: shrink --board-scale until the tab buttons clear the fixed move buttons. */
+    /**
+     * Upright tablet: shrink --board-scale until the tab buttons clear the fixed move buttons.
+     * Desktop: shrink it until the board and the player bar under it fit in the window.
+     */
     static fitTablet() {
         const root = document.documentElement;
         const board = document.querySelector('#chessboard');
         const nav = document.querySelector('.tab-buttons');
         const bar = document.querySelector('.bottom-content');
-        if (!PhoneLayout.tablet?.matches || !board || !nav) {
+        const plate = document.querySelector('.nameplate.bottom');
+        const tablet = PhoneLayout.tablet?.matches;
+        const desktop = PhoneLayout.desktop?.matches;
+        if ((!tablet && !desktop) || !board || (tablet && !nav)) {
             if (root.style.getPropertyValue('--board-scale')) {
                 root.style.removeProperty('--board-scale');
                 requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
@@ -158,13 +169,15 @@ export class PhoneLayout {
             return;
         }
         const b = board.getBoundingClientRect();
-        const n = nav.getBoundingClientRect();
+        // Tablet: down to the tab buttons, above the fixed move bar. Desktop: down to the player bar.
+        const endOf = tablet ? nav : (plate && plate.offsetParent ? plate : board);
         const scale = tabletScale({
             viewportHeight: window.visualViewport?.height || window.innerHeight,
             viewportWidth: window.innerWidth,
             boardTop: b.top + window.scrollY,
-            after: n.bottom - b.bottom,
-            bottomBars: bar && bar.offsetHeight ? bar.offsetHeight : 76,
+            after: Math.max(0, endOf.getBoundingClientRect().bottom - b.bottom),
+            bottomBars: tablet ? (bar && bar.offsetHeight ? bar.offsetHeight : 76) : 0,
+            gap: tablet ? 8 : 12,
         });
         const value = String(scale);
         if (root.style.getPropertyValue('--board-scale') !== value) {
