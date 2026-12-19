@@ -21,7 +21,7 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
         try { await cr.run(t, sp); } catch (e) { error = e.message; }
         await new Promise(r => setTimeout(r, 400));
         const tree = cr.ui.moveTree;
-        return { ply: tree.getNodeIndex(tree.currentNode), arrows: cr.describeArrows().sort(), error, ran: cr.lastCommands };
+        return { ply: tree.getNodeIndex(tree.currentNode), arrows: cr.describeArrows().sort(), error, ran: cr.lastCommands, lines: cr.lastLines };
     }, [text, spoken]);
 
     let r = await run('show 9... b5\ncompare 9... b5 9... Qc7\nvariation 10. Nxb5');
@@ -44,6 +44,11 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
     check('a square only mentioned does not pull in game moves', [r.ply, r.ran, r.arrows], [16, 'show 8... c6', []]);
     r = await run('show 9... b5\ncompare 9... b5 9... Qc7\nvariation 10. Bxf6 Qb6', 'Pawn to b5 was the mistake; better was queen to c7, and after bishop takes f6, queen to b6 Black holds.');
     check('a line after the better move is drawn from it', [r.error, r.arrows.includes('c7-b6 gold')], [null, true]);
+    // a side line said only in words is drawn from the position it starts in (here: after the better move)
+    r = await run('show 9... b5\ncompare 9... b5 9... Na6', 'Pawn to b5 on move nine was the mistake; better was knight to a6. After knight to a6, bishop takes on f6, pawn takes on f6, bishop takes on a6, pawn takes on a6.');
+    check('a line said in words is drawn', [r.ply, r.lines.map(l => l.moves.join(' ')), r.ran.split('\n').pop()], [18, ['g5-f6 g7-f6 c4-a6 b7-a6'], 'variation Bxf6 gxf6 Bxa6 bxa6']);
+    r = await run('show 9... b5\ncompare 9... b5 9... Na6', 'Pawn to b5 on move nine was the mistake; better was knight to a6. The knight on c3 and the bishop on g5 are both strong.');
+    check('pieces named by square draw nothing more', [r.lines, r.arrows], [[], ['b7-b5 red', 'b8-a6 blue']]);
     await b.close();
     process.exit(failed ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });

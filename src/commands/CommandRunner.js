@@ -7,6 +7,7 @@
 import { Chess } from '../../libs/chess.js';
 import { parseCommands } from './parser.js';
 import { mentionedMoves } from '../assistant/replyCheck.js';
+import { findSpokenLines, moveKey } from '../assistant/spokenLines.js';
 
 const ARROW_COLORS = { red: 'rgba(205, 40, 35, 0.75)', blue: 'rgba(30, 90, 220, 0.75)' };
 
@@ -59,6 +60,8 @@ export class CommandRunner {
     async run(text, spokenText = null) {
         this._stopPlay();
         this._betterFen = null;
+        this._lines = [];
+        this.lastLines = [];
         const { commands: parsed, errors } = parseCommands(text);
         const named = spokenText == null ? null : new Set(mentionedMoves(spokenText));   // said as a move
         const said = spokenText == null ? null : d => d && (named.has(d) || new RegExp(`\\b${d}\\b`, 'i').test(spokenText));
@@ -121,6 +124,38 @@ export class CommandRunner {
                     ran.push(`variation ${sans.join(' ')}`);
                 } catch (e) { /* leave the board as it is */ }
             }
+        }
+        if (said && !problems.length && !commands.some(c => c.cmd === 'play')) {
+            // side lines the coach says in words ("after queen takes c5 and pawn takes c5"): find the position
+            // each one starts from and draw it; nothing is drawn when a spoken move fits no legal move or fits
+            // two readings (spokenLines.js)
+            try {
+                const drawn = new Set();
+                for (const c of commands) {
+                    if (c.cmd === 'compare') [c.played, c.better].forEach(s => s && drawn.add(moveKey(s)));
+                    if (c.cmd === 'show' && c.move) drawn.add(moveKey(c.move.san));
+                    if (c.cmd === 'arrows') (c.arrows || []).forEach(a => drawn.add(String(a.to || a.uci?.slice(2, 4) || '').toLowerCase()));
+                }
+                for (const l of this._lines) l.sans.forEach(s => drawn.add(moveKey(s)));
+                const starts = [{ fen: this._fen(), via: null }];
+                const node = this.detached ? null : this.ui.moveTree.currentNode;
+                if (node?.move) { starts[0].via = node.move.to; if (node.move.before) starts.push({ fen: node.move.before, via: null }); }
+                if (this._betterFen) starts.push({ fen: this._betterFen, via: this._betterTo });
+                for (const l of this._lines) {          // every position along a line already drawn
+                    const c = new Chess(l.fen);
+                    for (const s of l.sans) { const m = c.move(s); starts.push({ fen: c.fen(), via: m.to }); }
+                }
+                if (node && !this.detached) {           // and the next few game moves
+                    const main = this.ui.moveTree.mainline, at = main.indexOf(node);
+                    for (let k = 1; at >= 0 && k <= 3 && at + k < main.length; k++) starts.push({ fen: main[at + k].fen, via: main[at + k].move.to });
+                }
+                for (const l of findSpokenLines(spokenText, starts, drawn)) {
+                    this._drawArrows(l.moves.map(m => ({ from: m.from, to: m.to })));
+                    this.lastLines.push({ fen: l.fen, moves: l.moves.map(m => m.from + '-' + m.to) });
+                    ran.push(`variation ${l.moves.map(m => m.san).join(' ')}`);
+                    applied++;
+                }
+            } catch (e) { /* the board stays as the block left it */ }
         }
         this.lastCommands = ran.join('\n');
         if (problems.length) {
@@ -364,6 +399,7 @@ export class CommandRunner {
         if (better && bare(better) !== bare(played)) {
             const b = resolve(better, 'better move'); arrows.push({ from: b.from, to: b.to, color: 'blue' });
             this._betterFen = b.after || (() => { const c = new Chess(base); c.move(better); return c.fen(); })();
+            this._betterTo = b.to;
         }
         this._drawArrows(arrows);
     }
@@ -381,16 +417,17 @@ export class CommandRunner {
                 return { from: mv.from, to: mv.to, color };
             });
         };
-        try { return this._drawArrows(line(this._fen(), moves)); } catch (e) {
+        const draw = (fen, sans) => { const arrows = line(fen, sans); (this._lines ||= []).push({ fen, sans }); return this._drawArrows(arrows); };
+        try { return draw(this._fen(), moves); } catch (e) {
             // A line that starts a move or two later in the game (after "compare" went back to the
             // mistake, live test 2026-12-19): draw the game moves that lead to it as well.
             const tree = this.ui.moveTree, main = tree.mainline, at = this.detached ? -1 : main.indexOf(tree.currentNode);
             for (let k = 1; at >= 0 && k <= 2 && at + k < main.length; k++) {
                 const lead = main.slice(at + 1, at + 1 + k).map(n => n.move.san);
-                try { return this._drawArrows(line(this._fen(), [...lead, ...moves])); } catch (e2) { /* try one more */ }
+                try { return draw(this._fen(), [...lead, ...moves]); } catch (e2) { /* try one more */ }
             }
             // what happens after the better move that "compare" just drew in blue
-            if (this._betterFen) { try { return this._drawArrows(line(this._betterFen, moves)); } catch (e3) { /* fall through */ } }
+            if (this._betterFen) { try { return draw(this._betterFen, moves); } catch (e3) { /* fall through */ } }
             throw e;
         }
     }

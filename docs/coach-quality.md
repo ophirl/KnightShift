@@ -104,6 +104,16 @@ dossier's book line (the real coach uses its opening tool).
   Fixing those would need the app to turn spoken moves into board moves; not built.
 - Pass rates over the loop: 1, 8, 12, 11, 16, 11, 15 of 18.
 
+## Round 12: side lines said in words are drawn (2026-12-19, owner: "Build it")
+- `src/assistant/spokenLines.js` reads the moves the coach says ("after queen takes c5 and pawn takes c5",
+  "Nxb5") and finds the one position they fit: the shown one, the one before it, the one after the better
+  move, any point along a drawn line, or the next game moves. CommandRunner draws the line in gold.
+- It never guesses: a spoken move two pieces could make, a move that fits nothing, or two equal readings
+  draw nothing, and the rest of that sentence is left alone. Squares alone ("the knight on c6") never draw.
+- Wide check (tests/spokenlines.test.mjs): every position of the 34 reviewed games, the next three game
+  moves said in words: 1949 of 2013 lines drawn, 0 wrong; placement-only sentences draw nothing.
+- Not covered: a line inside a `play` (step-by-step) answer; the steps would wipe it.
+
 ## Not yet run
 - The live coach (Claude Sonnet 5.5 with its tools) on the new rules: needs the owner's API key in the
   "Coach tests" workflow, which spends his API credit.
