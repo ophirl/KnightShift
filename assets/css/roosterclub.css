@@ -427,6 +427,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     padding-bottom: 6px;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M2 5.5C20 3 38 6.5 58 4.2S98 2.6 118 4.8' fill='none' stroke='%233A62D8' stroke-opacity='.45' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") left bottom / 100% 8px no-repeat;
 }
+.visual-list-option .visual-list-label, .visual-list-option span { overflow-wrap: normal; word-break: keep-all; hyphens: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .setting-item, .setting-group-item { background: transparent !important; border-color: var(--ah-line) !important; }
 .visual-list-option.selected, .visual-option.selected, .setting-option.selected {
     box-shadow: 0 0 0 2px var(--rc-blue) !important;
@@ -547,7 +548,8 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
         transform: translateY(1px) !important;
         box-shadow: var(--rc-pressed) !important;
     }
-    #flip { display: none !important; } /* Flip board is in the menu */
+    /* Flip board is in the menu; start and end are in the menu too (phones always hid them) */
+    #flip, #restart, #skip-to-end { display: none !important; }
     .controls .quick-menu-container { order: 1 !important; }
     #backward { order: 2 !important; }
     #dock-mic {
@@ -677,7 +679,11 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     #coach-tab .coach-panel { padding: var(--s3) var(--s4) !important; }
     #games-tab .three-tag-layout, #games-tab .game-search-box { margin: 0 var(--rc-gutter) var(--s3) !important; width: auto !important; }
     #games-tab .selection-content { padding: 0 !important; }
-    #games-tab .recent-games { margin: 0 var(--rc-gutter) !important; padding: 0 !important; }
+    #games-tab .game-search-box { padding: 0 !important; }
+    #games-tab .search-bar { box-sizing: border-box; width: 100%; padding: 0 var(--s2) 0 var(--s3) !important; }
+    #games-tab .recent-games { margin: 0 var(--rc-gutter) !important; padding: 0 !important; overflow-x: hidden !important; background: transparent !important; box-shadow: none !important; }
+    #games-tab .game-item { box-sizing: border-box; width: 100% !important; }
+    #games-tab .games-list { gap: 0 !important; }
     #games-tab .games-list { padding: 0 !important; margin: 0 !important; }
     .settings-menu-container { padding: 0 var(--rc-gutter) !important; }
 
