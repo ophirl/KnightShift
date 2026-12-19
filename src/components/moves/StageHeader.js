@@ -80,6 +80,28 @@ export class StageHeader {
             }
         }
         head.hidden = !head.childElementCount;
+        StageHeader.renderCaption(head, bestSan && c && !IGNORED_BEST.includes(node.classification) ? bestSan : "");
         StageHeader.refresh();
+    }
+
+    /**
+     * Under the thumbnail board (Summary, Games and Settings on phones) the coach's bubble is hidden, so
+     * the move's name, verdict and change are repeated there in one line, with the better move.
+     */
+    static renderCaption(head, bestSan) {
+        const cap = document.getElementById("thumb-caption");
+        if (!cap) return;
+        cap.replaceChildren();
+        const row = head.querySelector(".stage-head-row");
+        if (row) {
+            cap.append(row.cloneNode(true));
+            if (bestSan) {
+                const best = document.createElement("span");
+                best.className = "thumb-best";
+                best.textContent = `Best was ${bestSan}`;
+                cap.append(best);
+            }
+        }
+        cap.hidden = !cap.childElementCount;
     }
 }

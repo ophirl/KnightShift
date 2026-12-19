@@ -35,7 +35,7 @@ async function open(browser, vp, query) {
 const rects = page => page.evaluate(() => {
     const r = sel => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, width: b.width, height: b.height }; };
     return {
-        board: r('#chessboard'), bar: r('.bottom-content'), nav: r('.tab-buttons'), stats: r('.game-stats'),
+        board: r('#chessboard'), bar: r('.bottom-content'), nav: r('.tab-buttons'), stats: r('#summary-tab'),
         search: r('#games-tab .search-field'), settings: r('#settings-tab'), panelUp: document.body.classList.contains('panel-up'),
         scrollY: window.scrollY, vw: innerWidth,
     };
@@ -77,8 +77,10 @@ async function checkPhone(browser, vp) {
         await page.click('#summary-key-moments .summary-key-btn');
         await page.waitForTimeout(300);
         const c1 = await page.$eval('#move-counter', el => el.innerText);
+        const caption = await page.evaluate(() => { const el = document.getElementById('thumb-caption'); const r = el && el.getBoundingClientRect(); return { text: el ? el.innerText.trim() : '', h: r ? r.height : 0 }; });
         if (c0 === c1) fail(where, `"${review.label}" did not jump`);
-        else ok(where, `Summary review: graph and "${review.label}" (${c0} → ${c1})`);
+        else if (!caption.text || caption.h < 10) fail(where, 'the move on the thumbnail is not named under it');
+        else ok(where, `Summary review: graph and "${review.label}" (${c0} → ${c1}), caption "${caption.text.replace(/\s+/g, ' ')}"`);
     }
 
     // The move buttons still step the game while the panel is up

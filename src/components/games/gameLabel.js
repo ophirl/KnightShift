@@ -13,7 +13,9 @@ export function timeWord(timeControl) {
 /** "Won against GM_dmitrij (3157), Blitz" */
 export function gameLabel(result, opponentName, opponentRating, timeControl) {
     const who = String(opponentName || 'unknown player');
-    const rating = opponentRating !== undefined && opponentRating !== null && String(opponentRating) !== '' ? ` (${opponentRating})` : '';
+    // A PGN without ratings gives 0 or "?": leave the rating out rather than say "(0)"
+    const r = String(opponentRating ?? '').trim();
+    const rating = r && r !== '0' && r !== '?' && r !== '-' ? ` (${r})` : '';
     const verb = result === 'draw' ? 'Draw with' : `${resultWord(result)} against`;
     return `${result in RESULT_WORDS ? verb : 'Game against'} ${who}${rating}, ${timeWord(timeControl)}`;
 }
