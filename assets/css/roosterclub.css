@@ -848,3 +848,9 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
 #setup-screen .setup-steps { list-style: decimal inside; padding-left: 0; }
 #setup-screen .setup-mic button, #setup-screen #setup-done { background: #2f6fd1; color: #fff; border: 2px solid #1f4f9a; font-weight: 700; }
 #setup-screen #setup-skip { background: #fff; color: inherit; border: 2px solid rgba(0,0,0,0.35); }
+
+/* Games tab on phones: no thumbnail board (it only shows the start position and pushes the list down). Owner 2026-12-20. */
+@media (max-width: 655px) {
+    body[data-tab="games"].panel-up .chess-box,
+    body[data-tab="games"].panel-up .thumb-caption { display: none !important; }
+}
