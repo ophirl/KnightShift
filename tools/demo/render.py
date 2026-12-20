@@ -43,12 +43,17 @@ def add(a, b, new, badge=None, min_len=None):
     if b - a > (min_len if min_len is not None else new + 0.5): squash.append((a, b, new, badge))
 add(first('wait_start', what='games') and first('wait_start', what='games') + 0.8, first('wait_end', what='games'), 0.8)
 a, b = first('analysis_start'), first('analysis_end')
-if a and b: add(a + 1.5, b - 0.4, 3.0, 'Analysis sped up')
+if a and b: add(a + 1.5, b - 0.4, 3.0, 'Analysis sped up', min_len=6.0)
 sent = [e['t'] for e in events if e['ev'] == 'question_sent']
 speaks = [e['t'] for e in events if e['ev'] == 'coach_speaks']
 for s in sent:
     nxt = next((x for x in speaks if x > s), None)
     if nxt: add(s + 1.2, nxt - 0.5, 1.0, None, min_len=2.0)
+# dead air inside an answer (the next sentence still arriving from the model) is shortened
+qtimes = [e['t'] for e in events if e['ev'] == 'question']
+spoken = sorted((c['start'], c['start'] + c['dur']) for c in clips if c['who'] == 'coach' and c['start'])
+for (s0, e0), (s1, _) in zip(spoken, spoken[1:]):
+    if not any(e0 < q < s1 for q in qtimes): add(e0 + 0.35, s1 - 0.3, 0.45, None, min_len=1.2)
 for c0, c1 in zip([e['t'] for e in events if e['ev'] == 'cut_start'], [e['t'] for e in events if e['ev'] == 'cut_end']):
     add(c0, c1 + 0.05, 0.0, None, min_len=0)
 squash.sort()

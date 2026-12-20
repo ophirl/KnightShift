@@ -370,8 +370,8 @@ async def run_script(page):
     await smooth_scroll_to(page, '#summary-key-moments', 'start')
     await page.wait_for_timeout(2500)
     items = page.locator('.key-path-item')
-    if await items.count() > 1:
-        await tap(page, '.key-path-item', 2500, nth=min(1, await items.count() - 1))
+    if await items.count():
+        await tap(page, '.key-path-item', 2500, nth=0)
     await page.evaluate("() => window.scrollTo({ top: 0, behavior: 'smooth' })")
     await page.wait_for_timeout(1000)
     await tap(page, '.tab-button[data-tab="coach"]', 1500)

@@ -1,11 +1,21 @@
 {
-  "viewport": [412, 915, 2.5],
+  "viewport": [
+    412,
+    915,
+    2.5
+  ],
   "username": "Ophlands",
   "opponent": "Murod17711",
   "review_steps": 5,
   "voices": {
-    "coach": { "name": "af_heart", "speed": 1.0 },
-    "user": { "name": "am_michael", "speed": 1.0 }
+    "coach": {
+      "name": "af_heart",
+      "speed": 1.0
+    },
+    "user": {
+      "name": "am_michael",
+      "speed": 1.0
+    }
   },
   "chapters": {
     "open": "KnightShift on a phone",
@@ -17,9 +27,21 @@
     "coach": "Ask the coach out loud"
   },
   "questions": [
-    { "say": "So I was white. How did I do?", "pause": 1.0, "after": 1.2 },
-    { "say": "Okay, show me the better move as a sequence on the board.", "pause": 1.0, "after": 1.2 },
-    { "say": "And how did I win it in the end?", "pause": 1.0, "after": 2.0 }
+    {
+      "say": "So I was white. How did I do?",
+      "pause": 0.6,
+      "after": 0.8
+    },
+    {
+      "say": "Okay, show me the better move as a sequence on the board.",
+      "pause": 0.6,
+      "after": 0.8
+    },
+    {
+      "say": "So where did Black go wrong?",
+      "pause": 0.6,
+      "after": 1.8
+    }
   ],
   "mock_replies": [
     "You won, but the game turned on move 3. Knight to e5 left your e-pawn hanging, and Black's bishop took it. Knight to c3 was the better move, and Black's later mistakes gave you the win.\n```viewer\nshow before 3. Ne5\ncompare 3. Ne5 3. Nc3\n```",
