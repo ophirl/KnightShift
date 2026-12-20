@@ -82,7 +82,15 @@ def badge_at(tau):
     return None
 
 chapters = [(to_out(e['t']), e['text']) for e in events if e['ev'] == 'chapter']
+# while the person speaks (and the coach thinks), the band shows their words
+asks = []
+for e in events:
+    if e['ev'] == 'question':
+        nxt = next((x['t'] for x in events if x['ev'] == 'coach_speaks' and x['t'] > e['t']), e['t'] + 6)
+        asks.append((to_out(e['t']), to_out(nxt), '\u201c' + e['text'] + '\u201d'))
 def chapter_at(tau):
+    for a, b, text in asks:
+        if a <= tau < b: return text
     c = None
     for at, text in chapters:
         if at <= tau + 0.2: c = text
@@ -94,7 +102,7 @@ def load_font(size, weight=600):
         from fontTools.ttLib import TTFont
         for f in sorted((REPO / 'assets/fonts').glob('*.woff2')):
             tt = TTFont(str(f))
-            if ord('K') in tt.getBestCmap() and ord('w') in tt.getBestCmap():
+            if ord('K') in tt.getBestCmap() and ord('w') in tt.getBestCmap() and not tt['post'].italicAngle:
                 path = OUT / 'jost.ttf'; tt.flavor = None; tt.save(str(path))
                 font = ImageFont.truetype(str(path), size)
                 try: font.set_variation_by_axes([weight])
@@ -103,7 +111,7 @@ def load_font(size, weight=600):
     except Exception as e:
         print('Jost not used:', e)
     return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', size)
-F_CAP, F_BADGE, F_END, F_END2 = load_font(52), load_font(34), load_font(104, 700), load_font(44, 500)
+F_CAP, F_Q, F_BADGE, F_END, F_END2 = load_font(52), load_font(44, 500), load_font(34), load_font(104, 700), load_font(44, 500)
 
 mask = Image.new('L', (PW, PH), 0)
 ImageDraw.Draw(mask).rounded_rectangle([0, 0, PW - 1, PH - 1], radius=38, fill=255)
@@ -116,7 +124,15 @@ def compose(fi, caption, badge, end_alpha):
     im.paste(ph, (PX, PY), mask)
     d = ImageDraw.Draw(im)
     if caption:
-        d.text((CW // 2, BAND // 2 + 4), caption, font=F_CAP, fill=(255, 255, 255), anchor='mm')
+        font = F_CAP if d.textlength(caption, font=F_CAP) < CW - 60 else F_Q
+        lines, cur = [], ''
+        for w in caption.split():
+            if cur and d.textlength(cur + ' ' + w, font=font) > CW - 70: lines.append(cur); cur = w
+            else: cur = (cur + ' ' + w).strip()
+        lines.append(cur)
+        lh = font.size * 1.15
+        for i, line in enumerate(lines[:2]):
+            d.text((CW // 2, BAND // 2 + 4 + (i - (len(lines[:2]) - 1) / 2) * lh), line, font=font, fill=(255, 255, 255), anchor='mm')
     if badge:
         w = d.textlength(badge, font=F_BADGE) + 44
         x0, y0 = (CW - w) / 2, PY + PH - 300
