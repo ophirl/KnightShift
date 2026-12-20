@@ -1,0 +1,39 @@
+name: Phone screens
+
+# Screenshots of every screen of the live site at 412x915 (tools/demo/shots.py). Runs on a push to
+# screens-run. Encrypted to a key held outside the repo, pushed to screens-output.
+on:
+  push:
+    branches: [screens-run]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          pip install -q playwright pillow
+          python -m playwright install --with-deps chromium > /dev/null
+      - name: Screens
+        run: python tools/demo/shots.py "$RUNNER_TEMP/shots"
+      - name: Publish (encrypted)
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/shots" || exit 0
+          mkdir -p "$RUNNER_TEMP/pub"
+          tar czf "$RUNNER_TEMP/out.tgz" .
+          openssl rand -hex 32 > "$RUNNER_TEMP/k.txt"
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in "$RUNNER_TEMP/out.tgz" -out "$RUNNER_TEMP/pub/out.tgz.enc" -pass file:"$RUNNER_TEMP/k.txt"
+          openssl pkeyutl -encrypt -pubin -inkey "$GITHUB_WORKSPACE/tools/demo/output-key.pub.pem" -in "$RUNNER_TEMP/k.txt" -out "$RUNNER_TEMP/pub/k.enc"
+          rm -f "$RUNNER_TEMP/k.txt"
+          cd "$RUNNER_TEMP/pub"
+          git init -q -b screens-output
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Screens for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" screens-output
