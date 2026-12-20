@@ -170,10 +170,20 @@
 							<div class="top-content coach-panel">
 								<details id="coach-key-row" open>
 									<summary>Set up the coach (API key)</summary>
-									<p class="coach-note">Needs an Anthropic API key (console.anthropic.com, separate from a claude.ai plan). Use a dedicated key with a low spend limit. The key stays in this tab's memory only: never saved, never sent anywhere except api.anthropic.com. It is gone when you reload or close the tab.</p>
+									<p class="coach-note">Needs an Anthropic API key (console.anthropic.com, separate from a claude.ai plan). Use a dedicated key with a low spend limit. The key goes only to api.anthropic.com. After you paste it you can keep it on this phone, locked with a PIN of your own; otherwise it is gone when you close the tab.</p>
 									<input id="coach-key" class="secret-field" type="text" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" spellcheck="false" placeholder="Paste API key">
 									<div class="dossier-buttons"><button id="coach-use-key" type="button">Use key</button></div>
 								</details>
+								<div id="coach-unlock-row" class="coach-pin" hidden>
+									<label for="coach-pin-unlock">Your key is kept on this phone. Type your PIN to unlock it.</label>
+									<input id="coach-pin-unlock" class="secret-field pin-field" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" spellcheck="false" placeholder="PIN">
+									<div class="dossier-buttons"><button id="coach-unlock" type="button">Unlock</button><button id="coach-forget-locked" type="button">Forget saved key</button></div>
+								</div>
+								<div id="coach-pin-row" class="coach-pin" hidden>
+									<label for="coach-pin-new">Keep the key on this phone? Choose a PIN of 4 to 8 digits (6 is safer). You type it when the app opens.</label>
+									<input id="coach-pin-new" class="secret-field pin-field" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" spellcheck="false" placeholder="New PIN">
+									<div class="dossier-buttons"><button id="coach-pin-save" type="button">Keep with PIN</button><button id="coach-pin-skip" type="button">Not now</button></div>
+								</div>
 								<div id="coach-controls" class="coach-typed" hidden>
 									<button id="coach-mic" class="coach-mic" type="button" aria-label="Tap to talk" title="Tap to talk">🎤</button>
 									<input id="coach-text" type="text" autocomplete="off" aria-label="Ask the coach">

@@ -157,14 +157,14 @@ body.dark_theme {
     background: var(--ah-slate) !important;
     color: var(--ah-text) !important;
 }
-#coach-use-key, #coach-use-token, #cmd-run, #dossier-copy-md, .pgn-load-button, .apply-filters, #summary-key-moments .summary-key-btn {
+#coach-use-key, #coach-unlock, #coach-pin-save, #coach-use-token, #cmd-run, #dossier-copy-md, .pgn-load-button, .apply-filters, #summary-key-moments .summary-key-btn {
     background: var(--rc-blue) !important;
     color: var(--ah-on-lamp) !important;
     box-shadow: var(--rc-blue-shade);
 }
 
 /* Fields: white, soft edge */
-#coach-key, #coach-token, #coach-text, #coach-voicekey, .cmd-input, .search-field, .setting-input, .pgn-textarea {
+#coach-key, #coach-token, #coach-text, #coach-voicekey, .pin-field, .cmd-input, .search-field, .setting-input, .pgn-textarea {
     background: var(--ah-slate) !important;
     color: var(--ah-text) !important;
     border: var(--rc-w) solid var(--rc-field-edge, #868D9A) !important;
@@ -172,7 +172,7 @@ body.dark_theme {
     box-shadow: inset 0 1px 2px rgba(31, 36, 48, 0.06) !important;
     min-height: 44px;
 }
-#coach-key:focus, #coach-token:focus, #coach-text:focus, #coach-voicekey:focus, .search-field:focus, .pgn-textarea:focus {
+#coach-key:focus, #coach-token:focus, #coach-text:focus, #coach-voicekey:focus, .pin-field:focus, .search-field:focus, .pgn-textarea:focus {
     border-color: var(--rc-blue) !important;
     outline: none;
 }
@@ -824,3 +824,9 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
         white-space: normal;
     }
 }
+
+/* Keeping the Claude key on the phone with a PIN: a short line, a PIN field, the main button first */
+.coach-pin { display: flex; flex-direction: column; gap: var(--s2); }
+.coach-pin[hidden] { display: none !important; }
+.coach-pin > label { font-size: 14px; line-height: 1.4; color: var(--ah-text); font-weight: 600; }
+.coach-pin .pin-field { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 20px; letter-spacing: 0.3em; }
