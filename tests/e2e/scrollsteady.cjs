@@ -7,8 +7,8 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-// screenshots for the design and accessibility review (CI keeps them as an artifact)
-const SHOTS = process.env.RUNNER_TEMP ? path.join(process.env.RUNNER_TEMP, 'shots') : null;
+// screenshots for the design and accessibility review, only when asked for (SHOTS_DIR)
+const SHOTS = process.env.SHOTS_DIR || null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const shot = (page, name) => SHOTS ? page.screenshot({ path: path.join(SHOTS, `${name}.png`) }) : null;
 
