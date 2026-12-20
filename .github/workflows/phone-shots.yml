@@ -1,0 +1,48 @@
+name: Phone screenshots
+
+# Pictures of the real built screens at five phone sizes, for the design and accessibility review.
+# Runs only on a push to this branch; publishes the pictures on phone-shots-results.
+on:
+  push:
+    branches: [claude/phone-shots]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Serve the site like GitHub Pages
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/site/centichess"
+          python3 -m http.server 8161 -d "$RUNNER_TEMP/site" >/dev/null 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8161/centichess/index.html >/dev/null && break; sleep 1; done
+      - name: Take pictures
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          SHOTS_DIR: ${{ runner.temp }}/shots
+        run: |
+          mkdir -p "$SHOTS_DIR"
+          for t in tests/e2e/keypin.cjs tests/e2e/scrollsteady.cjs; do node "$t" | tee -a "$SHOTS_DIR/result.txt" || true; done
+      - name: Publish
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/shots" || exit 0
+          git init -q -b phone-shots-results
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Phone screenshots for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" phone-shots-results
