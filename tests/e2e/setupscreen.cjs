@@ -25,12 +25,8 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
     check('PIN offer shows inside the screen', await page.locator('#setup-screen #coach-pin-row').isVisible());
     await page.click('#coach-pin-skip');
     await page.waitForTimeout(400);
-    check('after "Not now" the screen offers Done', await page.locator('#setup-done').isVisible());
-    await page.click('#setup-mic-btn');
-    await page.waitForTimeout(300);
-    await page.click('#setup-done');
-    await page.waitForTimeout(300);
-    check('screen closed', await page.locator('#setup-screen').isHidden());
+    check('after "Not now" the screen closes by itself (no microphone step)', await page.locator('#setup-screen').isHidden());
+    check('no microphone button anywhere in the screen', await page.locator('#setup-mic-btn').count() === 0);
     check('key row back in the coach panel', await page.locator('.coach-panel #coach-pin-row').count() === 1);
     check('coach controls ready', await page.locator('#coach-controls').isVisible() || (await page.locator('#coach-controls').count()) === 1);
     await ctx.close();
@@ -44,7 +40,7 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
     await page.waitForTimeout(1200);
     check('skip is remembered on the next visit', await page.locator('#setup-screen').count() === 0 || await page.locator('#setup-screen').isHidden());
     await ctx.close();
-    // 4. a locked key waits for its PIN: the screen asks for it (even after a skipped key step), then moves to the mic step
+    // 4. a locked key waits for its PIN: the screen asks for it (even after a skipped key step), then closes
     ({ ctx, page } = await open({ 'centichess.setupSkipped': '1' }));
     await page.evaluate(async () => {
         const m = await import('/centichess/src/assistant/keyLock.js');
@@ -56,7 +52,7 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
     await page.screenshot({ path: process.env.SHOT || '/tmp/setup-unlock.png' });
     await page.fill('#coach-pin-unlock', '4821');
     await page.waitForTimeout(2500);
-    check('right PIN: screen moves on to the mic step', await page.locator('#setup-mic-btn').isVisible());
+    check('right PIN: screen closes', await page.locator('#setup-screen').isHidden());
     await ctx.close();
     await browser.close();
     if (failures.length) { console.log('\n' + failures.length + ' failed'); process.exit(1); }
