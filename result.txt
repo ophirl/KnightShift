@@ -1,0 +1,54 @@
+ok   360x640: pasted once, kept on the phone only encrypted
+ok   360x640: after a reload the PIN opens the key; a wrong PIN does not
+ok   360x640: Forget key removes it from the phone
+ok   360x640: "Not now" keeps nothing
+ok   393x760: pasted once, kept on the phone only encrypted
+ok   393x760: after a reload the PIN opens the key; a wrong PIN does not
+ok   393x760: Forget key removes it from the phone
+ok   393x760: "Not now" keeps nothing
+ok   412x915: pasted once, kept on the phone only encrypted
+ok   412x915: after a reload the PIN opens the key; a wrong PIN does not
+ok   412x915: Forget key removes it from the phone
+ok   412x915: "Not now" keeps nothing
+all passed
+ok   360x640 Morphy: board stays 271px as the address bar and keyboard come and go
+ok   360x640 Morphy: small screen: the board scrolls as before, so the coach box has room
+ok   360x640 Morphy: scrolled down: board scrolls, key box reachable
+ok   360x640 Morphy: bubble head "Nf6 inaccuracy" whole, then "Best was Qf6"
+ok   360x740 Morphy: board stays 317px as the address bar and keyboard come and go
+ok   360x740 Morphy: small screen: the board scrolls as before, so the coach box has room
+ok   360x740 Morphy: scrolled down: board scrolls, key box reachable
+ok   360x740 Morphy: bubble head "Nf6 inaccuracy" whole, then "Best was Qf6"
+ok   393x760 Morphy: board stays 339px as the address bar and keyboard come and go
+ok   393x760 Morphy: small screen: the board scrolls as before, so the coach box has room
+ok   393x760 Morphy: scrolled down: board scrolls, key box reachable
+ok   393x760 Morphy: bubble head "Nf6 inaccuracy" whole, then "Best was Qf6"
+ok   411x777 Morphy: board stays 356px as the address bar and keyboard come and go
+ok   411x777 Morphy: small screen: the board scrolls as before, so the coach box has room
+ok   411x777 Morphy: scrolled down: board scrolls, key box reachable
+ok   411x777 Morphy: bubble head "Nf6 inaccuracy" whole, then "Best was Qf6"
+ok   412x915 Morphy: board stays 369px as the address bar and keyboard come and go
+ok   412x915 Morphy: scrolled down: board stays whole under the tabs, key box reachable
+ok   412x915 Morphy: bubble head "Nf6 inaccuracy" whole, then "Best was Qf6"
+ok   412x915 Morphy: a key in the question box is cleared, not shown and not sent
+ok   360x640 blitz with clocks: board stays 271px as the address bar and keyboard come and go
+ok   360x640 blitz with clocks: small screen: the board scrolls as before, so the coach box has room
+ok   360x640 blitz with clocks: scrolled down: board scrolls, key box reachable
+ok   360x640 blitz with clocks: bubble head "Kxf7 theory" whole, then "A known opening move."
+ok   360x740 blitz with clocks: board stays 317px as the address bar and keyboard come and go
+ok   360x740 blitz with clocks: small screen: the board scrolls as before, so the coach box has room
+ok   360x740 blitz with clocks: scrolled down: board scrolls, key box reachable
+ok   360x740 blitz with clocks: bubble head "Kxf7 theory" whole, then "A known opening move."
+ok   393x760 blitz with clocks: board stays 339px as the address bar and keyboard come and go
+ok   393x760 blitz with clocks: small screen: the board scrolls as before, so the coach box has room
+ok   393x760 blitz with clocks: scrolled down: board scrolls, key box reachable
+ok   393x760 blitz with clocks: bubble head "Kxf7 theory" whole, then "A known opening move."
+ok   411x777 blitz with clocks: board stays 356px as the address bar and keyboard come and go
+ok   411x777 blitz with clocks: small screen: the board scrolls as before, so the coach box has room
+ok   411x777 blitz with clocks: scrolled down: board scrolls, key box reachable
+ok   411x777 blitz with clocks: bubble head "Kxf7 theory" whole, then "A known opening move."
+ok   412x915 blitz with clocks: board stays 369px as the address bar and keyboard come and go
+ok   412x915 blitz with clocks: scrolled down: board stays whole under the tabs, key box reachable
+ok   412x915 blitz with clocks: bubble head "Kxf7 theory" whole, then "A known opening move."
+ok   412x915 blitz with clocks: a key in the question box is cleared, not shown and not sent
+all passed
