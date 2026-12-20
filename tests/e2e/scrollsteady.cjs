@@ -95,11 +95,11 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
                 const t = document.querySelector('#coach-stage-head .stage-title');
                 if (!t) return null;
                 const best = document.querySelector('#coach-stage-head .stage-best');
-                return { cut: t.scrollWidth > t.clientWidth + 1 || /\.\.|…$/.test(t.textContent), text: t.textContent, best: best ? getComputedStyle(best).display !== 'none' : null };
+                return { cut: t.scrollWidth > t.clientWidth + 1 || /\.\.|…$/.test(t.textContent), text: t.textContent, best: best && getComputedStyle(best).display !== 'none' ? best.textContent : '' };
             });
             if (b && b.cut) fail(where, `move name cut off in the bubble: "${b.text}"`);
-            if (b && b.best === false) fail(where, 'silent bubble shows no "Best was" line');
-            if (b) ok(where, `bubble head "${b.text}" whole${b.best ? ', with the better move under it' : ''}`);
+            if (b && !b.best) fail(where, 'the silent bubble has nothing under the move name');
+            if (b) ok(where, `bubble head "${b.text}" whole, then "${b.best}"`);
 
             // 4. a key in the question box: cleared at once, never sent, never on screen
             if (vp.width === 412 && vp.height === 915) {

@@ -2,6 +2,14 @@ import { Classification } from "../../classification/MoveClassifier.js";
 import { EvaluationBar } from "../board/EvaluationBar.js";
 
 const IGNORED_BEST = ["brilliant", "great", "perfect", "theory", "forced"];
+// a plain line for moves with no better move to name
+const QUIET_NOTE = {
+    theory: "A known opening move.",
+    perfect: "The top move here.",
+    brilliant: "A strong sacrifice.",
+    great: "A strong move that was hard to find.",
+    forced: "The only legal move."
+};
 
 /**
  * The top of the coach's speech bubble, like chess.com's review: the move's icon, its name and
@@ -99,6 +107,12 @@ export class StageHeader {
                 best.className = "stage-best";
                 best.textContent = `Best was ${bestSan}`;
                 head.append(best);
+            } else if (QUIET_NOTE[node.classification]) {
+                // shown only while the coach is silent, so the bubble never stands half empty
+                const note = document.createElement("div");
+                note.className = "stage-best";
+                note.textContent = QUIET_NOTE[node.classification];
+                head.append(note);
             }
         }
         head.hidden = !head.childElementCount;
