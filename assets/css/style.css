@@ -4349,3 +4349,8 @@ body > #engine-badge { position: fixed; top: 0; left: 0; right: 0; z-index: 9999
     .main-panel:has(#coach-controls[hidden]) .coach-stage.idle .coach-avatar { width: 64px; height: 64px; padding: 8px; }
     .main-panel:has(#coach-controls[hidden]) .coach-stage.idle .stage-hello { font-size: 1.05em; }
 }
+
+/* The evaluation graph under the board: it stays last when the board is flipped (a game played as Black),
+   and it is hidden while the game is being analysed (it would be an empty box). Owner's flow review 2026-12-20. */
+.chess-container.flipped > .game-graph { order: 5; }
+body:has(.analysis-overlay.active) .chess-container > .game-graph { display: none !important; }
