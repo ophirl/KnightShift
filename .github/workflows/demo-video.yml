@@ -1,0 +1,59 @@
+name: Demo video
+
+# Records a ~2 minute demo of the live site at phone size (tools/demo). Runs only on a push to the
+# demo-run branch. tools/demo/mode.txt says "mock" (fake coach, no cost) or "live" (the owner's
+# ANTHROPIC_API_KEY secret, real coach). The result is encrypted to a key held outside the repo before
+# it is pushed to the demo-output branch, so the public repository never shows the video.
+on:
+  push:
+    branches: [demo-run]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: demo-video
+  cancel-in-progress: false
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/kokoro
+          key: kokoro-onnx-v1.0
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q playwright kokoro-onnx soundfile numpy pillow fonttools brotli
+          python -m playwright install --with-deps chromium > /dev/null
+          mkdir -p ~/kokoro && cd ~/kokoro
+          [ -f kokoro-v1.0.onnx ] || curl -sSLO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+          [ -f voices-v1.0.bin ] || curl -sSLO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+          ls -la
+      - name: Record
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python tools/demo/record.py "$RUNNER_TEMP/demo"
+      - name: Render
+        if: always()
+        run: python tools/demo/render.py "$RUNNER_TEMP/demo"
+      - name: Publish (encrypted)
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/demo" || exit 0
+          mkdir -p "$RUNNER_TEMP/pub"
+          tar czf "$RUNNER_TEMP/out.tgz" --exclude=frames --exclude=clips .
+          openssl rand -hex 32 > "$RUNNER_TEMP/k.txt"
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in "$RUNNER_TEMP/out.tgz" -out "$RUNNER_TEMP/pub/out.tgz.enc" -pass file:"$RUNNER_TEMP/k.txt"
+          openssl pkeyutl -encrypt -pubin -inkey "$GITHUB_WORKSPACE/tools/demo/output-key.pub.pem" -in "$RUNNER_TEMP/k.txt" -out "$RUNNER_TEMP/pub/k.enc"
+          rm -f "$RUNNER_TEMP/k.txt"
+          cd "$RUNNER_TEMP/pub"
+          git init -q -b demo-output
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Demo output for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" demo-output
