@@ -35,6 +35,8 @@ const PGN = `1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Be3 Bg7 5. Qd2 c6 6. f3 b5 7. Nge2 
 async function newPage(browser) {
     const ctx = await browser.newContext({ viewport: { width: 412, height: 915 } });
     const page = await ctx.newPage();
+    // the earlier phone layout (tabs and dock); the Game Review layout has its own test, gamereview.cjs
+    await page.addInitScript(() => { try { localStorage.setItem('centichess.layout', 'classic'); } catch { /* private mode */ } });
     page.on('pageerror', e => console.log('page error:', e.message.slice(0, 200)));
     if (!ONLINE) await page.route(/lichess\.org/, r => r.abort());
     // Count engine workers that are started and stopped

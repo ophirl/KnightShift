@@ -155,7 +155,9 @@ body.mic-live .stage-hello .hello-listen { display: inline !important; }
     }
     body.gr #coach-stage .coach-stage-main { grid-column: 2; grid-row: 1 / span 2; min-width: 0; width: 100%; }
     /* the page number sits under the rooster; a tap on the bubble turns the page */
+    body.gr #coach-pager:not([hidden]) { display: block !important; }
     body.gr #coach-pager {
+        position: static !important;
         grid-column: 1;
         grid-row: 2;
         justify-self: center;
@@ -231,6 +233,12 @@ body.mic-live .stage-hello .hello-listen { display: inline !important; }
     body.gr .gr-action:active { transform: translateY(1px); box-shadow: var(--rc-pressed); }
     body.gr .gr-action:focus-visible { outline: 2px solid var(--rc-blue); outline-offset: 2px; }
     body.gr .gr-best { color: var(--ah-lamp-text); }
+    @media (max-width: 389px) {
+        body.gr .gr-action { padding: 0 9px; font-size: 14.5px; }
+        body.gr .gr-action svg { display: none; }
+        body.gr .stats-accuracy .stats-box, body.gr .stats-elo .stats-box { min-width: 3.4em; font-size: 18px !important; padding: 7px 8px !important; }
+    }
+    body.gr .gr-action { flex: none; white-space: nowrap; }
 
     /* Retry and other short notes in the bubble */
     body.gr #gr-note { display: block; font-size: 17px; line-height: 23px; font-weight: 700; color: var(--ah-text); }
@@ -265,9 +273,13 @@ body.mic-live .stage-hello .hello-listen { display: inline !important; }
         position: absolute;
         z-index: 6;
         top: 6px;
+        bottom: auto !important;
+        right: auto !important;
         left: 50%;
         transform: translateX(-50%);
         width: max-content;
+        height: auto !important;
+        min-height: 0 !important;
         max-width: calc(100% - 24px);
         margin: 0 !important;
         box-shadow: var(--rc-shade-lg), 0 4px 12px rgba(31, 36, 48, 0.18) !important;
@@ -369,8 +381,8 @@ body.mic-live .stage-hello .hello-listen { display: inline !important; }
     body.gr .controls > button:focus-visible { outline: 2px solid var(--rc-blue) !important; outline-offset: 2px; }
 
     /*---------- Loading: tip in the bubble, the board plays the game, the progress card ----------*/
+    body.gr[data-screen="loading"] .eval-bar { visibility: hidden; }
     body.gr[data-screen="loading"] .move-strip,
-    body.gr[data-screen="loading"] .eval-bar-container,
     body.gr[data-screen="loading"] #coach-stage-head,
     body.gr[data-screen="loading"] #coach-stage-text,
     body.gr[data-screen="loading"] .stage-hello,

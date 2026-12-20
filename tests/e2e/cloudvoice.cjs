@@ -36,6 +36,8 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
     if (VKEY.length !== 39) throw new Error('test key must be 39 characters');
     const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
     const page = await (await browser.newContext({ viewport: { width: 412, height: 915 } })).newPage();
+    // the earlier phone layout (tabs and dock); the Game Review layout has its own test, gamereview.cjs
+    await page.addInitScript(() => { try { localStorage.setItem('centichess.layout', 'classic'); } catch { /* private mode */ } });
     const pageErrors = [];
     page.on('pageerror', e => pageErrors.push(e.message));
 

@@ -3,6 +3,8 @@ const { chromium } = require('playwright');
 (async () => {
     const b = await chromium.launch();
     const p = await (await b.newContext({ viewport: { width: 412, height: 915 } })).newPage();
+    // the earlier phone layout (tabs and dock); the Game Review layout has its own test, gamereview.cjs
+    await p.addInitScript(() => { try { localStorage.setItem('centichess.layout', 'classic'); } catch { /* private mode */ } });
     await p.addInitScript(() => {
         let speakingUntil = 0, spoken = '';
         const synth = {
