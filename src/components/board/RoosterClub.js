@@ -128,7 +128,8 @@ export class RoosterClub {
             }
             // No key yet: open the Review tab at the key field
             document.querySelector('.tab-button[data-tab="coach"]')?.click();
-            const key = document.getElementById('coach-key');
+            const unlock = document.getElementById('coach-pin-unlock');
+            const key = unlock && !document.getElementById('coach-unlock-row')?.hidden ? unlock : document.getElementById('coach-key');
             if (key) {
                 key.scrollIntoView({ block: 'center', behavior: 'smooth' });
                 setTimeout(() => key.focus({ preventScroll: true }), 300);
