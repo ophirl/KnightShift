@@ -1,6 +1,7 @@
 // Voice coach tab. The API key lives only in a private field of this object (memory of
 // this page); it is never written to storage, the URL, the DOM after entry, or logs.
 
+import { findSecret, scrubSecrets } from './secrets.js';
 import { DossierPanel } from '../components/report/DossierPanel.js';
 import { dossierToMarkdown } from '../analysis/dossier.js';
 import { buildRequestBody, userMessage, splitReply, trimHistory, stripThinking, MODEL } from './prompt.js';
@@ -151,10 +152,26 @@ export class Coach {
             el.val('');
             if (!v) return this.#status('Paste your key first.', true);
             this.#key = v;
+            el.trigger('blur');   // close the keyboard, so nothing typed next lands in another box
             try { this.#getAnalyzer().warm(); } catch { /* engine is optional */ }
             this.#refreshUi();
             this.#status('Key is held in memory for this tab only.');
         });
+        // A key typed or pasted into the question box (the phone's clipboard suggestion offers it there)
+        // never stays on screen: the box is cleared at once, and a Claude key is used as the key.
+        $('#coach-text').on('input paste', () => setTimeout(() => {
+            const box = $('#coach-text');
+            const found = findSecret(box.val());
+            if (!found) return;
+            box.val('').trigger('blur');
+            if (found.kind === 'anthropic') {
+                this.#key = found.value;
+                this.#refreshUi();
+                this.#status('That was your key, so I cleared the box and used it as the key. It is held in memory for this tab only.');
+            } else {
+                this.#status('That looked like a key, so I cleared the box. Keys never go in the question box.', true);
+            }
+        }, 0));
         // Pasting a key applies it at once (no need to tap "Use key"); the field is cleared as before.
         $('#coach-key').on('input paste', () => setTimeout(() => {
             if (/^sk-[\w-]{30,}$/.test(String($('#coach-key').val() || '').trim())) $('#coach-use-key').trigger('click');
@@ -490,6 +507,7 @@ export class Coach {
         const v = String($('#coach-text').val() || '').trim();
         if (!v) return;
         $('#coach-text').val('');
+        if (findSecret(v)) return this.#status('That looked like a key, so I cleared it and sent nothing.', true);
         this.ask(v);
     }
 
@@ -659,12 +677,14 @@ export class Coach {
         if (!this.#transcript.some(e => e.role === 'coach') && !this.#micLog.size) return this.#status('Nothing to save yet. Talk to the coach first.', true);
         this.#status('Saving the transcript…');
         const game = (() => { try { const g = this.#chessUI.game; return g ? `${g.white?.name || '?'} vs ${g.black?.name || '?'}, ${g.result || ''}` : ''; } catch { return ''; } })();
-        const r = await this.#memory.saveReport(reportFileName(), transcriptMarkdown(this.#transcript, { game, pgn: (() => { try { return this.#chessUI.game?.pgn || ''; } catch { return ''; } })(), version: `page last updated ${document.lastModified}`, engine: this.#engineName(), micLog: this.#micLog.text() }));
+        const r = await this.#memory.saveReport(reportFileName(), scrubSecrets(transcriptMarkdown(this.#transcript, { game, pgn: (() => { try { return this.#chessUI.game?.pgn || ''; } catch { return ''; } })(), version: `page last updated ${document.lastModified}`, engine: this.#engineName(), micLog: this.#micLog.text() })));
         this.#status(r.ok ? `Transcript saved (${r.path}). Claude Code can read it from the notes repository.` : r.error, !r.ok);
     }
 
     async ask(question) {
         if (!this.#key) return this.#status('Enter your key first.', true);
+        // typed or heard: a key never becomes a question, a bubble or part of a saved transcript
+        if (findSecret(question)) return this.#status('That looked like a key, so I sent nothing.', true);
         if (this.#busy) return this.#status('Still answering. Tap Stop first.', true);
         const md = this.#dossierMarkdown();
         if (!md) return this.#status('Analyse a game first.', true);

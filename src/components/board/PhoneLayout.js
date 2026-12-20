@@ -25,6 +25,8 @@ export const TABLET_MIN_SCALE = 50;
 export const MIN_BOARD_SHARE = 0.6;
 /** A board this share of the width or more keeps the move chips and graph in view under it. */
 export const GOOD_BOARD_SHARE = 0.72;
+/** Screen height (px) the coach's box needs under a stuck board; with less the board scrolls as before. */
+export const STICK_ROOM = 140;
 
 /**
  * Largest board (px) that fits between its top edge and the fixed bars at the bottom, keeping the
@@ -168,11 +170,79 @@ export class PhoneLayout {
         if (changed) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
     }
 
+    /**
+     * The screen height the board is fitted to. Chrome's address bar hides and shows as you scroll, and
+     * the keyboard covers the page; neither may resize the board (owner's screenshots 2026-12-20: the
+     * board changed size with the scroll). 100svh is the height with the address bar showing, which
+     * stays put; where it is not supported, the smallest height seen at this width is used.
+     */
+    static stableHeight() {
+        let probe = PhoneLayout.probe;
+        if (!probe && document.body) {
+            probe = PhoneLayout.probe = document.createElement('div');
+            probe.setAttribute('aria-hidden', 'true');
+            probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none;';
+            document.body.appendChild(probe);
+        }
+        const svh = probe ? probe.getBoundingClientRect().height : 0;
+        if (svh > 0) return svh;
+        const w = window.innerWidth, h = window.innerHeight;
+        if (PhoneLayout.minHeightAt?.w !== w || h < PhoneLayout.minHeightAt.h) PhoneLayout.minHeightAt = { w, h };
+        return PhoneLayout.minHeightAt.h;
+    }
+
+    /**
+     * On the Review screen the board stays in view under the tabs while the page scrolls, as in
+     * Chess.com's app (owner's screenshots 2026-12-20: scrolled down to the coach's key box, the board's
+     * top was under the tabs). The board area sticks with its top row just under the tabs; what is above
+     * it (the coach's bubble, the graph) scrolls away, and what is below it scrolls up behind it.
+     */
+    static stick(box, nav, screenH, dockH) {
+        const root = document.documentElement;
+        const area = box.closest('.chess-container');
+        const plate = document.querySelector('.chess-container > .nameplate.top');
+        if (!area || !plate || !nav) return;
+        const a = area.getBoundingClientRect(), p = plate.getBoundingClientRect();
+        const above = p.top - a.top;          // the bubble and graph over the board (the same stuck or not)
+        const stuckPart = a.bottom - p.top;   // nameplates, board and move chips
+        const tabsBottom = nav.getBoundingClientRect().bottom;
+        // only where the coach's box still gets a usable strip of screen under the stuck board
+        const on = screenH - tabsBottom - stuckPart - dockH >= STICK_ROOM;
+        document.body.classList.toggle('board-stuck', on);
+        // anything scrolled or focused into view (the key box, a field with the keyboard up) lands in the
+        // strip between the stuck board and the dock, not under either
+        PhoneLayout.padScroll(on ? Math.round(tabsBottom + stuckPart + 8) : 0, on ? Math.round(dockH + 8) : 0);
+        const value = `${Math.round(tabsBottom - above)}px`;
+        if (root.style.getPropertyValue('--stick-top') !== value) root.style.setProperty('--stick-top', value);
+    }
+
+    static padScroll(top, bottom) {
+        const st = document.documentElement.style;
+        const t = top ? `${top}px` : '', bo = bottom ? `${bottom}px` : '';
+        if (st.scrollPaddingTop !== t) st.scrollPaddingTop = t;
+        if (st.scrollPaddingBottom !== bo) st.scrollPaddingBottom = bo;
+    }
+
+    /** Where the board would start with the page at the top (its area may be stuck under the tabs). */
+    static staticTop(board) {
+        const area = board.closest('.chess-container');
+        if (!area) return board.getBoundingClientRect().top + window.scrollY;
+        let mark = PhoneLayout.mark;
+        if (!mark || !mark.isConnected) {
+            mark = PhoneLayout.mark = document.createElement('div');
+            mark.className = 'board-area-mark';
+            mark.setAttribute('aria-hidden', 'true');
+            area.before(mark);
+        }
+        return mark.getBoundingClientRect().top + window.scrollY + (board.getBoundingClientRect().top - area.getBoundingClientRect().top);
+    }
+
     /** Sets --board-fit (px) for the full board on phones, and --board-scale on upright tablets. */
     static fit() {
         const root = document.documentElement;
         PhoneLayout.fitTablet();
         if (!PhoneLayout.media?.matches || document.body.classList.contains('panel-up')) {
+            document.body.classList.remove('board-stuck'); PhoneLayout.padScroll(0, 0);
             root.style.removeProperty('--board-fit');
             return;
         }
@@ -187,14 +257,17 @@ export class PhoneLayout {
         // Rooster Club: the tabs sit at the top, so only a tab bar at the bottom takes room down there
         const navAtBottom = nav.getBoundingClientRect().top > window.innerHeight / 2;
         const board = document.getElementById('chessboard') || box;
+        const screenH = PhoneLayout.stableHeight();
+        if (!navAtBottom) PhoneLayout.stick(box, nav, screenH, barH);
+        else { document.body.classList.remove('board-stuck'); PhoneLayout.padScroll(0, 0); }
         // Keep the graph and then the move chips in view too, unless that would shrink the board
         // below GOOD_BOARD_SHARE of the width (small phones): then they come after a short scroll.
         let fitPx = 0;
         for (const upTo of [3, 2, 1]) {
             fitPx = boardFit({
-                viewportHeight: window.visualViewport?.height || window.innerHeight,
+                viewportHeight: screenH,
                 viewportWidth: window.innerWidth,
-                boardTop: board.getBoundingClientRect().top + window.scrollY,
+                boardTop: PhoneLayout.staticTop(board),
                 below: belowBoard(board, plate, upTo),
                 bottomBars: (navAtBottom ? nav.offsetHeight : 0) + barH,
                 gap: 16, // one spacing step above the dock, so the graph's edge never touches it
@@ -202,7 +275,7 @@ export class PhoneLayout {
             if (fitPx >= window.innerWidth * GOOD_BOARD_SHARE) break;
         }
         // one history of sizes per screen size, tab and analysing or not; a loop settles on one size
-        const key = `${window.innerWidth}x${window.visualViewport?.height || window.innerHeight}:${PhoneLayout.tab}:${bar?.classList.contains('blur-content') ? 'analysing' : ''}`;
+        const key = `${window.innerWidth}x${screenH}:${PhoneLayout.tab}:${bar?.classList.contains('blur-content') ? 'analysing' : ''}`;
         if (PhoneLayout.fitKey !== key) { PhoneLayout.fitKey = key; PhoneLayout.fitSeen = []; PhoneLayout.fitPair = null; }
         // once settled, either size of the loop keeps the board as it is; any other size is a real change
         if (PhoneLayout.fitPair) {
