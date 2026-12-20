@@ -44,11 +44,14 @@ def add(a, b, new, badge=None, min_len=None):
 add(first('wait_start', what='games') and first('wait_start', what='games') + 0.8, first('wait_end', what='games'), 0.8)
 a, b = first('analysis_start'), first('analysis_end')
 if a and b: add(a + 1.5, b - 0.4, 3.0, 'Analysis sped up', min_len=6.0)
-sent = [e['t'] for e in events if e['ev'] == 'question_sent']
+# from a second after the question ends until just before the coach speaks: the app's listening pause and
+# the model's thinking time
 speaks = [e['t'] for e in events if e['ev'] == 'coach_speaks']
-for s in sent:
+for c in clips:
+    if c['who'] != 'user' or not c['start']: continue
+    s = c['start'] + c['dur']
     nxt = next((x for x in speaks if x > s), None)
-    if nxt: add(s + 1.2, nxt - 0.5, 1.0, None, min_len=2.0)
+    if nxt: add(s + 1.0, nxt - 0.5, 0.0, None, min_len=0.5)
 # dead air inside an answer (the next sentence still arriving from the model) is shortened
 qtimes = [e['t'] for e in events if e['ev'] == 'question']
 spoken = sorted((c['start'], c['start'] + c['dur']) for c in clips if c['who'] == 'coach' and c['start'])
