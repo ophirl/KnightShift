@@ -209,8 +209,18 @@ export class PhoneLayout {
         // only where the coach's box still gets a usable strip of screen under the stuck board
         const on = screenH - tabsBottom - stuckPart - dockH >= STICK_ROOM;
         document.body.classList.toggle('board-stuck', on);
+        // anything scrolled or focused into view (the key box, a field with the keyboard up) lands in the
+        // strip between the stuck board and the dock, not under either
+        PhoneLayout.padScroll(on ? Math.round(tabsBottom + stuckPart + 8) : 0, on ? Math.round(dockH + 8) : 0);
         const value = `${Math.round(tabsBottom - above)}px`;
         if (root.style.getPropertyValue('--stick-top') !== value) root.style.setProperty('--stick-top', value);
+    }
+
+    static padScroll(top, bottom) {
+        const st = document.documentElement.style;
+        const t = top ? `${top}px` : '', bo = bottom ? `${bottom}px` : '';
+        if (st.scrollPaddingTop !== t) st.scrollPaddingTop = t;
+        if (st.scrollPaddingBottom !== bo) st.scrollPaddingBottom = bo;
     }
 
     /** Where the board would start with the page at the top (its area may be stuck under the tabs). */
@@ -232,7 +242,7 @@ export class PhoneLayout {
         const root = document.documentElement;
         PhoneLayout.fitTablet();
         if (!PhoneLayout.media?.matches || document.body.classList.contains('panel-up')) {
-            document.body.classList.remove('board-stuck');
+            document.body.classList.remove('board-stuck'); PhoneLayout.padScroll(0, 0);
             root.style.removeProperty('--board-fit');
             return;
         }
@@ -249,7 +259,7 @@ export class PhoneLayout {
         const board = document.getElementById('chessboard') || box;
         const screenH = PhoneLayout.stableHeight();
         if (!navAtBottom) PhoneLayout.stick(box, nav, screenH, barH);
-        else document.body.classList.remove('board-stuck');
+        else { document.body.classList.remove('board-stuck'); PhoneLayout.padScroll(0, 0); }
         // Keep the graph and then the move chips in view too, unless that would shrink the board
         // below GOOD_BOARD_SHARE of the width (small phones): then they come after a short scroll.
         let fitPx = 0;
