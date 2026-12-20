@@ -1,5 +1,5 @@
 /**
- * First-run setup screen (phones): key, PIN and microphone in one place, before the game list.
+ * First-run setup screen (phones): key and PIN in one place (the browser asks for the microphone itself on the first tap of the mic), before the game list.
  * It does not store or send anything itself: it only moves the coach's existing key / PIN rows
  * (src/assistant/Coach.js) into a full-screen card while it is open, then puts them back.
  * Shown while the coach has no key (new visit) or a locked key waits for its PIN; "Skip for now"
@@ -19,7 +19,6 @@ export function setupStep({ hasKey, locked, pinOffered }) {
 export class SetupScreen {
     static #home = new Map();
     static #card = null;
-    static #micDone = false;
 
     static init() {
         if (SetupScreen.started || typeof document === 'undefined') return;
@@ -50,9 +49,6 @@ export class SetupScreen {
 
     static sync() {
         const step = setupStep(SetupScreen.state());
-        const shown = !!SetupScreen.#card && !SetupScreen.#card.hidden;
-        // Key and PIN are dealt with: a screen that is already up stays for the microphone step until Done
-        if (step === 'done' && shown && !SetupScreen.skipped) { SetupScreen.open('mic'); return; }
         if (step === 'done' || SetupScreen.skipped || SetupScreen.wasSkipped(step)) { SetupScreen.close(); return; }
         SetupScreen.open(step);
     }
@@ -69,10 +65,9 @@ export class SetupScreen {
             card.setAttribute('role', 'dialog');
             card.setAttribute('aria-label', 'Set up the coach');
             card.innerHTML = '<h2>Set up your coach</h2>'
-                + '<ol class="setup-steps"><li data-step="key">Paste your Claude key</li><li data-step="pin">Choose a PIN (optional)</li><li data-step="mic">Allow the microphone</li></ol>'
+                + '<ol class="setup-steps"><li data-step="key">Paste your Claude key</li><li data-step="pin">Choose a PIN (optional)</li></ol>'
                 + '<div class="setup-slot"></div>'
-                + '<div class="setup-mic"><button type="button" id="setup-mic-btn">Allow microphone</button><span id="setup-mic-note" role="status"></span></div>'
-                + '<div class="setup-actions"><button type="button" id="setup-done">Done</button><button type="button" id="setup-skip">Skip for now</button></div>';
+                + '<div class="setup-actions"><button type="button" id="setup-skip">Skip for now</button></div>';
             document.body.appendChild(card);
             SetupScreen.#card = card;
             card.querySelector('#setup-skip').addEventListener('click', () => {
@@ -81,11 +76,6 @@ export class SetupScreen {
                 SetupScreen.skipped = true;
                 SetupScreen.close();
             });
-            card.querySelector('#setup-done').addEventListener('click', () => {
-                SetupScreen.skipped = true;
-                SetupScreen.close();
-            });
-            card.querySelector('#setup-mic-btn').addEventListener('click', () => SetupScreen.askMic());
         }
         const slot = SetupScreen.#card.querySelector('.setup-slot');
         for (const id of ROWS) {
@@ -100,8 +90,6 @@ export class SetupScreen {
         SetupScreen.#card.querySelectorAll('.setup-steps li').forEach(li => {
             li.classList.toggle('now', li.dataset.step === (step === 'unlock' ? 'key' : step));
         });
-        SetupScreen.#card.querySelector('.setup-mic').hidden = step === 'unlock';
-        SetupScreen.#card.querySelector('#setup-done').hidden = step === 'key' || step === 'unlock';
     }
 
     static close() {
@@ -116,16 +104,4 @@ export class SetupScreen {
         document.body.classList.remove('setup-open');
     }
 
-    /** The microphone permission prompt needs a tap. The stream is stopped at once; nothing is recorded. */
-    static async askMic() {
-        const note = document.getElementById('setup-mic-note');
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            stream.getTracks().forEach(t => t.stop());
-            SetupScreen.#micDone = true;
-            if (note) note.textContent = 'Microphone allowed.';
-        } catch {
-            if (note) note.textContent = 'Not allowed. You can allow it later in Chrome\'s site settings.';
-        }
-    }
 }
