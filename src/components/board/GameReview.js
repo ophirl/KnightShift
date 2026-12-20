@@ -97,6 +97,11 @@ export function isBestMove(move, bestUci) {
     return uci === String(bestUci).toLowerCase();
 }
 
+/** Status lines that stay off the screen in this layout (they still reach the saved transcript). */
+export function quietStatus(text) {
+    return /^\s*Tokens:/i.test(String(text || ''));
+}
+
 const ICONS = {
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>',
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
@@ -411,7 +416,8 @@ export class GameReview {
         if (status && toast && 'MutationObserver' in window) {
             let timer = null;
             new MutationObserver(() => {
-                const text = (status.textContent || '').trim();
+                // token counts are for the saved transcript, not a note on the screen
+                const text = quietStatus(status.textContent) ? '' : (status.textContent || '').trim();
                 clearTimeout(timer);
                 toast.classList.toggle('show', !!text);
                 toast.classList.toggle('error', status.classList.contains('error'));
@@ -494,9 +500,11 @@ export class GameReview {
         const r = GameReview.retry;
         if (!r) return;
         if (isBestMove(mv, r.best)) {
-            GameReview.note(`Correct! ${r.bestSan || 'That'} is the best move here.`, 'good');
             GameReview.retry = null;
             document.body.classList.remove('gr-retry');
+            // the note stays while this move is on the board (its label arrives a moment later, once analysed)
+            GameReview.noteOn = GameReview.ui?.moveTree?.currentNode?.id || null;
+            GameReview.note(`Correct! ${r.bestSan || 'That'} is the best move here.`, 'good');
             return;
         }
         GameReview.note('Not quite. Try again.', 'bad');
@@ -520,7 +528,8 @@ export class GameReview {
             if (cur && (cur.id === r.prevId || cur.parentId === r.prevId)) return;
             GameReview.endRetry();
         } else if (document.getElementById('gr-note')?.textContent) {
-            GameReview.note('');
+            const cur = GameReview.ui?.moveTree?.currentNode?.id;
+            if (!GameReview.noteOn || cur !== GameReview.noteOn) { GameReview.noteOn = null; GameReview.note(''); }
         }
         GameReview.fitLater();
     }

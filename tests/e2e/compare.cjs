@@ -11,6 +11,8 @@ const check = (name, got, want) => { const ok = JSON.stringify(got) === JSON.str
 (async () => {
     const b = await chromium.launch();
     const p = await (await b.newContext({ viewport: { width: 412, height: 915 } })).newPage();
+    // the earlier phone layout (tabs and dock); the Game Review layout has its own test, gamereview.cjs
+    await p.addInitScript(() => { try { localStorage.setItem('centichess.layout', 'classic'); } catch { /* private mode */ } });
     await p.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
     await p.goto(`${BASE}?debug=1&pgn=${encodeURIComponent(PGN)}`);
     await p.waitForFunction(() => window.centichessApp, null, { timeout: 60000 });

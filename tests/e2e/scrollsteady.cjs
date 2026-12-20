@@ -30,6 +30,8 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
             const where = `${vp.width}x${vp.height} ${game.name}`;
             const ctx = await browser.newContext({ viewport: vp, isMobile: true, hasTouch: true });
             const page = await ctx.newPage();
+            // the earlier phone layout (tabs and dock); the Game Review layout has its own test, gamereview.cjs
+            await page.addInitScript(() => { try { localStorage.setItem('centichess.layout', 'classic'); } catch { /* private mode */ } });
             const errors = [];
             const sent = [];
             page.on('pageerror', e => errors.push(e.message));

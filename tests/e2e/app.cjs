@@ -32,6 +32,8 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
 async function openGame(browser, vp, pgn) {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.phone, hasTouch: !!vp.phone });
     const page = await ctx.newPage();
+    // the earlier phone layout (tabs and dock); the Game Review layout has its own test, gamereview.cjs
+    await page.addInitScript(() => { try { localStorage.setItem('centichess.layout', 'classic'); } catch { /* private mode */ } });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));

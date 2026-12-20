@@ -6,6 +6,8 @@ const PGN = '[White "A"]\n[Black "B"]\n[Result "0-1"]\n\n1. d4 e6 2. Nc3 d5 3. B
 (async () => {
     const b = await chromium.launch();
     const p = await (await b.newContext({ viewport: { width: 412, height: 915 } })).newPage();
+    // the earlier phone layout (tabs and dock); the Game Review layout has its own test, gamereview.cjs
+    await p.addInitScript(() => { try { localStorage.setItem('centichess.layout', 'classic'); } catch { /* private mode */ } });
     p.on('pageerror', e => console.log('ERR', e.message));
     await p.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
     await p.route('https://api.anthropic.com/**', route => {

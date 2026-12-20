@@ -27,6 +27,8 @@ const json = body => ({ status: 200, headers: { 'content-type': 'application/jso
     try {
         const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
         const page = await ctx.newPage();
+        // the earlier phone layout (tabs and dock); the Game Review layout has its own test, gamereview.cjs
+        await page.addInitScript(() => { try { localStorage.setItem('centichess.layout', 'classic'); } catch { /* private mode */ } });
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
         await page.route('https://lichess.org/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
