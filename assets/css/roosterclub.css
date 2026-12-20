@@ -794,3 +794,33 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     #dock-mic.live { animation: none; }
     .controls button, .coach-panel button, .key-path-item, .game-item { transition: none !important; }
 }
+
+/*---------- Phones: the board stays in view under the tabs while the page scrolls ----------*/
+/* (owner's screenshots 2026-12-20: scrolled down to the coach's box, the board's top went under the
+   tabs and the board changed size). The stuck offset comes from PhoneLayout.stick(); the bubble and
+   graph above the board scroll away under the tabs, the coach's box scrolls up behind the board. */
+@media (max-width: 655px) {
+    body.board-stuck:not(.panel-up) .chess-container {
+        position: sticky !important;
+        top: var(--stick-top, 0px);
+        z-index: 20;
+        background: var(--ah-ink);
+        box-shadow: 0 0 0 100vmax var(--ah-ink);
+        clip-path: inset(0 -100vmax);
+    }
+    .board-area-mark { display: block; height: 0; margin: 0; padding: 0; border: 0; }
+
+    /* The bubble's head: the move's name is never cut ("Q.."); the chip or "Best line" wraps under it */
+    .stage-head-row { flex-wrap: wrap !important; row-gap: var(--s2); }
+    .stage-head-row .stage-title { flex: 0 0 auto; min-width: auto; overflow: visible; text-overflow: clip; }
+    .stage-head-row .stage-line-btn { margin-left: 0; }
+    /* While the coach is silent, the bubble says what the better move was instead of standing empty */
+    .coach-stage .stage-head:not([hidden]):has(+ .stage-text:empty) .stage-best {
+        display: block !important;
+        margin-top: var(--s2);
+        font-size: 1em;
+        font-weight: 700;
+        color: #4B5568;
+        white-space: normal;
+    }
+}

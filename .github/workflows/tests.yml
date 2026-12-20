@@ -57,3 +57,11 @@ jobs:
             if [ $code -eq 0 ]; then echo "pass $t"; else echo "::error::$t failed"; status=1; fi
           done
           exit $status
+      - name: Keep the phone screenshots for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+          retention-days: 7
