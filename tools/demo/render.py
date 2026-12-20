@@ -49,6 +49,8 @@ speaks = [e['t'] for e in events if e['ev'] == 'coach_speaks']
 for s in sent:
     nxt = next((x for x in speaks if x > s), None)
     if nxt: add(s + 1.2, nxt - 0.5, 1.0, None, min_len=2.0)
+for c0, c1 in zip([e['t'] for e in events if e['ev'] == 'cut_start'], [e['t'] for e in events if e['ev'] == 'cut_end']):
+    add(c0, c1 + 0.05, 0.0, None, min_len=0)
 squash.sort()
 merged = []
 for s in squash:

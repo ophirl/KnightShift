@@ -9,7 +9,7 @@ Nothing on screen is staged: the page is the live site. Two things a headless br
 - the phone's voice: speechSynthesis is replaced by Kokoro (an open voice), and each sentence lasts as long
   as its audio, so the board keeps time with the voice as on a phone;
 - the microphone: SpeechRecognition hears the scripted question word by word, as Chrome's recogniser does.
-The API key is typed before the recording starts, so it is never on screen, and it is never printed.
+The API key is typed while the recording is paused (see enter_key), so it is never on screen, and it is never printed.
 """
 import asyncio, base64, json, os, pathlib, re, sys, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -210,19 +210,9 @@ async def main():
         await page.wait_for_function('() => window.centichessApp || document.querySelector("#coach-key")', timeout=60000)
         await page.wait_for_timeout(1500)
 
-        # the key, before anything is recorded
-        await page.click('.tab-button[data-tab="coach"]')
-        await page.evaluate("() => { const d = document.querySelector('#coach-key-row'); if (d) d.open = true; }")
-        await page.fill('#coach-key', KEY)
-        try: await page.click('#coach-use-key', timeout=3000)
-        except Exception: pass
-        await page.wait_for_selector('#coach-controls:not([hidden])', state='attached', timeout=15000)
-        assert await page.evaluate("k => !document.documentElement.outerHTML.includes(k)", KEY), 'key still in the page'
-        await page.evaluate("() => { window.scrollTo(0, 0); document.activeElement && document.activeElement.blur(); }")
-        await page.wait_for_timeout(1200)
-
         # recording: Chrome's own screencast, a picture each time the screen changes
-        cdp = await ctx.new_cdp_session(page)
+        global CDP, SHOT
+        cdp = CDP = await ctx.new_cdp_session(page)
         index = open(FRAMES / 'index.jsonl', 'w')
         n = [0]
         def on_frame(params):
@@ -232,7 +222,8 @@ async def main():
             index.write(json.dumps({'t': params['metadata']['timestamp'], 'f': name}) + '\n')
             asyncio.ensure_future(cdp.send('Page.screencastFrameAck', {'sessionId': params['sessionId']}))
         cdp.on('Page.screencastFrame', on_frame)
-        await cdp.send('Page.startScreencast', {'format': 'jpeg', 'quality': 88, 'maxWidth': int(W * DSF), 'maxHeight': int(H * DSF), 'everyNthFrame': 1})
+        SHOT = {'format': 'jpeg', 'quality': 88, 'maxWidth': int(W * DSF), 'maxHeight': int(H * DSF), 'everyNthFrame': 1}
+        await cdp.send('Page.startScreencast', SHOT)
         await page.wait_for_timeout(400)
         mark('rec_start')
 
@@ -251,6 +242,26 @@ async def main():
             (OUT / 'log.json').write_text(json.dumps(log, indent=1))
             (OUT / 'coach-replies.md').write_text('\n\n---\n\n'.join(reply_text([b]) for b in API_LOG) if LIVE else '(mock)')
             await browser.close()
+
+CDP, SHOT = None, None
+
+async def enter_key(page):
+    """The key lives in page memory only, so it is typed after the game has loaded (picking a game reloads
+    the page). The recording is paused meanwhile: no picture is taken while the key is in the field."""
+    await CDP.send('Page.stopScreencast')
+    mark('cut_start')
+    await page.wait_for_timeout(300)
+    await page.evaluate("() => { const d = document.querySelector('#coach-key-row'); if (d) d.open = true; }")
+    await page.fill('#coach-key', KEY)
+    try: await page.click('#coach-use-key', timeout=3000)
+    except Exception: pass
+    await page.wait_for_selector('#coach-controls:not([hidden])', state='attached', timeout=15000)
+    assert await page.evaluate("k => !document.documentElement.outerHTML.includes(k) && !document.getElementById('coach-key').value", KEY), 'key still in the page'
+    await page.evaluate("() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); }")
+    await page.wait_for_timeout(800)
+    mark('cut_end')
+    await CDP.send('Page.startScreencast', SHOT)
+    await page.wait_for_timeout(200)
 
 async def tap(page, selector, pause=700, nth=0):
     loc = page.locator(selector).nth(nth)
@@ -330,7 +341,9 @@ async def run_script(page):
     mark('analysis_start')
     await page.wait_for_selector('.analysis-overlay:not(.active)', state='attached', timeout=900000)
     mark('analysis_end')
-    await page.wait_for_timeout(2500)
+    await page.wait_for_timeout(1500)
+    await enter_key(page)
+    await page.wait_for_timeout(1000)
 
     # Review: board, graph, step through the moves
     mark('chapter', text=S['chapters']['review'])
