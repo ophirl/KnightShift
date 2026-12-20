@@ -263,7 +263,7 @@ async def visible(page, selector):
     except Exception: return False
 
 async def smooth_scroll_to(page, selector, block='center'):
-    await page.evaluate("([s, b]) => document.querySelector(s)?.scrollIntoView({ behavior: 'smooth', block: b })", [selector, block])
+    await page.locator(selector).first.evaluate("(el, b) => el.scrollIntoView({ behavior: 'smooth', block: b })", block)
     await page.wait_for_timeout(1100)
 
 async def ask(page, q):
