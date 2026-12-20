@@ -2,6 +2,23 @@
  * "Move 10 of 17" counter in the header and the short move strip under the move card.
  */
 import { stepLabel } from '../../commands/LinePlayer.js';
+import { Classification } from '../../classification/MoveClassifier.js';
+
+/** Move kinds whose icon shows beside the move in the strip (Chess.com marks these; the current move always shows its own). */
+export const STRIP_ICON_KINDS = ['brilliant', 'great', 'theory', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+
+/** The Game Review layout (phones) shows the strip as plain text with more moves; the classic one shows 4 chips. */
+function stripWindow(at, length) {
+    const wide = typeof document !== 'undefined' && document.body?.classList.contains('gr');
+    const count = wide ? 9 : 4, before = wide ? 4 : 1;
+    return { start: Math.max(0, Math.min(at - before, length - count)), count };
+}
+
+/** Sets a strip button's move text (kept in its own span, so an icon before it stays). */
+function setStripText(button, text) {
+    const span = button.querySelector('.strip-san');
+    if (span) span.textContent = text; else button.textContent = text;
+}
 
 export class MoveProgress {
     static lineShown = false;
@@ -33,7 +50,7 @@ export class MoveProgress {
         let line = mainline.slice(1);
         if (index === -1) line = moveTree.getPathToNode(node.id).filter(n => n.id !== 'root');
         const at = line.findIndex(n => n.id === node.id);
-        const start = Math.max(0, Math.min(at - 1, line.length - 4));
+        const { start, count } = stripWindow(at, line.length);
 
         // Arrows at both ends step one move back or forward, like chess.com's review
         const arrow = (label, text, target) => {
@@ -46,15 +63,26 @@ export class MoveProgress {
         strip.appendChild(arrow('Previous move', '‹', prevNode));
         const mid = document.createElement('div'); mid.className = 'move-strip-moves'; strip.appendChild(mid);
 
-        line.slice(start, start + 4).forEach((item, i) => {
+        line.slice(start, start + count).forEach((item, i) => {
             const white = Number.isInteger(item.moveNumber);
             const number = Math.floor(item.moveNumber);
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'move-strip-item';
-            if (white) button.textContent = `${number}. ${item.san}`;
-            else button.textContent = i === 0 ? `${number}… ${item.san}` : item.san;
-            button.dataset.label = white ? button.textContent : `${number}… ${item.san}`;
+            const kind = String(item.classification || '').toLowerCase();
+            const c = kind ? Classification[kind.toUpperCase()] : null;
+            if (c && (STRIP_ICON_KINDS.includes(kind) || item.id === node.id)) {
+                const img = document.createElement('img');
+                img.className = 'strip-icon'; img.src = c.src; img.alt = '';
+                button.appendChild(img);
+                button.classList.add(`strip-${kind}`);
+            }
+            const span = document.createElement('span');
+            span.className = 'strip-san';
+            span.textContent = white ? `${number}. ${item.san}` : (i === 0 ? `${number}… ${item.san}` : item.san);
+            button.appendChild(span);
+            button.dataset.label = white ? span.textContent : `${number}… ${item.san}`;
+            button.setAttribute('aria-label', `${white ? number + '.' : number + '…'} ${item.san}${c ? `, ${kind === 'perfect' ? 'best' : kind === 'theory' ? 'book' : kind}` : ''}`);
             if (item.id === node.id) button.setAttribute('aria-current', 'step');
             button.addEventListener('click', () => onSelect(item));
             mid.appendChild(button);
@@ -84,7 +112,7 @@ export class MoveProgress {
         }
         const first = mid.firstElementChild;
         if (first && first.dataset.label && first.textContent !== first.dataset.label) {
-            first.textContent = first.dataset.label;
+            setStripText(first, first.dataset.label);
             if (mid.children.length > 1 && over()) MoveProgress.fit(mid);
         }
         // look again once the page has settled (fonts, the board's final size)
@@ -153,8 +181,8 @@ export class MoveProgress {
         strip.appendChild(arrow(at < 0 ? 'Back to the game' : 'Previous move of the line', '‹', -1, true));
         const mid = document.createElement('div'); mid.className = 'move-strip-moves'; strip.appendChild(mid);
         const cur = Math.max(0, at);
-        const start = Math.max(0, Math.min(cur - 1, steps.length - 4));
-        steps.slice(start, start + 4).forEach((step, k) => {
+        const { start, count } = stripWindow(cur, steps.length);
+        steps.slice(start, start + count).forEach((step, k) => {
             const i = start + k;
             const button = document.createElement('button');
             button.type = 'button';

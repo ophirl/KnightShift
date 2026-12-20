@@ -2,6 +2,21 @@ import { Classification } from "../../classification/MoveClassifier.js";
 import { EvaluationBar } from "../board/EvaluationBar.js";
 
 const IGNORED_BEST = ["brilliant", "great", "perfect", "theory", "forced"];
+/** Moves on which the Game Review bubble offers Retry (find the better move yourself), as Chess.com does. */
+export const RETRY_KINDS = ["inaccuracy", "mistake", "miss", "blunder"];
+
+/** Is the Game Review layout (phones) on? */
+const reviewLayout = () => typeof document !== "undefined" && !!document.body?.classList.contains("gr");
+
+/**
+ * The buttons the Game Review bubble offers on a move: Explain and Best on any move that was not the best,
+ * plus Retry on an inaccuracy, mistake, miss or blunder. Nothing on best, book, brilliant, great or forced moves.
+ */
+export function bubbleActions(kind, hasLine) {
+    const k = String(kind || "").toLowerCase();
+    if (!k || IGNORED_BEST.includes(k) || !hasLine) return [];
+    return RETRY_KINDS.includes(k) ? ["explain", "best", "retry"] : ["explain", "best"];
+}
 // a plain line for moves with no better move to name
 const QUIET_NOTE = {
     theory: "A known opening move.",
@@ -78,7 +93,8 @@ export class StageHeader {
             const dots = Number.isInteger(node.moveNumber) ? "." : "…";
             const comment = c.comment.replace(/[.!]$/, "");
             // on a phone the long form ("is an inaccuracy") gets cut off, so drop the filler words
-            title.textContent = `${node.move.san} ${window.innerWidth <= 655 ? comment.replace(/^(is|was)\s+(an?\s+)?/, "").replace(/\s+move$/, "") : comment}`;
+            // (the Game Review layout has room for the whole label: "Qb4 is a mistake", like Chess.com)
+            title.textContent = `${node.move.san} ${window.innerWidth <= 655 && !reviewLayout() ? comment.replace(/^(is|was)\s+(an?\s+)?/, "").replace(/\s+move$/, "") : comment}`;
             const chip = document.createElement("span");
             chip.className = "stage-chip";
             // the chip shows how much this move lost (red) or gained (blue), not the position's raw score
@@ -115,9 +131,46 @@ export class StageHeader {
                 head.append(note);
             }
         }
+        if (c && reviewLayout()) {
+            const line = bestSan ? StageHeader.bestLine(prevNode) : [];
+            const kinds = bubbleActions(node.classification, line.length > 0);
+            if (kinds.length) head.append(StageHeader.renderActions(kinds, node, prevNode, line, bestSan));
+        }
         head.hidden = !head.childElementCount;
         StageHeader.renderCaption(head, bestSan && c && !IGNORED_BEST.includes(node.classification) ? bestSan : "");
         StageHeader.refresh();
+    }
+
+    /** The Game Review bubble's buttons: Explain (the coach explains the move), Best (play the best line), Retry. */
+    static renderActions(kinds, node, prevNode, line, bestSan) {
+        const row = document.createElement("div");
+        row.className = "gr-actions";
+        const LABEL = { explain: "Explain", best: "Best", retry: "Retry" };
+        const ARIA = {
+            explain: `Ask the coach to explain ${node.move.san}`,
+            best: `Show the best line, starting with ${bestSan}`,
+            retry: `Retry: find a better move than ${node.move.san}`,
+        };
+        const ICON = {
+            explain: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+            best: '<circle cx="11" cy="11" r="6.5"/><path d="M20.5 20.5l-4.8-4.8M11 8v6M8 11h6"/>',
+            retry: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/>',
+        };
+        for (const k of kinds) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = `gr-action gr-${k}`;
+            b.setAttribute("aria-label", ARIA[k]);
+            b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+            b.append(LABEL[k]);
+            const detail = { nodeId: node.id, san: node.move.san, kind: String(node.classification), fen: prevNode?.fen, prevId: prevNode?.id, moves: line, best: line[0], bestSan };
+            b.addEventListener("click", () => {
+                if (k === "best") document.dispatchEvent(new CustomEvent("knightshift:showline", { detail: { fen: prevNode.fen, moves: line } }));
+                else document.dispatchEvent(new CustomEvent(`knightshift:${k}`, { detail }));
+            });
+            row.append(b);
+        }
+        return row;
     }
 
     /**

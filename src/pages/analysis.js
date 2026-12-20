@@ -4,6 +4,7 @@ import { GameGraph } from '../components/report/GameGraph.js';
 import { Coach } from '../assistant/Coach.js';
 import { PhoneLayout } from '../components/board/PhoneLayout.js';
 import { RoosterClub } from '../components/board/RoosterClub.js';
+import { GameReview } from '../components/board/GameReview.js';
 
 async function loadPlayerData(white, black) {
     if (!white || !black) return;
@@ -144,6 +145,8 @@ $(document).ready(async () => {
 
     RoosterClub.init();
     PhoneLayout.init();
+    // Phones: Chess.com-style Game Review screens (top bar, summary, fixed review); wider screens keep the tabs
+    GameReview.init(chessUI);
 
     // A plain visit (no game in the link) opens on the Games tab; a link with a game opens on the Coach
     if (openedEmpty) $('.tab-button[data-tab="games"]').trigger('click');

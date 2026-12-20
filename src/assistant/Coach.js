@@ -401,7 +401,9 @@ export class Coach {
         probe.style.cssText = `position:absolute;visibility:hidden;left:-9999px;top:0;width:${el.clientWidth}px;display:block;-webkit-line-clamp:unset;overflow:visible;font-size:${cs.fontSize};font-family:${cs.fontFamily};font-weight:${cs.fontWeight};line-height:${cs.lineHeight}`;
         if (!probe.isConnected) document.body.appendChild(probe);
         const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
-        return t => { probe.textContent = t; return probe.scrollHeight <= line * 3 + 2; };
+        // three lines, or as many as the layout gives the bubble (--bubble-lines: four in the Game Review layout)
+        const lines = parseInt(cs.getPropertyValue('--bubble-lines'), 10) || 3;
+        return t => { probe.textContent = t; return probe.scrollHeight <= line * lines + 2; };
     }
 
     #page(delta) {

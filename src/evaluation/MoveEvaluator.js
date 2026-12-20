@@ -7,6 +7,7 @@ import { onlineEval } from "./OnlineEval.js";
 import { evalCache, cacheKey } from "./EvalCache.js";
 import { buildGameFacts } from "../analysis/facts.js";
 import { gameAccuracy, reportAccuracy, averageCpl, estimateElo } from "../classification/gameScore.js";
+import { skillRatings, openingEndFromPhases } from "../classification/skillRatings.js";
 
 
 // import { Engine } from './Engine.js';
@@ -375,8 +376,21 @@ export class MoveEvaluator {
             console.error("Fact layer failed:", error);
         }
 
+        // Opening, Tactics and Strategy ratings for the Game Review summary (never allowed to break the analysis)
+        let skills = null;
+        try {
+            skills = skillRatings(moves, {
+                openingEnd: openingEndFromPhases(phases),
+                startLines: MoveEvaluator.startPositionEvaluation?.lines || [],
+                ratings: [game.white?.elo, game.black?.elo],
+            });
+        } catch (error) {
+            console.error("Skill ratings failed:", error);
+        }
+
         return {
             facts,
+            skills,
             white: {
                 accuracy: whiteAccuracy,
                 counts: whiteCounts,

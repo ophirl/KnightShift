@@ -141,6 +141,8 @@ export class SidebarOverlay {
             
             // How far the analysis is, next to "Stockfish is analyzing your game..." in the thin top line
             $('.progress-percentage').text(progressLabel(percentage));
+            // The Game Review loading screen plays the game through on the board in step with this number
+            document.dispatchEvent(new CustomEvent('knightshift:progress', { detail: { percent: Number(percentage) || 0 } }));
         }
 
         // Hide overlay when complete

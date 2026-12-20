@@ -149,7 +149,8 @@ export class PhoneLayout {
         PhoneLayout.tab = tab;
         // The Rooster Club layout moves the graph and the engine line with the tab (RoosterClub.js)
         document.dispatchEvent(new CustomEvent('knightshift:tab', { detail: { tab } }));
-        const up = panelUpFor(tab, PhoneLayout.media?.matches);
+        // The Game Review layout (GameReview.js) shows one screen at a time: no thumbnail board
+        const up = !document.body.classList.contains('gr') && panelUpFor(tab, PhoneLayout.media?.matches);
         const body = document.body;
         const changed = body.classList.contains('panel-up') !== up;
         body.classList.toggle('panel-up', up);
@@ -241,7 +242,8 @@ export class PhoneLayout {
     static fit() {
         const root = document.documentElement;
         PhoneLayout.fitTablet();
-        if (!PhoneLayout.media?.matches || document.body.classList.contains('panel-up')) {
+        // The Game Review layout sizes its own board (GameReview.fit)
+        if (!PhoneLayout.media?.matches || document.body.classList.contains('panel-up') || document.body.classList.contains('gr')) {
             document.body.classList.remove('board-stuck'); PhoneLayout.padScroll(0, 0);
             root.style.removeProperty('--board-fit');
             return;

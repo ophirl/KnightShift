@@ -1,0 +1,614 @@
+/*===================================*\
+ * Game Review layout for phones (owner's spec, call of 2026-12-20; GameReview.js)
+ *
+ * Copies the flow and layout of Chess.com's Game Review in the One Thumb colours:
+ * one top bar (back, "Game Review", settings), and one screen at a time:
+ * Games, Loading (the board plays the game through), Summary (scrolls, Start Review pinned),
+ * Review (fixed, no scrolling: bubble, board edge to edge with the evaluation bar, moves as plain
+ * text, graph, and one row of back / mic / next) and Settings.
+ * Loaded after roosterclub.css. Everything here is scoped to body.gr (phones), except the tap fix.
+\*===================================*/
+
+/*---------- Every screen size: no square flashing round a button when it is tapped ----------*/
+/* (owner, 2026-12-20: "each time I tap them, I see a small square surrounding the bevel"). Chrome on
+   Android paints a tap highlight; a mouse or finger focus no longer draws an outline either. A keyboard
+   still gets its focus ring (:focus-visible). */
+html, body, button, a, [role="button"], input, select, summary, label, .tag, .game-item { -webkit-tap-highlight-color: transparent; }
+:focus:not(:focus-visible) { outline: none !important; }
+button::-moz-focus-inner { border: 0; }
+
+/* The mic says it is listening while it listens (it used to keep saying "Tap the mic") */
+.stage-hello .hello-listen { display: none; }
+body.mic-live .stage-hello .hello-nokey,
+body.mic-live .stage-hello .hello-key { display: none !important; }
+body.mic-live .stage-hello .hello-listen { display: inline !important; }
+#dock-mic .stop-icon { display: none; }
+
+/* Parts of this layout that other layouts never show */
+#gr-bar, #gr-start-row, #gr-sheet, #gr-toast, #gr-sum-hello, #gr-note, #gr-tip, .gr-actions, .gr-card { display: none; }
+#settings-tab .gr-card { display: none; }
+
+@media (max-width: 655px) {
+    body.gr {
+        --gr-bar-h: 52px;
+        --gr-top: calc(var(--gr-bar-h) + env(safe-area-inset-top, 0px));
+        --gr-dock-h: 72px;
+        --gr-gap: 6px;
+        --board-size: var(--gr-board, calc(100vw - 12px));
+    }
+
+    /*---------- The old phone chrome is gone ----------*/
+    body.gr .header,
+    body.gr .tab-buttons,
+    body.gr .evaluation-progress-container,
+    body.gr .chess-container > .nameplate,
+    body.gr #thumb-caption,
+    body.gr .board-area-mark,
+    body.gr #moves-tab,
+    body.gr #coach-tab,
+    body.gr #summary-key-moments,
+    body.gr #summary-tab .eval-card-head,
+    body.gr .stats-phase,
+    body.gr .quick-menu-container,
+    body.gr #autoplay,
+    body.gr #flip,
+    body.gr #restart,
+    body.gr #skip-to-end { display: none !important; }
+
+    body.gr .main-panel { padding-top: var(--gr-top) !important; gap: 0 !important; }
+    body.gr main { padding-bottom: 0 !important; }
+    body.gr .sidebar { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+    body.gr .tab-content { padding: 0 !important; margin: 0 !important; }
+
+    /*---------- Top bar: back, title, settings ----------*/
+    body.gr #gr-bar {
+        position: fixed;
+        z-index: 50;
+        top: 0; left: 0; right: 0;
+        box-sizing: border-box;
+        height: var(--gr-top);
+        padding: env(safe-area-inset-top, 0px) calc(var(--s1) + env(safe-area-inset-right, 0px)) 0 calc(var(--s1) + env(safe-area-inset-left, 0px));
+        display: grid;
+        grid-template-columns: 48px 1fr 48px;
+        align-items: center;
+        background: var(--ah-ink);
+        box-shadow: 0 1px 0 var(--ah-line);
+    }
+    body.gr .gr-title {
+        grid-column: 2;
+        margin: 0;
+        text-align: center;
+        font-size: 19px;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        color: var(--ah-text);
+        font-family: inherit;
+    }
+    body.gr .gr-icon-btn {
+        width: 44px;
+        height: 44px;
+        margin: 0 auto;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--ah-text);
+        cursor: pointer;
+    }
+    body.gr .gr-icon-btn[hidden] { visibility: hidden; display: grid; }
+    body.gr .gr-icon-btn svg { width: 24px; height: 24px; }
+    body.gr .gr-icon-btn:active { background: var(--ah-raised); }
+    body.gr .gr-icon-btn:focus-visible { outline: 2px solid var(--rc-blue); outline-offset: 0; }
+    body.gr #gr-back { grid-column: 1; }
+    body.gr #gr-gear { grid-column: 3; }
+
+    /*---------- Screens ----------*/
+    body.gr[data-screen="games"] .chess-container,
+    body.gr[data-screen="settings"] .chess-container,
+    body.gr[data-screen="summary"] .chess-container { display: none !important; }
+    body.gr[data-screen="review"] .tab-content,
+    body.gr[data-screen="loading"] .tab-content { display: none !important; }
+    body.gr:not([data-screen="review"]) .bottom-content { display: none !important; }
+
+    /* Review and loading: one fixed screen, nothing scrolls */
+    html:has(body.gr[data-screen="review"]), body.gr[data-screen="review"],
+    html:has(body.gr[data-screen="loading"]), body.gr[data-screen="loading"] { overflow: hidden !important; overscroll-behavior: none; }
+    body.gr[data-screen="review"] .main-panel,
+    body.gr[data-screen="loading"] .main-panel { min-height: 0 !important; padding-bottom: 0 !important; }
+
+    body.gr .chess-container {
+        width: 100% !important;
+        max-width: none !important;
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--gr-gap);
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    /*---------- The rooster and the bubble ----------*/
+    body.gr #coach-stage {
+        box-sizing: border-box;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: var(--s2) var(--rc-gutter) 0 !important;
+        display: grid !important;
+        grid-template-columns: 60px minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        column-gap: var(--s3);
+        align-items: start !important;
+    }
+    /* (beats the compact "no key yet" stage of style.css and roosterclub.css: one size for the stage) */
+    body.gr .main-panel:has(#coach-controls) #coach-stage.coach-stage { padding: var(--s2) var(--rc-gutter) 0 !important; align-items: start !important; }
+    body.gr .main-panel:has(#coach-controls) #coach-stage.coach-stage .coach-stage-main { height: auto !important; }
+    body.gr #coach-stage-avatar {
+        grid-column: 1;
+        grid-row: 1;
+        width: 60px !important;
+        height: 60px !important;
+        padding: 6px !important;
+        margin: 0 !important;
+        align-self: start;
+    }
+    body.gr #coach-stage .coach-stage-main { grid-column: 2; grid-row: 1 / span 2; min-width: 0; width: 100%; }
+    /* the page number sits under the rooster; a tap on the bubble turns the page */
+    body.gr #coach-pager {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: center;
+        margin-top: var(--s2);
+        padding: 0;
+        background: none;
+        border: 0;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ah-muted);
+    }
+    body.gr #coach-pager button { display: none !important; }
+    body.gr #coach-stage.paged #coach-stage-bubble { cursor: pointer; }
+
+    body.gr #coach-stage-bubble {
+        --bubble-lines: 4;
+        box-sizing: border-box;
+        height: 150px;
+        margin: 0 !important;
+        padding: 10px 14px !important;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        overflow: hidden;
+        font-size: 17px !important;
+        line-height: 23px !important;
+        color: var(--ah-text);
+    }
+    body.gr #coach-stage-bubble.thinking { justify-content: center; }
+    body.gr #coach-stage-text {
+        --bubble-lines: 4;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 4 !important;
+        line-clamp: 4;
+        overflow: hidden;
+        margin: 0 !important;
+        font-size: 17px !important;
+        line-height: 23px !important;
+        font-weight: 500;
+    }
+    body.gr #coach-stage-text:empty { display: none; }
+    body.gr .stage-hello { font-size: 17px !important; line-height: 23px !important; font-weight: 500; }
+    body.gr .stage-head { display: flex; flex-direction: column; gap: 6px; }
+    body.gr .stage-head[hidden] { display: none !important; }
+    body.gr .stage-head-row { flex-wrap: nowrap !important; align-items: center; gap: var(--s2); min-height: 26px; }
+    body.gr .stage-head-row .stage-icon { width: 22px; height: 22px; flex: none; }
+    body.gr .stage-head-row .stage-title { flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap; font-size: 17px; font-weight: 800; }
+    body.gr .stage-head-row .stage-chip { flex: none; margin-left: auto !important; font-size: 14px; }
+    body.gr .stage-head-row .stage-line-btn { display: none !important; }
+    body.gr .stage-best { font-size: 17px !important; line-height: 23px; font-weight: 500 !important; color: var(--ah-text) !important; margin: 0 !important; }
+    /* Explain, Best, Retry: under the label while the coach is silent */
+    body.gr .gr-actions { display: flex; gap: var(--s1); margin-top: 2px; }
+    body.gr .stage-head:has(+ #coach-stage-text:not(:empty)) .gr-actions,
+    body.gr .stage-head:has(+ #coach-stage-text:not(:empty)) .stage-best { display: none !important; }
+    body.gr .gr-action {
+        height: 36px;
+        padding: 0 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: var(--rc-w) solid var(--rc-ink);
+        border-radius: var(--rc-wob-sm);
+        background: var(--ah-slate);
+        color: var(--ah-text);
+        box-shadow: var(--rc-shade);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    body.gr .gr-action svg { width: 17px; height: 17px; flex: none; }
+    body.gr .gr-action:active { transform: translateY(1px); box-shadow: var(--rc-pressed); }
+    body.gr .gr-action:focus-visible { outline: 2px solid var(--rc-blue); outline-offset: 2px; }
+    body.gr .gr-best { color: var(--ah-lamp-text); }
+
+    /* Retry and other short notes in the bubble */
+    body.gr #gr-note { display: block; font-size: 17px; line-height: 23px; font-weight: 700; color: var(--ah-text); }
+    body.gr #gr-note:empty { display: none; }
+    body.gr #gr-note.good { color: var(--rc-green); }
+    body.gr #gr-note.bad { color: var(--rc-red); }
+    body.gr.gr-retry #coach-stage-head,
+    body.gr.gr-retry #coach-stage-text,
+    body.gr.gr-retry .stage-hello { display: none !important; }
+
+    /*---------- The board: edge to edge, evaluation bar on its left ----------*/
+    body.gr .chess-box {
+        position: relative;
+        box-sizing: border-box;
+        width: fit-content !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        overflow: visible !important;
+    }
+    body.gr .eval-bar-container { width: 12px !important; flex: none; padding: 0 !important; margin: 0 !important; }
+    body.gr .eval-bar, body.gr .eval-bar.flipped { width: 12px !important; height: var(--board-size) !important; border: 0 !important; border-radius: 0 !important; }
+    body.gr #chessboard { width: var(--board-size) !important; height: var(--board-size) !important; border-radius: 0 !important; box-shadow: none !important; }
+    /* "Best line · 3 of 6 / Back to game" sits over the top of the board */
+    body.gr .chess-box > .line-banner:not([hidden]) {
+        position: absolute;
+        z-index: 6;
+        top: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: calc(100% - 24px);
+        margin: 0 !important;
+        box-shadow: var(--rc-shade-lg), 0 4px 12px rgba(31, 36, 48, 0.18) !important;
+    }
+
+    /*---------- Moves: plain text with icons, an arrow at each end ----------*/
+    body.gr .move-strip:not([hidden]) {
+        box-sizing: border-box;
+        width: 100% !important;
+        height: 44px;
+        margin: 0 !important;
+        padding: 0 var(--s1) !important;
+        display: flex;
+        align-items: center;
+        gap: 0 !important;
+    }
+    body.gr .move-strip-moves { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; align-items: center; gap: 2px !important; overflow: hidden; }
+    body.gr .move-strip-arrow {
+        flex: none;
+        width: 44px !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        padding: 0 0 3px !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: var(--ah-text) !important;
+        font-size: 30px !important;
+        line-height: 1;
+    }
+    body.gr .move-strip-arrow:disabled { opacity: 0.25; }
+    body.gr .move-strip-item {
+        flex: none;
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 6px !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 0 !important;
+        border-radius: 8px !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: var(--ah-muted) !important;
+        font-family: inherit !important;
+        font-size: 16px !important;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    body.gr .move-strip-item .strip-icon { width: 18px; height: 18px; flex: none; }
+    body.gr .move-strip-item[aria-current="step"] {
+        background: var(--ah-raised) !important;
+        color: var(--ah-text) !important;
+        font-weight: 800;
+        box-shadow: none !important;
+    }
+    body.gr .move-strip-item.strip-inaccuracy[aria-current="step"] { color: #8A6A0E !important; }
+    body.gr .move-strip-item.strip-mistake[aria-current="step"] { color: var(--rc-orange) !important; }
+    body.gr .move-strip-item.strip-blunder[aria-current="step"],
+    body.gr .move-strip-item.strip-miss[aria-current="step"] { color: var(--rc-red) !important; }
+    body.gr .move-strip-item.strip-brilliant[aria-current="step"] { color: var(--rc-teal) !important; }
+    body.gr .move-strip-item.strip-great[aria-current="step"] { color: var(--ah-lamp-text) !important; }
+    body.gr .move-strip.is-line .move-strip-item { font-style: italic; }
+    body.gr .move-strip.is-line .move-strip-item:not([aria-current="step"]) { border-style: none !important; background: transparent !important; }
+
+    /*---------- The evaluation graph under the moves ----------*/
+    body.gr .chess-container > .game-graph.on-board {
+        box-sizing: border-box;
+        width: auto !important;
+        height: var(--gr-graph, 56px) !important;
+        margin: 0 var(--rc-gutter) !important;
+        padding: 0 !important;
+        border-radius: var(--rc-wob-sm) !important;
+    }
+    body.gr.gr-tight .chess-container > .game-graph,
+    body.gr[data-screen="loading"] .chess-container > .game-graph { display: none !important; }
+
+    /*---------- One row of buttons: back, mic, next ----------*/
+    body.gr[data-screen="review"] .bottom-content {
+        position: fixed !important;
+        z-index: 40;
+        left: 0; right: 0; bottom: 0 !important;
+        box-sizing: border-box;
+        height: calc(var(--gr-dock-h) + env(safe-area-inset-bottom, 0px)) !important;
+        padding: var(--s2) calc(var(--rc-gutter) + env(safe-area-inset-right, 0px)) calc(var(--s2) + env(safe-area-inset-bottom, 0px)) calc(var(--rc-gutter) + env(safe-area-inset-left, 0px)) !important;
+        background: var(--ah-ink) !important;
+        box-shadow: 0 -1px 0 var(--ah-line) !important;
+        filter: none !important;
+    }
+    body.gr .controls { gap: var(--s3) !important; height: 56px; }
+    body.gr .controls > #backward, body.gr .controls > #forward { order: 1 !important; flex: 1 1 0 !important; }
+    body.gr .controls > #dock-mic { order: 2 !important; flex: 0 0 64px !important; width: 64px !important; height: 64px !important; min-height: 64px !important; margin-top: -4px !important; border-radius: 50% !important; }
+    body.gr .controls > #forward { order: 3 !important; }
+    body.gr .controls > #backward svg, body.gr .controls > #forward svg { width: 24px !important; height: 24px !important; }
+    body.gr #dock-mic svg { width: 28px !important; height: 28px !important; }
+    body.gr #dock-mic.live { background: var(--rc-red) !important; }
+    body.gr #dock-mic.live .mic-icon { display: none; }
+    body.gr #dock-mic.live .stop-icon { display: block; }
+    body.gr .controls > button:focus-visible { outline: 2px solid var(--rc-blue) !important; outline-offset: 2px; }
+
+    /*---------- Loading: tip in the bubble, the board plays the game, the progress card ----------*/
+    body.gr[data-screen="loading"] .move-strip,
+    body.gr[data-screen="loading"] .eval-bar-container,
+    body.gr[data-screen="loading"] #coach-stage-head,
+    body.gr[data-screen="loading"] #coach-stage-text,
+    body.gr[data-screen="loading"] .stage-hello,
+    body.gr[data-screen="loading"] #coach-pager,
+    body.gr[data-screen="loading"] #gr-note { display: none !important; }
+    body.gr[data-screen="loading"] #gr-tip { display: block; font-size: 17px; line-height: 23px; font-weight: 500; overflow: hidden; }
+    body.gr[data-screen="loading"] .chess-box { pointer-events: none; }
+    body.gr .analysis-overlay {
+        position: fixed !important;
+        z-index: 45 !important;
+        inset: auto var(--rc-gutter) calc(var(--s3) + env(safe-area-inset-bottom, 0px)) var(--rc-gutter) !important;
+        box-sizing: border-box;
+        padding: var(--s4) var(--s4) var(--s4) !important;
+        border: var(--rc-w) solid var(--rc-ink) !important;
+        border-radius: var(--rc-wob-lg) !important;
+        background: var(--ah-slate) !important;
+        box-shadow: var(--rc-shade-lg) !important;
+    }
+    body.gr .analysis-overlay:not(.active) { display: none !important; }
+    body.gr .analysis-overlay .analysis-content { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: var(--s3) !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+    body.gr .analysis-overlay .analysis-content h2,
+    body.gr .analysis-overlay .analysis-content p,
+    body.gr .analysis-overlay .fun-fact {
+        position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; margin: 0 !important; padding: 0 !important;
+    }
+    body.gr .analysis-overlay .progress-percentage {
+        order: 0 !important;
+        display: block !important;
+        text-align: center;
+        font-size: 20px !important;
+        font-weight: 800 !important;
+        color: var(--ah-text) !important;
+        font-family: inherit !important;
+        margin: 0 !important;
+    }
+    body.gr .analysis-overlay .analysis-progress {
+        order: 1 !important;
+        flex-basis: auto !important;
+        width: 100% !important;
+        height: 14px !important;
+        margin: 0 !important;
+        border: var(--rc-w) solid var(--rc-ink) !important;
+        border-radius: 999px !important;
+        background: var(--ah-raised) !important;
+        overflow: hidden;
+    }
+    body.gr .analysis-overlay .analysis-progress-bar { height: 100% !important; border-radius: 999px !important; background: var(--rc-blue) !important; }
+    /* a game that could not be read: the reason shows in the bubble, the card only says so */
+    body.gr.gr-failed .analysis-overlay .analysis-content h2 { position: static !important; width: auto !important; height: auto !important; clip: auto !important; white-space: normal !important; font-size: 17px !important; text-align: center; }
+
+    /*---------- Summary: rooster, graph, accuracy and counts, ratings; Start Review pinned ----------*/
+    body.gr #summary-tab.active {
+        display: flex !important;
+        flex-direction: column;
+        gap: var(--s3);
+        padding: var(--s3) var(--rc-gutter) calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+        box-sizing: border-box;
+    }
+    body.gr #gr-sum-hello {
+        order: 0;
+        display: grid;
+        grid-template-columns: 60px 1fr;
+        column-gap: var(--s3);
+        align-items: center;
+    }
+    body.gr .gr-sum-rooster { width: 60px !important; height: 60px !important; padding: 6px !important; }
+    body.gr .gr-sum-text {
+        margin: 0;
+        padding: 10px 14px;
+        border: var(--rc-w) solid var(--rc-ink);
+        border-radius: var(--rc-wob);
+        background: var(--ah-slate);
+        box-shadow: var(--rc-shade);
+        font-size: 17px;
+        line-height: 23px;
+        font-weight: 500;
+        color: var(--ah-text);
+    }
+    body.gr #summary-tab > .game-graph { order: 1; margin: 0 !important; height: 104px !important; padding: 6px !important; }
+    body.gr #summary-tab #game-analysis-graph { height: 88px !important; }
+    body.gr #summary-tab > .game-stats { order: 2; margin: 0 !important; padding: var(--s3) var(--s4) !important; }
+    body.gr .stats-row { min-height: 40px; }
+    body.gr .stats-label { font-size: 16px !important; }
+    body.gr .stats-player { font-size: 15px !important; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.gr .stats-count { font-size: 18px !important; font-weight: 800; }
+    /* Accuracy and game rating as Chess.com's boxes: White's light, Black's dark */
+    body.gr .stats-row.stats-accuracy { height: auto; font-size: inherit; }
+    body.gr .stats-accuracy .stats-box,
+    body.gr .stats-elo .stats-box {
+        align-self: center;
+        justify-self: center;
+        min-width: 4.2em;
+        padding: 8px 10px !important;
+        display: block !important;
+        text-align: center;
+        border: var(--rc-w) solid var(--rc-ink) !important;
+        border-radius: var(--rc-wob-sm) !important;
+        font-size: 20px !important;
+        font-weight: 800 !important;
+        font-family: inherit !important;
+        box-shadow: var(--rc-shade) !important;
+    }
+    body.gr .stats-accuracy .stats-box.white, body.gr .stats-elo .stats-box.white { background: #FFFFFF !important; color: #1F2430 !important; }
+    body.gr .stats-accuracy .stats-box.black, body.gr .stats-elo .stats-box.black { background: #2E3440 !important; color: #FFFFFF !important; }
+    body.gr .stats-skills-title { margin: var(--s4) 0 var(--s1); font-size: 17px; font-weight: 800; color: var(--ah-text); text-align: center; }
+    body.gr .stats-skill .skill-value { font-size: 18px !important; color: var(--ah-text) !important; }
+    body.gr #gr-start-row {
+        display: none;
+        position: fixed;
+        z-index: 40;
+        left: 0; right: 0; bottom: 0;
+        box-sizing: border-box;
+        padding: var(--s3) calc(var(--rc-gutter) + env(safe-area-inset-right, 0px)) calc(var(--s3) + env(safe-area-inset-bottom, 0px)) calc(var(--rc-gutter) + env(safe-area-inset-left, 0px));
+        background: var(--ah-ink);
+        box-shadow: 0 -1px 0 var(--ah-line);
+    }
+    body.gr[data-screen="summary"] #gr-start-row { display: block; }
+    body.gr .gr-start {
+        width: 100%;
+        height: 56px;
+        border: var(--rc-w) solid var(--rc-ink);
+        border-radius: var(--rc-wob);
+        background: var(--rc-blue);
+        color: var(--ah-on-lamp);
+        box-shadow: var(--rc-blue-shade);
+        font: inherit;
+        font-size: 19px;
+        font-weight: 800;
+        cursor: pointer;
+    }
+    body.gr .gr-start:active { transform: translateY(1px); box-shadow: var(--rc-pressed); }
+    body.gr .gr-start:focus-visible { outline: 2px solid var(--rc-blue); outline-offset: 3px; }
+
+    /*---------- Games and Settings ----------*/
+    body.gr #games-tab.active { padding-top: var(--s3) !important; padding-bottom: var(--s5) !important; }
+    body.gr #settings-tab.active { padding: var(--s3) 0 var(--s5) !important; }
+    body.gr #settings-tab .gr-card {
+        display: block;
+        box-sizing: border-box;
+        margin: var(--s3) var(--rc-gutter) 0;
+        padding: var(--s3) var(--s4);
+        border: var(--rc-w) solid var(--rc-ink);
+        border-radius: var(--rc-wob-lg);
+        background: var(--ah-slate);
+        box-shadow: var(--rc-shade-lg);
+    }
+    body.gr .gr-card-title { margin: 0 0 var(--s2); font-size: 19px; font-weight: 800; color: var(--ah-text); }
+    body.gr #gr-coach-card details.coach-options > summary { display: none !important; }
+    body.gr #gr-coach-card details.coach-options { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+    body.gr #gr-coach-card .coach-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+    body.gr .gr-game-actions { display: flex; flex-direction: column; }
+    body.gr .gr-game-actions .quick-menu-item {
+        position: static !important;
+        display: flex !important;
+        align-items: center;
+        gap: var(--s3);
+        width: 100%;
+        min-height: 48px;
+        padding: 0 !important;
+        border: 0 !important;
+        border-bottom: 1px solid var(--ah-line) !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        color: var(--ah-text) !important;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 600;
+        text-align: left;
+    }
+    body.gr .gr-game-actions .quick-menu-item:last-child { border-bottom: 0 !important; }
+    body.gr .gr-game-actions .quick-menu-item svg { width: 22px; height: 22px; flex: none; }
+    body.gr .gr-game-actions .quick-menu-item:active { background: var(--ah-raised) !important; }
+
+    /*---------- The coach's setup card (key, PIN), over the review ----------*/
+    body.gr #gr-sheet:not([hidden]) {
+        display: block;
+        position: fixed;
+        z-index: 60;
+        top: calc(var(--gr-top) + var(--s2));
+        left: var(--s2);
+        right: var(--s2);
+        max-height: calc(100svh - var(--gr-top) - var(--s5));
+        overflow-y: auto;
+        box-sizing: border-box;
+        padding: var(--s3) var(--s4) var(--s4);
+        border: var(--rc-w) solid var(--rc-ink);
+        border-radius: var(--rc-wob-lg);
+        background: var(--ah-slate);
+        box-shadow: var(--rc-shade-lg), 0 12px 32px rgba(31, 36, 48, 0.25);
+    }
+    body.gr .gr-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s2); }
+    body.gr .gr-sheet-head .gr-icon-btn { margin: -8px -10px -8px 0; }
+    body.gr .gr-sheet-title { margin: 0; font-size: 19px; font-weight: 800; color: var(--ah-text); }
+    body.gr .gr-sheet-body { display: flex; flex-direction: column; gap: var(--s3); }
+    body.gr .gr-sheet-body > [hidden] { display: none !important; }
+    body.gr #gr-sheet #coach-key-row > summary { display: none !important; }
+    body.gr #gr-sheet #coach-key-row { display: flex; flex-direction: column; gap: var(--s2); margin: 0; padding: 0; border: 0; }
+    body.gr #gr-sheet #coach-key-row[hidden] { display: none !important; }
+    body.gr #gr-sheet .coach-note { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ah-muted); }
+    body.gr #gr-sheet input { width: 100%; box-sizing: border-box; min-height: 48px; font-size: 17px; }
+    body.gr #gr-sheet .dossier-buttons { display: flex; flex-wrap: wrap; gap: var(--s2); }
+    body.gr #gr-sheet .dossier-buttons button { min-height: 44px; }
+    body.gr.gr-sheet-open[data-screen="review"] .chess-container { filter: saturate(0.85); }
+
+    /*---------- The coach's status line, as a short note above the buttons ----------*/
+    body.gr #gr-toast {
+        display: block;
+        position: fixed;
+        z-index: 55;
+        left: 50%;
+        bottom: calc(var(--gr-dock-h) + env(safe-area-inset-bottom, 0px) + var(--s2));
+        transform: translate(-50%, 8px);
+        width: max-content;
+        max-width: calc(100vw - 2 * var(--rc-gutter));
+        box-sizing: border-box;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 160ms ease, transform 160ms ease;
+    }
+    body.gr #gr-toast.show { opacity: 1; transform: translate(-50%, 0); }
+    body.gr:not([data-screen="review"]) #gr-toast { bottom: calc(var(--s4) + env(safe-area-inset-bottom, 0px)); }
+    body.gr[data-screen="summary"] #gr-toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px) + var(--s2)); }
+    body.gr #gr-toast #coach-status {
+        display: block;
+        margin: 0 !important;
+        padding: 8px 14px !important;
+        border-radius: 12px;
+        background: #2E3440 !important;
+        color: #FFFFFF !important;
+        font-size: 14px !important;
+        line-height: 1.4;
+        font-weight: 600;
+        text-align: center;
+    }
+    body.gr #gr-toast #coach-status:empty { display: none; }
+    body.gr #gr-toast.error #coach-status { background: var(--rc-red) !important; }
+}
+
+@media (max-width: 655px) and (prefers-reduced-motion: reduce) {
+    body.gr #gr-toast { transition: none; }
+}

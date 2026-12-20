@@ -56,13 +56,22 @@ export class GameStats {
             .append('<hr class="stats-divider">')
             .append(this.createMovesSection(analysis))
             .append('<hr class="stats-divider">')
-            .append(this.createStatsRow('Estimated Elo', 
+            .append(this.createStatsRow('Game Rating', 
                 this.formatElo(analysis.white.elo), 
                 this.formatElo(analysis.black.elo), 
-                true))
+                true).addClass('stats-elo'))
             .append(this.createPhaseClassificationsRow('Opening', phaseClassifications?.white?.opening, phaseClassifications?.black?.opening, false))
             .append(this.createPhaseClassificationsRow('Middlegame', phaseClassifications?.white?.middlegame, phaseClassifications?.black?.middlegame, false))
             .append(this.createPhaseClassificationsRow('Endgame', phaseClassifications?.white?.endgame, phaseClassifications?.black?.endgame, false));
+
+        // Opening, Tactics and Strategy ratings (Chess.com's "Advanced Stats"), from skillRatings.js
+        const skills = analysis.skills;
+        if (skills) {
+            statsContainer.append('<div class="stats-skills-title">Advanced Stats</div>');
+            [['Opening', 'opening'], ['Tactics', 'tactics'], ['Strategy', 'strategy']].forEach(([label, key]) => {
+                statsContainer.append(this.createSkillRow(label, skills.white?.[key], skills.black?.[key]));
+            });
+        }
 
 
 
@@ -125,8 +134,19 @@ export class GameStats {
         </div>`);
     }
 
+    /** One Advanced Stats row: a rating for each player, a dash when that part had too few moves to rate. */
+    static createSkillRow(label, white, black) {
+        const v = x => Number.isFinite(x) ? String(x) : '–';
+        return $(`<div class="stats-row stats-skill">
+            <div class="stats-label">${label}</div>
+            <div class="stats-count skill-value">${v(white)}</div>
+            <div class="stats-icon"></div>
+            <div class="stats-count skill-value">${v(black)}</div>
+        </div>`);
+    }
+
     static createPhaseClassificationsRow(label, whiteClassification, blackClassification) {
-        const row = $(`<div class="stats-row">
+        const row = $(`<div class="stats-row stats-phase">
             <div class="stats-label">${label}</div>
             <div id="white-icon" class=" stats-count"></div>
             <div class="stats-icon"></div>
