@@ -830,3 +830,21 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
 .coach-pin[hidden] { display: none !important; }
 .coach-pin > label { font-size: 14px; line-height: 1.4; color: var(--ah-text); font-weight: 600; }
 .coach-pin .pin-field { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 20px; letter-spacing: 0.3em; }
+
+/* First-run setup screen (SetupScreen.js): full-screen card over the app until key, PIN and mic are dealt with. */
+#setup-screen { position: fixed; inset: 0; z-index: 1000; background: var(--bg, #f1f1ec); color: inherit; padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+#setup-screen[hidden] { display: none; }
+#setup-screen h2 { margin: 0; font-size: 1.5em; }
+#setup-screen .setup-steps { margin: 0; padding-left: 1.4em; }
+#setup-screen .setup-steps li { opacity: 0.55; padding: 2px 0; }
+#setup-screen .setup-steps li.now { opacity: 1; font-weight: 700; }
+#setup-screen .setup-slot > * { display: block; }
+#setup-screen .setup-slot [hidden] { display: none; }
+#setup-screen .setup-mic { display: flex; flex-direction: column; gap: 8px; }
+#setup-screen button { min-height: 44px; border-radius: 12px; padding: 0 16px; }
+#setup-screen .setup-actions { display: flex; gap: 8px; margin-top: auto; }
+#setup-screen .setup-actions button { flex: 1; }
+#setup-screen [hidden] { display: none !important; }
+#setup-screen .setup-steps { list-style: decimal inside; padding-left: 0; }
+#setup-screen .setup-mic button, #setup-screen #setup-done { background: #2f6fd1; color: #fff; border: 2px solid #1f4f9a; font-weight: 700; }
+#setup-screen #setup-skip { background: #fff; color: inherit; border: 2px solid rgba(0,0,0,0.35); }

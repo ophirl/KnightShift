@@ -4,6 +4,7 @@ import { GameGraph } from '../components/report/GameGraph.js';
 import { Coach } from '../assistant/Coach.js';
 import { PhoneLayout } from '../components/board/PhoneLayout.js';
 import { RoosterClub } from '../components/board/RoosterClub.js';
+import { SetupScreen } from '../components/board/SetupScreen.js';
 
 async function loadPlayerData(white, black) {
     if (!white || !black) return;
@@ -143,6 +144,7 @@ $(document).ready(async () => {
     });
 
     RoosterClub.init();
+    SetupScreen.init();
     PhoneLayout.init();
 
     // A plain visit (no game in the link) opens on the Games tab; a link with a game opens on the Coach

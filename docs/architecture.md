@@ -2,7 +2,7 @@
 
 Where things live and what each part does. Update this file when a module is added, moved or removed.
 
-- `src/components/` UI (board, moves, report, settings); `src/evaluation/` engine + queue (`Engine.js`: `resolveEngineType` picks the build that really runs; full reviews use a pool of single-thread engines, board moves one reused engine; `ClassicalEval.js` reads the old Stockfish 11 `eval` breakdown, classic mode only). Engine checks: `tests/engine-speed.test.mjs` (Node) and `tests/e2e/engine-speed.cjs` (browser, run by `.github/workflows/engine-speed.yml`);
+- `src/components/` UI (board, moves, report, settings; `board/SetupScreen.js` first-run key / PIN / mic card on phones); `src/evaluation/` engine + queue (`Engine.js`: `resolveEngineType` picks the build that really runs; full reviews use a pool of single-thread engines, board moves one reused engine; `ClassicalEval.js` reads the old Stockfish 11 `eval` breakdown, classic mode only). Engine checks: `tests/engine-speed.test.mjs` (Node) and `tests/e2e/engine-speed.cjs` (browser, run by `.github/workflows/engine-speed.yml`);
   `src/classification/` move labels (`winChance.js`: labels and accuracy from winning chances,
   with a stability rule over the last 3 search depths; default depth 14).
 - `src/analysis/` the opening book lookup (`openingBook.js`, over `src/data/openings.js`) and the analysis layers: 1 engine evaluations (`evals.js`), 2 tactics (`tactics.js`), 3 positional facts (`positional.js`: outposts, holes, rook files, bishop pair, space, least active piece, development), 4 candidate plans (`plans.js`, rule based, each plan carries its measured evidence); plus `facts.js` (counts) and the dossier. Layers 2-4 reach the coach through the `position_facts` tool.
