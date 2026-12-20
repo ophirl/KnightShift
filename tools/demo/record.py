@@ -139,6 +139,29 @@ async def mock_api(route):
     await asyncio.sleep(2.5)
     await route.fulfill(status=200, headers={**cors, 'content-type': 'text/event-stream'}, body=sse(text))
 
+CHESSCOM = json.loads((HERE / 'chesscom-ophlands-2026-12.json').read_text())
+async def chesscom(route):
+    """Chess.com's own answer when it gives one. GitHub's machines are often refused by Chess.com, so then
+    the answer is replayed from a saved copy of the owner's December games (real games, as Chess.com sends them)."""
+    url = route.request.url
+    cors = {'access-control-allow-origin': '*', 'content-type': 'application/json'}
+    try:
+        resp = await route.fetch(timeout=6000)
+        if resp.ok:
+            mark('chesscom_live', url=url.split('/pub/')[-1])
+            return await route.fulfill(response=resp)
+    except Exception:
+        pass
+    path = url.split('/pub/player/')[-1].lower().rstrip('/')
+    name = SCRIPT['username'].lower()
+    if path == f'{name}/games/archives':
+        mark('chesscom_replay', url=path)
+        return await route.fulfill(status=200, headers=cors, body=json.dumps({'archives': [f'https://api.chess.com/pub/player/{name}/games/2026/12']}))
+    if path == f'{name}/games/2026/12':
+        mark('chesscom_replay', url=path)
+        return await route.fulfill(status=200, headers=cors, body=json.dumps(CHESSCOM))
+    return await route.fulfill(status=404, headers=cors, body='{}')
+
 API_LOG = []
 async def watch_api(route):
     """Live: passes the request on unchanged and keeps the streamed answer for the log (never the request)."""
@@ -181,6 +204,7 @@ async def main():
         page.on('pageerror', lambda e: log.append({'pageerror': str(e)}))
         page.on('console', lambda m: log.append({'console': m.type, 'text': m.text[:300]}) if m.type in ('error', 'warning') else None)
         await page.route('https://api.anthropic.com/**', watch_api if LIVE else mock_api)
+        await page.route('https://api.chess.com/**', chesscom)
 
         await page.goto(URL, wait_until='load')
         await page.wait_for_function('() => window.centichessApp || document.querySelector("#coach-key")', timeout=60000)
@@ -295,9 +319,11 @@ async def run_script(page):
         mark('analysis_requested')
         await tap(page, row, 300)
     else:
+        # the PGN tab, as on the phone (a reload would lose the key, which lives in page memory only)
         mark('fallback_pgn')
-        pgn = (HERE / 'game.pgn').read_text()
-        await page.goto(URL + '?pgn=' + urllib.parse.quote(pgn))
+        await tap(page, '#games-tab .three-tag-layout .tag:nth-child(3)', 600)
+        await page.fill('#pgn-textarea', (HERE / 'game.pgn').read_text())
+        await tap(page, '.pgn-load-button', 300)
     # analysis
     mark('chapter', text=S['chapters']['analysis'])
     await page.wait_for_selector('.analysis-overlay.active', state='attached', timeout=60000)
@@ -311,19 +337,15 @@ async def run_script(page):
     if not await page.locator('.tab-button[data-tab="coach"].active').count():
         await tap(page, '.tab-button[data-tab="coach"]', 1200)
     for _ in range(S['review_steps']):
-        await tap(page, '#forward', 900)
-    await page.wait_for_timeout(800)
-    # the first key moment, then the Best line the Chess.com way
-    for i in range(S['key_moment_jumps']):
-        if await visible(page, '.key-moments-btn'):
-            await tap(page, '.key-moments-btn', 2200)
+        await tap(page, '#forward', 1100)
+    await page.wait_for_timeout(1800)
+    # a mistake: its Best line, the Chess.com way
     if await visible(page, '.stage-line-btn'):
         mark('chapter', text=S['chapters']['bestline'])
         await page.wait_for_timeout(800)
-        await tap(page, '.stage-line-btn', 3500)
-        for _ in range(2):
-            await tap(page, '#forward', 1300)
-        await page.wait_for_timeout(1000)
+        await tap(page, '.stage-line-btn', 5000)
+        await tap(page, '#backward', 1400)
+        await tap(page, '#forward', 1600)
         if await visible(page, '#line-banner button'):
             await tap(page, '#line-banner button', 1800)
     else:

@@ -2,8 +2,7 @@
   "viewport": [412, 915, 2.5],
   "username": "Ophlands",
   "opponent": "Murod17711",
-  "review_steps": 4,
-  "key_moment_jumps": 1,
+  "review_steps": 5,
   "voices": {
     "coach": { "name": "af_heart", "speed": 1.0 },
     "user": { "name": "am_michael", "speed": 1.0 }
