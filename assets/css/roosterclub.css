@@ -514,23 +514,23 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     /* The page header (move counter, engine line) is gone on phones: the move chips and the graph
        show where you are, and the engine line is on the Settings tab */
     .header { display: none !important; }
-    .main-panel { padding-top: calc(var(--rc-tabs-h) + var(--rc-safe-top)) !important; }
-    main { padding-bottom: calc(var(--rc-dock-h) + env(safe-area-inset-bottom, 0px) + var(--s5)) !important; }
+    .main-panel { padding-top: calc(var(--rc-safe-top) + var(--s2)) !important; }
+    main { padding-bottom: calc(var(--rc-dock-h) + var(--rc-tabs-h) + env(safe-area-inset-bottom, 0px) + var(--s5)) !important; }
 
-    /*----- Pill tabs at the top -----*/
+    /*----- Pill tabs at the bottom, under the dock (owner 2026-12-20) -----*/
     .tab-buttons {
         position: fixed !important;
-        top: 0 !important;
-        bottom: auto !important;
+        top: auto !important;
+        bottom: 0 !important;
         left: 0;
         right: 0;
-        z-index: 30;
+        z-index: 31;
         display: flex;
         align-items: center;
         gap: var(--s2);
         box-sizing: border-box;
-        height: calc(var(--rc-tabs-h) + var(--rc-safe-top)) !important;
-        padding: calc(var(--rc-safe-top) + var(--s2)) calc(var(--rc-gutter) + env(safe-area-inset-right, 0px)) var(--s2) calc(var(--rc-gutter) + env(safe-area-inset-left, 0px)) !important;
+        height: calc(var(--rc-tabs-h) + env(safe-area-inset-bottom, 0px)) !important;
+        padding: var(--s2) calc(var(--rc-gutter) + env(safe-area-inset-right, 0px)) calc(var(--s2) + env(safe-area-inset-bottom, 0px)) calc(var(--rc-gutter) + env(safe-area-inset-left, 0px)) !important;
         background: var(--ah-ink) !important;
         border: 0 !important;
         box-shadow: none !important;
@@ -567,8 +567,8 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
 
     /*----- Bottom dock: five buttons of one size; the mic is the blue one in the middle -----*/
     .bottom-content {
-        bottom: 0 !important;
-        padding: var(--s2) calc(var(--rc-gutter) + env(safe-area-inset-right, 0px)) calc(var(--s2) + env(safe-area-inset-bottom, 0px)) calc(var(--rc-gutter) + env(safe-area-inset-left, 0px)) !important;
+        bottom: calc(var(--rc-tabs-h) + env(safe-area-inset-bottom, 0px)) !important;
+        padding: var(--s2) calc(var(--rc-gutter) + env(safe-area-inset-right, 0px)) var(--s2) calc(var(--rc-gutter) + env(safe-area-inset-left, 0px)) !important;
         background: var(--ah-ink) !important;
         border-top: 0 !important;
         box-shadow: 0 -1px 0 var(--ah-line), 0 -8px 16px -12px rgba(31, 36, 48, 0.25) !important;
@@ -698,7 +698,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     /* The evaluation graph under the board (Review tab): tap a point to go to that move */
     .chess-container > .game-graph.on-board {
         display: block;
-        height: 60px;
+        height: var(--graph-h, 60px);
         margin-top: var(--s3) !important;
         margin-bottom: 0 !important;
         padding: 0 !important;
@@ -776,12 +776,12 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     /* Engine line, now on the Settings tab */
     #settings-tab > #engine-badge { position: static; margin: 0 var(--rc-gutter) var(--s3); padding: 0; text-align: left; font-size: 12px; color: var(--ah-muted); background: none; white-space: normal; }
 
-    /* The analysis line sits where the dock goes (the dock is hidden while a game is analysed), so the
-       tabs at the top stay in view and tappable (owner's screenshots 2026-12-19: the line covered them) */
+    /* The analysis line sits where the dock goes, just above the tabs at the bottom (the dock is hidden while a game is analysed), so the
+       tabs stay in view and tappable (owner's screenshots 2026-12-19: the line covered them) */
     .analysis-overlay {
         z-index: 40 !important;
-        inset: auto 0 0 0 !important;
-        padding: 10px var(--rc-gutter) calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+        inset: auto 0 calc(var(--rc-tabs-h) + env(safe-area-inset-bottom, 0px)) 0 !important;
+        padding: 10px var(--rc-gutter) 12px !important;
         background: var(--ah-ink) !important;
         border-bottom: 0 !important;
         box-shadow: 0 -1px 0 var(--ah-line), 0 -8px 16px -12px rgba(31, 36, 48, 0.25) !important;
@@ -853,4 +853,10 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
 @media (max-width: 655px) {
     body[data-tab="games"].panel-up .chess-box,
     body[data-tab="games"].panel-up .thumb-caption { display: none !important; }
+}
+
+/* Phones: no move chips under the board (owner 2026-12-20); Back / Forward in the dock step the moves.
+   Hidden by CSS only, the strip's code stays. The graph rule keys on the [hidden] attribute, so it is not affected. */
+@media (max-width: 655px) {
+    .chess-container > .move-strip { display: none !important; }
 }
