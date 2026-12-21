@@ -70,7 +70,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
                 const tabs = document.querySelector('.tab-buttons').getBoundingClientRect();
                 const key = document.getElementById('coach-key');
                 const k = key && key.offsetParent ? key.getBoundingClientRect() : null;
-                const base = { stuck: document.body.classList.contains('board-stuck'), top: r.top, bottom: r.bottom, tabs: tabs.bottom, width: Math.round(r.width), scrolled: window.scrollY };
+                const base = { stuck: document.body.classList.contains('board-stuck'), top: r.top, bottom: r.bottom, tabs: tabs.top > window.innerHeight / 2 ? 0 : tabs.bottom, width: Math.round(r.width), scrolled: window.scrollY };
                 if (!k) return { ...base, keyFree: true };
                 // as a tap or the keyboard would bring it up: into view, clear of the stuck board and the dock
                 key.scrollIntoView({ block: 'center', behavior: 'instant' });

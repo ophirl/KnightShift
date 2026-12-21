@@ -74,7 +74,7 @@ const state = page => page.evaluate(() => {
             if (s.at !== 3 || s.fen !== s.boardFen) fail(where, `Forward: ${JSON.stringify([s.at, s.fen, s.boardFen])}`);
             else ok(where, 'Forward steps on in the line');
             // a chip jumps there
-            await page.click('#move-strip .move-strip-item >> nth=0'); await page.waitForTimeout(350);
+            await page.$eval('#move-strip .move-strip-item', b => b.click()); await page.waitForTimeout(350);
             s = await state(page);
             if (s.fen !== s.boardFen || !s.current) fail(where, `chip tap: ${JSON.stringify(s)}`);
             else ok(where, `tapping a chip goes to that move (${s.current})`);
