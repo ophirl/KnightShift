@@ -815,9 +815,9 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     .stage-head-row .stage-title { flex: 0 0 auto; min-width: auto; overflow: visible; text-overflow: clip; }
     /* Four rows in the bubble: the move's head, three lines of text, and always a bottom row kept for "Best line"
        (owner 2026-12-22). The bubble is one em-based size, so nothing jumps whether the button shows or not. */
-    .coach-stage-main { height: 13em !important; }
-    .coach-stage .coach-msg.coach { position: relative; padding-bottom: 3em !important; }
-    .stage-head-row .stage-line-btn { position: absolute; left: 0.8em; bottom: 0.5em; margin: 0; height: 30px; z-index: 1; }
+    .coach-stage-main { height: 11.6em !important; }
+    .coach-stage .coach-msg.coach { position: relative; padding-top: 0.45em !important; padding-bottom: 2.5em !important; }
+    .stage-head-row .stage-line-btn { position: absolute; left: 0.8em; bottom: 0.45em; margin: 0; height: 26px; z-index: 1; }
     /* While the coach is silent, the bubble says what the better move was instead of standing empty */
     .coach-stage .stage-head:not([hidden]):has(+ .stage-text:empty) .stage-best {
         display: block !important;
