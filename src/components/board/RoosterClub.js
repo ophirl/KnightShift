@@ -19,9 +19,10 @@ export function isEmptyClock(text) {
     return !t || /^-+:-+$/.test(t);
 }
 
-/** Where the graph belongs: under the board on the phone's Review tab, else on the Report tab. */
+/** Where the graph belongs: only on the Report tab. It used to sit under the board on the phone's Review
+ *  tab; the owner had that box removed (2026-12-22) so the board keeps the whole screen. */
 export function graphHomeFor(tab, isPhone) {
-    return isPhone && (tab || 'coach') === 'coach' ? 'board' : 'report';
+    return 'report';
 }
 
 /** Room above the setup card: at least 24px, and enough to start it 16px below the dock's top edge. */
@@ -37,6 +38,8 @@ export class RoosterClub {
         RoosterClub.addDockMic();
         RoosterClub.watchClocks();
         RoosterClub.addLineBanner();
+        RoosterClub.moveCoachExtras();
+        RoosterClub.media.addEventListener?.('change', () => RoosterClub.moveCoachExtras());
         document.addEventListener('knightshift:tab', e => RoosterClub.setTab(e.detail?.tab));
         RoosterClub.media.addEventListener?.('change', () => RoosterClub.setTab(RoosterClub.tab));
         // The coach's setup card under the Review screen starts below the dock line
@@ -48,6 +51,33 @@ export class RoosterClub {
         }
         // The engine line is added by the coach after start-up
         [500, 2000, 5000].forEach(ms => setTimeout(() => RoosterClub.placeBadge(), ms));
+    }
+
+    /**
+     * Phones: under the board the Review tab keeps only "Save transcript". The natural-voice key, the
+     * interrupt switch, the mic test and the coach notebook move to the Settings tab (same elements, so
+     * their handlers keep working). Owner 2026-12-22: "only the save transcript under the evaluation".
+     */
+    static moveCoachExtras() {
+        if (!RoosterClub.media?.matches) return;
+        const settings = document.getElementById('settings-tab');
+        if (!settings) return;
+        let box = document.getElementById('settings-coach-extras');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'settings-coach-extras';
+            box.className = 'settings-coach-extras';
+            const h = document.createElement('h3');
+            h.className = 'settings-group-title';
+            h.textContent = 'Coach options';
+            box.appendChild(h);
+            settings.appendChild(box);
+        }
+        const barge = document.getElementById('coach-barge')?.closest('label');
+        for (const el of [document.getElementById('coach-cloud-row'), document.getElementById('coach-cloud-on'), barge,
+            document.getElementById('coach-mictest'), document.querySelector('.coach-memory')]) {
+            if (el && el.parentNode !== box) box.appendChild(el);
+        }
     }
 
     static setTab(tab) {

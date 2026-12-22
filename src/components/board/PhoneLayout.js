@@ -71,9 +71,7 @@ export function belowBoard(board, plate, upTo = 3) {
         if (!el || !el.offsetParent) continue;
         const r = el.getBoundingClientRect();
         if (r.top < boardBottom - 1) continue;
-        // the graph grows to fill the screen under it (growGraph): only its base height needs room
-        const bottom = el.classList.contains('game-graph') ? r.top + Math.min(r.height, GRAPH_MIN) : r.bottom;
-        lowest = Math.max(lowest, bottom + (parseFloat(getComputedStyle(el).marginBottom) || 0));
+        lowest = Math.max(lowest, r.bottom + (parseFloat(getComputedStyle(el).marginBottom) || 0));
     }
     return Math.max(0, Math.round(lowest - boardBottom));
 }
@@ -102,14 +100,6 @@ export function settleFit(seen, next) {
         return { value, seen: [...seen, value], settled: true, pair };
     }
     return { value: next, seen: [...seen.slice(-5), next] };
-}
-
-const GRAPH_MIN = 60;
-const GRAPH_MAX = 260;
-
-/** Height for the graph under the board so it stretches down to the dock (never below its base height). */
-export function graphHeight(graphTop, dockTop, gap = 16) {
-    return Math.max(GRAPH_MIN, Math.min(GRAPH_MAX, Math.round(dockTop - graphTop - gap)));
 }
 
 export class PhoneLayout {
@@ -149,7 +139,7 @@ export class PhoneLayout {
         PhoneLayout.desktop.addEventListener?.('change', refit);
         if ('ResizeObserver' in window) {
             const ro = new ResizeObserver(refit);
-            ['#coach-stage', '.header', '.tab-buttons', '.move-strip', '.chess-container'].forEach(sel => { const el = document.querySelector(sel); if (el) ro.observe(el); });
+            ['#coach-stage', '.header', '.tab-buttons', '.move-strip'].forEach(sel => { const el = document.querySelector(sel); if (el) ro.observe(el); });
         }
         PhoneLayout.setTab(document.querySelector('.tab-button.active')?.dataset.tab || 'coach');
     }
@@ -226,19 +216,6 @@ export class PhoneLayout {
         if (root.style.getPropertyValue('--stick-top') !== value) root.style.setProperty('--stick-top', value);
     }
 
-    /** The graph under the board stretches down to the dock, so the Review screen has no empty strip at the bottom. */
-    static growGraph(screenH, bottomBars) {
-        const root = document.documentElement;
-        const graph = document.querySelector('.chess-container > .game-graph.on-board');
-        if (!graph || !graph.offsetParent) return;
-        const top = graph.getBoundingClientRect().top + window.scrollY;
-        const value = `${graphHeight(top, screenH - bottomBars)}px`;
-        if (root.style.getPropertyValue('--graph-h') !== value) {
-            root.style.setProperty('--graph-h', value);
-            requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-        }
-    }
-
     static padScroll(top, bottom) {
         const st = document.documentElement.style;
         const t = top ? `${top}px` : '', bo = bottom ? `${bottom}px` : '';
@@ -283,7 +260,6 @@ export class PhoneLayout {
         const screenH = PhoneLayout.stableHeight();
         // tabs at the bottom (Rooster Club): the board sticks to the top of the screen, above the dock and the tabs
         PhoneLayout.stick(box, nav, screenH, barH + (navAtBottom ? nav.offsetHeight : 0), navAtBottom);
-        PhoneLayout.growGraph(screenH, (navAtBottom ? nav.offsetHeight : 0) + barH);
         // Keep the graph and then the move chips in view too, unless that would shrink the board
         // below GOOD_BOARD_SHARE of the width (small phones): then they come after a short scroll.
         let fitPx = 0;
