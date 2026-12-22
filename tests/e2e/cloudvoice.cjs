@@ -67,6 +67,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
     });
 
     const askAndWait = async () => {
+        await page.click('.tab-button[data-tab="coach"]');
         await page.fill('#coach-text', 'how did it end?');
         await page.press('#coach-text', 'Enter');
         await page.waitForFunction(() => /Tokens/.test(document.getElementById('coach-status').innerText) || document.getElementById('coach-status').classList.contains('error'), null, { timeout: 20000 });
@@ -82,6 +83,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
         await page.click('#coach-use-key').catch(() => {});
         await page.waitForSelector('#coach-controls:not([hidden])', { timeout: 5000 });
 
+        await page.click('.tab-button[data-tab="settings"]'); // the voice key lives in Settings on phones
         if (await page.isVisible('#coach-cloud-row') && !(await page.isVisible('#coach-cloud-on'))) ok('voice key', 'the voice key field shows before a key is set');
         else fail('voice key', 'the voice key field is not showing');
         await page.fill('#coach-voicekey', VKEY);
@@ -105,11 +107,13 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
 
         ttsMode = 'bad'; tts.length = 0;
         await askAndWait();
+        await page.click('.tab-button[data-tab="coach"]');
         const said = await page.evaluate(() => window.__phoneSaid.slice());
         const st = await page.$eval('#coach-status', el => el.innerText);
         if (said.length >= 3) ok('fallback', 'a refused key falls back to the phone voice for the whole reply'); else fail('fallback', `phone voice said ${said.length} sentence(s)`);
         if (/not valid/i.test(st)) ok('fallback', 'the reason is shown in plain words'); else fail('fallback', `status was "${st}"`);
 
+        await page.click('.tab-button[data-tab="settings"]');
         await page.click('#coach-forget-voicekey');
         if (await page.isVisible('#coach-cloud-row')) ok('voice key', 'Forget brings the key field back'); else fail('voice key', 'Forget did not bring the key field back');
     } catch (e) {

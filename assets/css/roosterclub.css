@@ -122,10 +122,10 @@ body.dark_theme.day_theme {
 
 body.dark_theme.day_theme ::selection { background: #E3EAFB; }
 
-/* Paper: a very light grain (an inline SVG noise, no download) */
+/* Paper: flat, no grain (it showed as a darker band behind the board; owner 2026-12-22) */
 html body.dark_theme.day_theme {
     background-color: var(--ah-ink);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.2 0 0 0 0 0.25 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-image: none; /* flat page: the owner wants no shading (2026-12-22) */
 }
 
 /* Inter is not bundled (fonts come only from this site); Jost keeps the friendly round look */
@@ -698,7 +698,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     /* The evaluation graph under the board (Review tab): tap a point to go to that move */
     .chess-container > .game-graph.on-board {
         display: block;
-        height: var(--graph-h, 60px);
+        height: 60px;
         margin-top: var(--s3) !important;
         margin-bottom: 0 !important;
         padding: 0 !important;
@@ -860,3 +860,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
 @media (max-width: 655px) {
     .chess-container > .move-strip { display: none !important; }
 }
+
+/* Coach options moved to Settings (RoosterClub.moveCoachExtras) */
+.settings-coach-extras { display: flex; flex-direction: column; gap: var(--s3); margin: var(--s4) var(--rc-gutter, 12px) var(--s5); }
+.settings-coach-extras .settings-group-title { margin: 0; }
