@@ -109,6 +109,8 @@ async function checkViewport(browser, vp) {
     await page.evaluate(() => document.querySelectorAll('#coach-tab details').forEach(d => { d.open = true; }));
     // (#coach-reset is hidden on purpose, so it is not in this list)
     for (const sel of ['#coach-key', '#coach-use-key', '#coach-report', '#coach-mictest']) {
+        // on phones Mic test lives in Settings (Coach options)
+        if (sel === '#coach-mictest' && vp.phone) { await page.click('.tab-button[data-tab="settings"]'); await page.evaluate(() => document.querySelectorAll('#settings-tab details').forEach(d => { d.open = true; })); }
         const r = await reachable(page, sel);
         if (r.ok) ok(where, `${sel} can be pressed`);
         else fail(where, `${sel} ${r.why}`);
