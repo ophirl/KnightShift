@@ -813,7 +813,9 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     /* The bubble's head: the move's name is never cut ("Q.."); the chip or "Best line" wraps under it */
     .stage-head-row { flex-wrap: wrap !important; row-gap: var(--s2); }
     .stage-head-row .stage-title { flex: 0 0 auto; min-width: auto; overflow: visible; text-overflow: clip; }
-    .stage-head-row .stage-line-btn { margin-left: 0; }
+    /* "Best line" sits in the bubble's bottom padding (bottom right) so the head stays one row and the text keeps its three lines */
+    .coach-stage .coach-msg.coach { position: relative; }
+    .stage-head-row .stage-line-btn { position: absolute; right: 0.8em; bottom: 0.35em; margin: 0; height: 26px; font-size: 12px; z-index: 1; }
     /* While the coach is silent, the bubble says what the better move was instead of standing empty */
     .coach-stage .stage-head:not([hidden]):has(+ .stage-text:empty) .stage-best {
         display: block !important;
