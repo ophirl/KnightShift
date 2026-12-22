@@ -813,11 +813,12 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     /* The bubble's head: the move's name is never cut ("Q.."); the chip or "Best line" wraps under it */
     .stage-head-row { flex-wrap: wrap !important; row-gap: var(--s2); }
     .stage-head-row .stage-title { flex: 0 0 auto; min-width: auto; overflow: visible; text-overflow: clip; }
-    /* Four rows in the bubble: the move's head, three lines of text, and always a bottom row kept for "Best line"
-       (owner 2026-12-22). The bubble is one em-based size, so nothing jumps whether the button shows or not. */
-    .coach-stage-main { height: 11.6em !important; }
-    .coach-stage .coach-msg.coach { position: relative; padding-top: 0.45em !important; padding-bottom: 2.5em !important; }
-    .stage-head-row .stage-line-btn { position: absolute; left: 0.8em; bottom: 0.45em; margin: 0; height: 26px; z-index: 1; }
+    /* Three rows in the bubble (head + two or three lines). "Best line" hangs off its bottom edge, outside the
+       bubble and out of the layout, so the board keeps its size (owner 2026-12-22). Its containing block is
+       .coach-stage-main, so the bubble's overflow:hidden does not clip it. */
+    .coach-stage-main { position: relative; }
+    .coach-stage .coach-msg.coach { position: static; }
+    .stage-head-row .stage-line-btn { position: absolute; left: 1em; bottom: -13px; margin: 0; height: 26px; z-index: 3; }
     /* While the coach is silent, the bubble says what the better move was instead of standing empty */
     .coach-stage .stage-head:not([hidden]):has(+ .stage-text:empty) .stage-best {
         display: block !important;
