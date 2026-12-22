@@ -732,6 +732,16 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
         box-shadow: var(--rc-shade-lg) !important;
     }
     #coach-tab .coach-panel { padding: var(--s3) var(--s4) !important; }
+    /* Once the coach is set up, the box under the board goes: no card, no question row (the dock mic is the
+       way to ask), no status line unless it is an error. Only the Save transcript button stays (owner 2026-12-22). */
+    #coach-tab .coach-panel:has(#coach-controls:not([hidden])) {
+        background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+    }
+    #coach-tab .coach-panel:has(#coach-controls:not([hidden])) #coach-controls,
+    #coach-tab .coach-panel:has(#coach-controls:not([hidden])) #coach-status:not(.error) {
+        position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
+        overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important;
+    }
     #games-tab .three-tag-layout, #games-tab .game-search-box { margin: 0 var(--rc-gutter) var(--s3) !important; width: auto !important; }
     #games-tab .selection-content { padding: 0 !important; }
     #games-tab .game-search-box { padding: 0 !important; }
