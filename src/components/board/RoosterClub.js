@@ -39,6 +39,13 @@ export class RoosterClub {
         RoosterClub.watchClocks();
         RoosterClub.addLineBanner();
         RoosterClub.moveCoachExtras();
+        // the Best line button hangs below the bubble: once the bubble has scrolled up out of sight, the button goes too
+        const syncBubbleAway = () => {
+            const main = document.querySelector('.coach-stage-main');
+            document.body.classList.toggle('bubble-away', !!main && main.getBoundingClientRect().bottom < 24);
+        };
+        window.addEventListener('scroll', syncBubbleAway, { passive: true });
+        window.addEventListener('resize', syncBubbleAway);
         RoosterClub.media.addEventListener?.('change', () => RoosterClub.moveCoachExtras());
         document.addEventListener('knightshift:tab', e => RoosterClub.setTab(e.detail?.tab));
         RoosterClub.media.addEventListener?.('change', () => RoosterClub.setTab(RoosterClub.tab));
