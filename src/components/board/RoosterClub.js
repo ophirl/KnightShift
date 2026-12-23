@@ -73,6 +73,16 @@ export class RoosterClub {
             box.appendChild(h);
             settings.appendChild(box);
         }
+        // Save transcript: a child of <body>, so no tab wrapper (contain / overflow) can move it with the scroll
+        const save = document.getElementById('coach-report');
+        if (save && !document.getElementById('save-dock')) {
+            const dock = document.createElement('div');
+            dock.id = 'save-dock';
+            document.body.appendChild(dock);
+            dock.appendChild(save);
+            // when the button shows or hides, the board is fitted again (PhoneLayout listens to resize)
+            new ResizeObserver(() => window.dispatchEvent(new Event('resize'))).observe(dock);
+        }
         const barge = document.getElementById('coach-barge')?.closest('label');
         for (const el of [document.getElementById('coach-cloud-row'), document.getElementById('coach-cloud-on'), barge,
             document.getElementById('coach-mictest'), document.querySelector('.coach-memory')]) {
