@@ -73,5 +73,15 @@ ok('markdown verbose has fact table', dossierToMarkdown(d, { verbose: true }).in
 ok('markdown has your/opponent split', md.includes('### Your swings'));
 ok('fmtEval', fmtEval({ cp: 130, mate: null }) === '+1.30' && fmtEval({ cp: -360, mate: null }) === '-3.60' && fmtEval({ cp: null, mate: -2 }) === '-M2' && fmtEval({ cp: 0, mate: null }) === '0.00');
 
+// Swings are ranked by the loss that counts: a drop inside a decided (10+ pawn) position is not the biggest mistake
+{
+    const { rankLoss } = await import('../src/analysis/dossier.js');
+    const sw = (side, before, after) => ({ side, eval_before: { cp: before, mate: null }, eval_after: { cp: after, mate: null } });
+    ok('Black already lost by 30 pawns, loses 18 more: no real loss', rankLoss(sw('black', 3000, 4800)) === 0);
+    ok('a real 3-pawn blunder from an equal position ranks 300', rankLoss(sw('white', 0, -300)) === 300);
+    ok('dropping from won (+30) to lost (-30) is 20 pawns at most', rankLoss(sw('white', 3000, -3000)) === 2000);
+    ok('missing a mate counts', rankLoss({ side: 'white', eval_before: { cp: null, mate: 3 }, eval_after: { cp: 0, mate: null } }) === 1000);
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

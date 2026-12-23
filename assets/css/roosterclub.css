@@ -847,7 +847,8 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     .coach-stage-main { position: relative; }
     .coach-stage .coach-msg.coach { position: static; }
     body.bubble-away .stage-head-row .stage-line-btn { display: none; }
-    .stage-head-row .stage-line-btn { position: absolute; left: 1em; bottom: -13px; margin: 0; height: 26px; }
+    /* mostly below the bubble's edge (owner 2026-12-23: it sat on the last text line and the border); only 10px reach up into the bubble's empty bottom padding */
+    .stage-head-row .stage-line-btn { position: absolute; left: 1em; bottom: -16px; margin: 0; height: 26px; }
     /* While the coach is silent, the bubble says what the better move was instead of standing empty */
     .coach-stage .stage-head:not([hidden]):has(+ .stage-text:empty) .stage-best {
         display: block !important;

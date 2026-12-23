@@ -1,6 +1,8 @@
 import { Classification } from "../../classification/MoveClassifier.js";
 import { EvaluationBar } from "../board/EvaluationBar.js";
 
+// scores beyond this many centipawns (ten pawns) count as "decided"
+const DECIDED = 1000;
 const IGNORED_BEST = ["brilliant", "great", "perfect", "theory", "forced"];
 // a plain line for moves with no better move to name
 const QUIET_NOTE = {
@@ -34,7 +36,10 @@ export class StageHeader {
         const b = prevNode?.id === "root" && !Number.isFinite(prevNode.evalScore) ? 0 : prevNode?.evalScore;
         if (!Number.isFinite(a) || !Number.isFinite(b) || node.evalType === "mate" || prevNode?.evalType === "mate") return null;
         const white = Number.isInteger(node.moveNumber);
-        let cp = white ? a - b : b - a;
+        // Past about ten pawns a position is decided; the engine's huge numbers there (thousands) are not
+        // a real "change" (owner screenshot 2026-12-23: "excellent" with -48.15), so each score counts at most 10.00
+        const cap = x => Math.max(-DECIDED, Math.min(DECIDED, x));
+        let cp = white ? cap(a) - cap(b) : cap(b) - cap(a);
         // a move the engine calls best cannot have lost anything: the small minus is search noise between two depths
         if (cp < 0 && ["best", "perfect", "great", "brilliant"].includes(node.classification)) cp = 0;
         const v = (Math.abs(cp) / 100).toFixed(2);
