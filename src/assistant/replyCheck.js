@@ -32,7 +32,9 @@ const STYLE = [
     ['hedging or thinking aloud', [
         /\bI think\b/i, /\bI'?m not sure\b/i, /\bI am not sure\b/i, /\bI haven'?t checked\b/i, /\blet me check\b/i,
         /\bI took\b.{0,60}\bto mean\b/i, /\bif so\b/i, /\bI believe\b/i, /\bI guess\b/i, /\bit seems\b/i,
-        /\bI'?ll (mark|draw|show)\b.{0,30}\bnow\b/i]],
+        /\bI'?ll (mark|draw|show)\b.{0,30}\bnow\b/i,
+        // reporting the checking itself (transcript 2026-12-22: "the other tries I checked", "I found")
+        /\bI(?:'ve| have)? (?:checked|found|tried|looked at|ran)\b/i, /\b(?:the )?other tries\b/i]],
     ['apology or filler', [
         /\bsorry\b/i, /\bapologi[sz]e\b/i, /\b(great|good) question\b/i, /\babsolutely\b/i, /\bcertainly\b/i,
         /\bhere'?s the (summary|thing)\b/i, /\bthat was confusing\b/i, /!/]],
