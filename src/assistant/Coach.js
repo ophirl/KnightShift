@@ -2,7 +2,6 @@
 // this page); it is never written to storage, the URL, the DOM after entry, or logs.
 
 import { findSecret, scrubSecrets } from './secrets.js';
-import { canLock, lockKey, unlockKey, loadLocked, saveLocked, forgetLocked, waitSeconds, noteWrong, noteRight, PIN_RE } from './keyLock.js';
 import { DossierPanel } from '../components/report/DossierPanel.js';
 import { dossierToMarkdown } from '../analysis/dossier.js';
 import { buildRequestBody, userMessage, splitReply, trimHistory, stripThinking, MODEL } from './prompt.js';
@@ -156,7 +155,6 @@ export class Coach {
             el.trigger('blur');   // close the keyboard, so nothing typed next lands in another box
             try { this.#getAnalyzer().warm(); } catch { /* engine is optional */ }
             this.#refreshUi();
-            this.#offerPin();
             this.#status('Key is held in memory for this tab only.');
         });
         // A key typed or pasted into the question box (the phone's clipboard suggestion offers it there)
@@ -169,8 +167,7 @@ export class Coach {
             if (found.kind === 'anthropic') {
                 this.#key = found.value;
                 this.#refreshUi();
-                this.#offerPin();
-                this.#status('That was your key, so I cleared the box and used it as the key. It is held in memory for this tab only.');
+                    this.#status('That was your key, so I cleared the box and used it as the key. It is held in memory for this tab only.');
             } else {
                 this.#status('That looked like a key, so I cleared the box. Keys never go in the question box.', true);
             }
@@ -184,11 +181,11 @@ export class Coach {
             this.#cancelAll();
             this.#key = null;
             $('#coach-key').val('');
-            forgetLocked();
             this.#refreshUi();
-            this.#status('Key forgotten, here and on this phone.');
+            this.#status('Key forgotten.');
         });
-        this.#bindPin();
+        this.#dropOldLock();
+        this.#refreshUi();
         this.#bindCloudVoice();
         $('#coach-report').on('click', () => this.#sendReport());
         $('#coach-mictest').on('click', () => this.#micTest());
@@ -278,82 +275,18 @@ export class Coach {
         this.#speaker.onFallback = msg => { if (!msg) return; this.#voiceNote = msg; this.#micLog.add(`voice: ${msg}`); this.#status(msg, true); };
     }
 
-    // The key kept on this phone, locked with the owner's PIN (keyLock.js). The PIN is never stored,
-    // and the key is stored only encrypted.
-    #offerPin() {
-        if (!canLock() || loadLocked()) return;
-        let skipped = false;
-        try { skipped = sessionStorage.getItem('centichess.pinSkipped') === '1'; } catch { /* ignore */ }
-        $('#coach-pin-row').prop('hidden', skipped);
-    }
-
-    #bindPin() {
-        const unlockNow = async () => {
-            const box = $('#coach-pin-unlock');
-            const pin = String(box.val() || '').trim();
-            const blob = loadLocked();
-            if (!blob) return this.#refreshUi();
-            const wait = waitSeconds();
-            if (wait) { box.val(''); return this.#status(`Too many wrong PINs. Try again in ${wait} seconds.`, true); }
-            if (!PIN_RE.test(pin)) return this.#status('Type your PIN (digits only).', true);
-            box.prop('disabled', true);
-            const key = await unlockKey(blob, pin);
-            box.prop('disabled', false).val('');
-            if (!key) {
-                const t = noteWrong();
-                const left = waitSeconds();
-                return this.#status(left ? `Wrong PIN. Try again in ${left} seconds.` : `Wrong PIN${t.n >= 3 ? ` (${t.n} wrong so far)` : ''}.`, true);
-            }
-            noteRight();
-            this.#key = key;
-            box.trigger('blur');
-            try { this.#getAnalyzer().warm(); } catch { /* engine is optional */ }
-            this.#refreshUi();
-            this.#status('Unlocked.');
-        };
-        $('#coach-unlock').on('click', unlockNow);
-        $('#coach-pin-unlock').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); unlockNow(); } });
-        // as soon as the PIN has its full length, try it (no button to tap)
-        $('#coach-pin-unlock').on('input', () => {
-            const box = $('#coach-pin-unlock');
-            box.val(String(box.val() || '').replace(/\D/g, ''));
-            const blob = loadLocked();
-            if (blob && String(box.val()).length === blob.len) unlockNow();
-        });
-        $('#coach-pin-new').on('input', () => { const b = $('#coach-pin-new'); b.val(String(b.val() || '').replace(/\D/g, '')); });
-        const saveNow = async () => {
-            const box = $('#coach-pin-new');
-            const pin = String(box.val() || '').trim();
-            if (!this.#key) return;
-            if (!PIN_RE.test(pin)) return this.#status('Choose a PIN of 4 to 8 digits.', true);
-            box.val('').trigger('blur');
-            try { saveLocked(await lockKey(this.#key, pin)); }
-            catch { return this.#status('This browser could not keep the key. It stays for this tab only.', true); }
-            $('#coach-pin-row').prop('hidden', true);
-            this.#status('Kept on this phone. Next time, type your PIN to unlock it.');
-        };
-        $('#coach-pin-save').on('click', saveNow);
-        $('#coach-pin-new').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveNow(); } });
-        $('#coach-pin-skip').on('click', () => {
-            try { sessionStorage.setItem('centichess.pinSkipped', '1'); } catch { /* ignore */ }
-            $('#coach-pin-new').val('');
-            $('#coach-pin-row').prop('hidden', true);
-        });
-        $('#coach-forget-locked').on('click', () => {
-            forgetLocked();
-            $('#coach-pin-unlock').val('');
-            this.#refreshUi();
-            this.#status('Saved key forgotten. Paste your key to use the coach.');
-        });
-        this.#refreshUi();
+    // The PIN lock was removed (owner 2026-12-23): the key lives in page memory only. A key an earlier version
+    // stored encrypted on this phone is deleted here so nothing of it stays behind.
+    #dropOldLock() {
+        try {
+            for (const k of ['centichess.coachKeyLocked', 'centichess.coachKeyTries']) localStorage.removeItem(k);
+            sessionStorage.removeItem('centichess.pinSkipped');
+        } catch { /* storage may be blocked */ }
     }
 
     #refreshUi() {
         const has = !!this.#key;
-        const locked = !has && !!loadLocked();
-        $('#coach-unlock-row').prop('hidden', !locked);
-        if (has || locked) $('#coach-pin-row').prop('hidden', true);
-        $('#coach-key-row').prop('hidden', has || locked);
+        $('#coach-key-row').prop('hidden', has);
         $('#coach-forget-key').prop('hidden', !has);
         $('#coach-controls').prop('hidden', !has);
     }

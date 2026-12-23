@@ -1,19 +1,15 @@
 /**
- * First-run setup screen (phones): key and PIN in one place (the browser asks for the microphone itself on the first tap of the mic), before the game list.
- * It does not store or send anything itself: it only moves the coach's existing key / PIN rows
- * (src/assistant/Coach.js) into a full-screen card while it is open, then puts them back.
- * Shown while the coach has no key (new visit) or a locked key waits for its PIN; "Skip for now"
- * hides it until the next visit (sessionStorage flag, not secret).
+ * First-run setup screen (phones): the key box in one place (the browser asks for the microphone itself on the first tap of the mic), before the game list.
+ * It does not store or send anything itself: it only moves the coach's existing key row
+ * (src/assistant/Coach.js) into a full-screen card while it is open, then puts it back.
+ * Shown while the coach has no key; "Skip for now" is remembered (localStorage flag, not secret).
  */
 const SKIP = 'centichess.setupSkipped';
-const ROWS = ['coach-key-row', 'coach-unlock-row', 'coach-pin-row'];
+const ROWS = ['coach-key-row'];
 
 /** Which step the screen shows, from the state of the coach's rows. Pure, unit tested. */
-export function setupStep({ hasKey, locked, pinOffered }) {
-    if (locked) return 'unlock';
-    if (!hasKey) return 'key';
-    if (pinOffered) return 'pin';
-    return 'done';
+export function setupStep({ hasKey }) {
+    return hasKey ? 'done' : 'key';
 }
 
 export class SetupScreen {
@@ -38,24 +34,18 @@ export class SetupScreen {
     }
 
     static state() {
-        const unlockRow = document.getElementById('coach-unlock-row');
-        const pinRow = document.getElementById('coach-pin-row');
-        return {
-            hasKey: !SetupScreen.controls.hidden,
-            locked: !!unlockRow && !unlockRow.hidden,
-            pinOffered: !!pinRow && !pinRow.hidden,
-        };
+        return { hasKey: !SetupScreen.controls.hidden };
     }
 
     static sync() {
         const step = setupStep(SetupScreen.state());
-        if (step === 'done' || SetupScreen.skipped || SetupScreen.wasSkipped(step)) { SetupScreen.close(); return; }
+        if (step === 'done' || SetupScreen.skipped || SetupScreen.wasSkipped()) { SetupScreen.close(); return; }
         SetupScreen.open(step);
     }
 
-    /** "Skip for now" on the key step is remembered (a person who only wants game review is not nagged every visit); a waiting PIN is asked again each visit. */
-    static wasSkipped(step) {
-        try { return (step === 'key' ? localStorage : sessionStorage).getItem(SKIP) === '1'; } catch { return false; }
+    /** "Skip for now" is remembered (a person who only wants game review is not nagged every visit). */
+    static wasSkipped() {
+        try { return localStorage.getItem(SKIP) === '1'; } catch { return false; }
     }
 
     static open(step) {
@@ -65,14 +55,12 @@ export class SetupScreen {
             card.setAttribute('role', 'dialog');
             card.setAttribute('aria-label', 'Set up the coach');
             card.innerHTML = '<h2>Set up your coach</h2>'
-                + '<ol class="setup-steps"><li data-step="key">Paste your Claude key</li><li data-step="pin">Choose a PIN (optional)</li></ol>'
                 + '<div class="setup-slot"></div>'
                 + '<div class="setup-actions"><button type="button" id="setup-skip">Skip for now</button></div>';
             document.body.appendChild(card);
             SetupScreen.#card = card;
             card.querySelector('#setup-skip').addEventListener('click', () => {
-                const key = SetupScreen.#card.dataset.step === 'key';
-                try { (key ? localStorage : sessionStorage).setItem(SKIP, '1'); } catch { /* ignore */ }
+                try { localStorage.setItem(SKIP, '1'); } catch { /* ignore */ }
                 SetupScreen.skipped = true;
                 SetupScreen.close();
             });
@@ -87,9 +75,6 @@ export class SetupScreen {
         SetupScreen.#card.dataset.step = step;
         SetupScreen.#card.hidden = false;
         document.body.classList.add('setup-open');
-        SetupScreen.#card.querySelectorAll('.setup-steps li').forEach(li => {
-            li.classList.toggle('now', li.dataset.step === (step === 'unlock' ? 'key' : step));
-        });
     }
 
     static close() {
