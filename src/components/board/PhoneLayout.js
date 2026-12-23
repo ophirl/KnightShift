@@ -256,10 +256,13 @@ export class PhoneLayout {
         const barH = bar && bar.offsetHeight ? bar.offsetHeight : 76;
         // Rooster Club: the tabs sit at the top, so only a tab bar at the bottom takes room down there
         const navAtBottom = nav.getBoundingClientRect().top > window.innerHeight / 2;
+        // the pinned Save transcript button (RoosterClub.moveSaveButton) takes room above the dock while it shows
+        const saveEl = document.getElementById('save-dock');
+        const saveH = saveEl && saveEl.offsetHeight ? saveEl.offsetHeight + 12 : 0;
         const board = document.getElementById('chessboard') || box;
         const screenH = PhoneLayout.stableHeight();
         // tabs at the bottom (Rooster Club): the board sticks to the top of the screen, above the dock and the tabs
-        PhoneLayout.stick(box, nav, screenH, barH + (navAtBottom ? nav.offsetHeight : 0), navAtBottom);
+        PhoneLayout.stick(box, nav, screenH, barH + saveH + (navAtBottom ? nav.offsetHeight : 0), navAtBottom);
         // Keep the graph and then the move chips in view too, unless that would shrink the board
         // below GOOD_BOARD_SHARE of the width (small phones): then they come after a short scroll.
         let fitPx = 0;
@@ -269,7 +272,7 @@ export class PhoneLayout {
                 viewportWidth: window.innerWidth,
                 boardTop: PhoneLayout.staticTop(board),
                 below: belowBoard(board, plate, upTo),
-                bottomBars: (navAtBottom ? nav.offsetHeight : 0) + barH,
+                bottomBars: (navAtBottom ? nav.offsetHeight : 0) + barH + saveH,
                 gap: 16, // one spacing step above the dock, so the graph's edge never touches it
             });
             if (fitPx >= window.innerWidth * GOOD_BOARD_SHARE) break;

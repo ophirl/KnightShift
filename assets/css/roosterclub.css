@@ -139,7 +139,7 @@ body.dark_theme {
 
 /*---------- Buttons ----------*/
 
-.coach-panel button, .dossier-buttons button, .pgn-load-button, .pgn-upload-button,
+.coach-panel button, #save-dock button, .dossier-buttons button, .pgn-load-button, .pgn-upload-button,
 .load-more-button, .apply-filters, .reset-filters, #summary-key-moments .summary-key-btn {
     min-height: 44px;
     border: var(--rc-w) solid var(--rc-ink) !important;
@@ -148,12 +148,12 @@ body.dark_theme {
     font-weight: 700;
     transition: transform 80ms ease, box-shadow 80ms ease;
 }
-.coach-panel button:active, .dossier-buttons button:active, .pgn-load-button:active, .pgn-upload-button:active,
+.coach-panel button:active, #save-dock button:active, .dossier-buttons button:active, .pgn-load-button:active, .pgn-upload-button:active,
 .load-more-button:active, #summary-key-moments .summary-key-btn:active {
     transform: translateY(1px);
     box-shadow: var(--rc-pressed);
 }
-.coach-panel button, .dossier-buttons button, .pgn-upload-button, .load-more-button, .reset-filters {
+.coach-panel button, #save-dock button, .dossier-buttons button, .pgn-upload-button, .load-more-button, .reset-filters {
     background: var(--ah-slate) !important;
     color: var(--ah-text) !important;
 }
@@ -646,6 +646,9 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
        no clock when the game has none */
     .chess-container > .nameplate { padding: 0 !important; background: transparent !important; height: 32px !important; min-height: 32px !important; }
     .nameplate .profile { gap: var(--s2) !important; }
+    /* the ring around a player's picture was cut by the nameplate's overflow; the plain placeholder icon shows as it is, no ring, no rounding (owner 2026-12-22) */
+    .nameplate, .nameplate .profile { overflow: visible !important; }
+    .nameplate .profile-picture[src*="placeholders"] { border-radius: 0 !important; box-shadow: none !important; background: none !important; }
     .nameplate .profile-picture { margin-left: 0 !important; width: 20px !important; height: 20px !important; box-shadow: 0 0 0 var(--rc-w) var(--rc-ink); border: 0 !important; }
     .nameplate .name { font-weight: 800; color: var(--ah-text); }
     .nameplate .np-accuracy { display: none !important; }
@@ -742,6 +745,15 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
         position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important;
         overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important;
     }
+    /* Save transcript lives in #save-dock, a child of <body> (RoosterClub.moveSaveButton), pinned just above the dock:
+       it never moves when the page scrolls under the board (owner 2026-12-22: "anchored in the background",
+       "keeps jumping places"). Only on Review, with the coach set up, and not while a game is analysed. */
+    #save-dock button { padding: 0 var(--s4); }
+    #save-dock {
+        position: fixed; left: var(--rc-gutter, 12px); z-index: 15; display: none;
+        bottom: calc(var(--rc-dock-h) + var(--rc-tabs-h) + env(safe-area-inset-bottom, 0px) + var(--s3));
+    }
+    body[data-tab="coach"]:has(#coach-controls:not([hidden])):not(:has(.analysis-overlay.active)) #save-dock { display: block; }
     #games-tab .three-tag-layout, #games-tab .game-search-box { margin: 0 var(--rc-gutter) var(--s3) !important; width: auto !important; }
     #games-tab .selection-content { padding: 0 !important; }
     #games-tab .game-search-box { padding: 0 !important; }
@@ -827,6 +839,8 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
        bubble and out of the layout, so the board keeps its size (owner 2026-12-22). Its containing block is
        .coach-stage-main, so the bubble's overflow:hidden does not clip it. */
     .coach-stage-main { position: relative; }
+    /* once the board sticks at the top the bubble has scrolled away; its Best line button must not stay behind */
+    body.board-stuck .stage-head-row .stage-line-btn { display: none; }
     .coach-stage .coach-msg.coach { position: static; }
     .stage-head-row .stage-line-btn { position: absolute; left: 1em; bottom: -13px; margin: 0; height: 26px; z-index: 3; }
     /* While the coach is silent, the bubble says what the better move was instead of standing empty */
