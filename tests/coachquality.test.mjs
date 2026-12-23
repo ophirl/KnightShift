@@ -33,6 +33,11 @@ t('engine talk is caught ("the engine preferred", "cost about 9.8 pawns", "+2.58
     assert.ok(!has(styleIssues('You are a piece up and White is two pawns down.'), 'engine talk'));
     assert.ok(!has(styleIssues('White wins a pawn, and you are a pawn up after that.'), 'engine talk'));
 });
+t('reporting the checking is caught (transcript 2026-12-22)', () => {
+    for (const s of ['The other tries I checked all lose the knight.', 'I found that knight to c3 was better.', 'I tried bishop to e3 as well.'])
+        assert.ok(has(styleIssues(s), 'hedging or thinking aloud'), s);
+    assert.ok(!has(styleIssues('Knight to c3 was better; it keeps the pawn.'), 'hedging or thinking aloud'));
+});
 t('preaching, hedging and apologies are caught', () => {
     assert.ok(has(styleIssues('Before any capture, ask whether the move uncovers an attack.'), 'preachy'));
     assert.ok(has(styleIssues('I think queen to b6 kept it, but I haven\'t checked that line.'), 'hedging or thinking aloud'));
