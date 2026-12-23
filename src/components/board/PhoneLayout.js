@@ -279,7 +279,9 @@ export class PhoneLayout {
         }
         // one history of sizes per screen size, tab and analysing or not; a loop settles on one size
         const key = `${window.innerWidth}x${screenH}:${PhoneLayout.tab}:${bar?.classList.contains('blur-content') ? 'analysing' : ''}`;
-        if (PhoneLayout.fitKey !== key) { PhoneLayout.fitKey = key; PhoneLayout.fitSeen = []; PhoneLayout.fitPair = null; }
+        if (PhoneLayout.fitKey !== key) { PhoneLayout.fitKey = key; PhoneLayout.fitSeen = []; PhoneLayout.fitPair = null; PhoneLayout.fitExtra = 0; }
+        // what the real positions showed was still missing (see guardOverlap), taken off the estimate
+        fitPx = Math.max(0, fitPx - (PhoneLayout.fitExtra || 0));
         // once settled, either size of the loop keeps the board as it is; any other size is a real change
         if (PhoneLayout.fitPair) {
             if (PhoneLayout.fitPair.includes(fitPx)) return;
@@ -293,6 +295,28 @@ export class PhoneLayout {
         if (root.style.getPropertyValue('--board-fit') !== value) {
             root.style.setProperty('--board-fit', value);
             requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+        } else {
+            PhoneLayout.guardOverlap();
+        }
+    }
+
+    /**
+     * Safety net for the estimate in fit(): the pinned Save transcript button must never sit under the
+     * player bar below the board (owner screenshots 2026-12-23: its top edge was cut off). With the page at
+     * the top, if the real player bar reaches below the button's top, the missing pixels are remembered
+     * for this screen size and the board is fitted that much smaller.
+     */
+    static guardOverlap() {
+        const save = document.querySelector('#save-dock button');
+        const plate = document.querySelector('.nameplate.bottom');
+        const dock = document.getElementById('save-dock');
+        if (!save || !plate || !dock || !PhoneLayout.media?.matches || window.scrollY > 1) return;
+        if (getComputedStyle(dock).display === 'none' || document.body.classList.contains('panel-up')) return;
+        const deficit = Math.ceil(plate.getBoundingClientRect().bottom + 8 - save.getBoundingClientRect().top);
+        if (deficit > 0 && deficit < 200 && (PhoneLayout.fitExtra || 0) < 200) {
+            PhoneLayout.fitExtra = (PhoneLayout.fitExtra || 0) + deficit;
+            PhoneLayout.fitSeen = []; PhoneLayout.fitPair = null;
+            requestAnimationFrame(() => PhoneLayout.fit());
         }
     }
 
