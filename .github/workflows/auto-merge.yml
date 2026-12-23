@@ -19,6 +19,7 @@ jobs:
     permissions:
       pull-requests: write   # approve the PR
       contents: write        # merge it
+      checks: read           # read the other checks of this commit
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
@@ -42,6 +43,31 @@ jobs:
         if: steps.gate.outputs.bot == 'true'
         run: gh pr review "$PR" --approve --body "Auto-approved (commit from the automation bot)."
 
-      - name: Merge
+      # Merge only when the three test checks of tests.yml are green on this commit. A red check, or
+      # no answer after 55 minutes, leaves the PR open. (GitHub branch protection is not set up, so
+      # this step is the gate.)
+      - name: Wait for the test checks, then merge
         if: steps.gate.outputs.bot == 'true'
-        run: gh pr merge "$PR" --squash --delete-branch
+        timeout-minutes: 60
+        run: |
+          need=("Unit and engine tests" "Browser tests (phone, tablet, desktop)" "Lint")
+          for i in $(seq 1 110); do
+            runs=$(gh api "repos/$GH_REPO/commits/$SHA/check-runs?per_page=100" --jq '.check_runs')
+            ok=0
+            for n in "${need[@]}"; do
+              c=$(echo "$runs" | jq -r --arg n "$n" '[.[] | select(.name==$n)] | last | .conclusion // "pending"')
+              echo "$n: $c"
+              case "$c" in
+                success) ok=$((ok+1));;
+                pending|null) ;;
+                *) echo "::error::$n is $c; not merging."; exit 1;;
+              esac
+            done
+            if [ "$ok" -eq "${#need[@]}" ]; then
+              gh pr merge "$PR" --squash --delete-branch
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::Checks did not finish in time; not merging."
+          exit 1

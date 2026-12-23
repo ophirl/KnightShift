@@ -55,6 +55,7 @@ export class MoveEvaluator {
     static async tryCloudEvaluation(fen) {
         return false;
         // Send request with a short timeout to prevent long waits when rate limited
+        // eslint-disable-next-line no-unreachable -- the online lookup is switched off on purpose; the code below is kept
         return $.ajax({
             url: "https://lichess.org/api/cloud-eval",
             data: { fen, multiPv: 3 },

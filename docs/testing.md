@@ -22,3 +22,12 @@ Ophir's rule (2026-12-19): whether or not the wider check finds a problem, gener
 - **Whole-game engine checks:** `tests/engine/games.test.mjs` (known games: mates, the Opera game's sacrifices, a
   club game).
 - **Layouts:** the browser tests in `tests/e2e/` run on a phone, a tablet and a desktop size.
+
+## Rules before a merge (2026-12-23)
+
+- The auto-merge workflow merges only when the CI checks Unit and engine tests, Browser tests and Lint are green. Never merge by hand around them (branch protection is not on; it needs the owner in GitHub settings).
+- A bug fix comes with a test that fails without the fix (the PR template asks which one).
+- Lint locally: `npm install --no-save eslint@9 @eslint/js@9 globals && npx eslint --config eslint.config.mjs .`
+  (23 "unused name" warnings are known and left; errors must be zero).
+- Not covered yet: code coverage numbers, tests on a real phone, tests against the real coach (`coach-test.yml` is manual and needs the owner's key).
+

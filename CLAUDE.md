@@ -32,6 +32,7 @@ Live: GitHub Pages from `main`.
   `processed.json`). Process them with the skill in `.claude/skills/process-reports/SKILL.md`.
   Never delete transcripts unless asked.
 - Update `docs/` when behaviour, architecture or a decision changes (see index below).
+- The auto-merge workflow merges only after the CI checks (Unit and engine tests, Browser tests, Lint) are green; GitHub branch protection could not be set from here. Never merge by hand around a red check. A bug fix needs a test that fails without it (PR template).
 
 ## Hard rules
 - Anthropic API key: page memory only (the PIN lock was removed at the owner's request, 2026-12-23); never stored, not in plain text and not encrypted, never in URL, DOM or logs; sent only to api.anthropic.com.
