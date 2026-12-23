@@ -30,6 +30,8 @@ Things known to be unfinished or unverified. Remove an item when done.
 
 - Five fixes from the owner's screenshots (2026-12-23): chip cap and swing ranking are unit tested; Save transcript guard, Best line position and the "…" are checked in headless Chromium only. The real cause of the overlap on his phone is unknown (not reproducible here); if it still shows, send a screenshot with the page scrolled to the top. Whether the coach still names a wrong move ("queen to e7" when the queen stood elsewhere) is not tried with the real coach.
 
+- Report tab shows only the accuracy box on phones (2026-12-23), checked in headless Chromium at 360x683 and 412x915 (e2e reportonly); not tried on a phone. Tapping the graph to jump to a move is not available on phones any more; say if the graph or the key moments should come back.
+
 ## Failed approaches
 Things tried that did not work, so they are not tried again. One line each: what, and why it failed.
 
