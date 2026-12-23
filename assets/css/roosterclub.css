@@ -1,3 +1,6 @@
+/* No grey tap box on any button, field, tab or link (Android Chrome draws a square one that ignores rounded corners; owner 2026-12-23). */
+html, body, *, *::before, *::after { -webkit-tap-highlight-color: rgba(0, 0, 0, 0); }
+
 /*===================================*\
  * Rooster Club: the KnightShift layout, in One Thumb colours (Dec 2026)
  *
