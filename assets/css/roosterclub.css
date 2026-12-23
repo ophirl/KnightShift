@@ -518,7 +518,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
        show where you are, and the engine line is on the Settings tab */
     .header { display: none !important; }
     .main-panel { padding-top: calc(var(--rc-safe-top) + var(--s2)) !important; }
-    main { padding-bottom: calc(var(--rc-dock-h) + var(--rc-tabs-h) + env(safe-area-inset-bottom, 0px) + var(--s5)) !important; }
+    main { padding-bottom: calc(var(--rc-dock-h) + var(--rc-tabs-h) + env(safe-area-inset-bottom, 0px) + var(--s2)) !important; }
 
     /*----- Pill tabs at the bottom, under the dock (owner 2026-12-20) -----*/
     .tab-buttons {
@@ -720,11 +720,14 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     .chess-container:has(#move-strip[hidden]) > .game-graph.on-board { display: none; }
 
     /* Under the Review screen: the move card repeated the bubble, and the coach panel had a second
-       mic (the dock's mic is it). The coach's setup card starts below the dock line (RoosterClub.js
-       sets the gap), so nothing peeks out half-hidden behind the dock. */
+       mic (the dock's mic is it). The setup card sits one fixed step under the board: it used to start
+       below the dock line by a gap measured once, which went stale when Chrome's address bar moved
+       (the card hovered away from the board; owner 2026-12-23). */
     #coach-tab .report-move-card { display: none !important; }
     #coach-controls #coach-mic { display: none !important; }
-    body[data-tab="coach"]:not(.panel-up) .sidebar { margin-top: var(--rc-review-gap, var(--s5)) !important; }
+    body[data-tab="coach"]:not(.panel-up) .sidebar { margin-top: var(--s4) !important; }
+    /* the desktop sidebar's 100px bottom padding only made blank scroll room on phones; main already clears the dock */
+    .sidebar { padding-bottom: 0 !important; height: auto !important; max-height: none !important; }
 
     /*----- Cards under the board and on the other tabs: one gutter, one radius -----*/
     .sidebar, .tab-content, .sidebar-header { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
