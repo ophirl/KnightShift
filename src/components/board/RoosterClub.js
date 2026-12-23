@@ -162,7 +162,10 @@ export class RoosterClub {
         mic.type = 'button';
         mic.className = 'dock-mic';
         mic.setAttribute('aria-label', 'Talk to the coach');
-        mic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
+        // blue microphone while idle; a red stop square while the coach is listening or talking (tap = stop)
+        const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
+        const STOP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5"/></svg>';
+        mic.innerHTML = MIC_SVG;
         const back = document.getElementById('backward');
         if (back) back.after(mic); else controls.appendChild(mic);
 
@@ -175,8 +178,7 @@ export class RoosterClub {
             }
             // No key yet: open the Review tab at the key field
             document.querySelector('.tab-button[data-tab="coach"]')?.click();
-            const unlock = document.getElementById('coach-pin-unlock');
-            const key = unlock && !document.getElementById('coach-unlock-row')?.hidden ? unlock : document.getElementById('coach-key');
+            const key = document.getElementById('coach-key');
             if (key) {
                 key.scrollIntoView({ block: 'center', behavior: 'smooth' });
                 setTimeout(() => key.focus({ preventScroll: true }), 300);
@@ -186,7 +188,10 @@ export class RoosterClub {
         const coachMic = document.getElementById('coach-mic');
         const ready = document.getElementById('coach-controls');
         const mirror = () => {
-            mic.classList.toggle('live', !!coachMic?.classList.contains('live'));
+            const live = !!coachMic?.classList.contains('live');
+            mic.classList.toggle('live', live);
+            const want = live ? 'stop' : 'mic';
+            if (mic.dataset.icon !== want) { mic.dataset.icon = want; mic.innerHTML = live ? STOP_SVG : MIC_SVG; }
             mic.classList.toggle('needs-key', !!ready?.hidden);
             const label = ready?.hidden ? 'Set up the coach' : (coachMic?.getAttribute('aria-label') || 'Talk to the coach');
             if (mic.getAttribute('aria-label') !== label) mic.setAttribute('aria-label', label);

@@ -1,5 +1,5 @@
 // Browser test of the first-run setup screen (phone): shows with no key, hosts the key row, hides after
-// the key is used and the PIN offer is dealt with, "Skip for now" is remembered, the rows go back home.
+// the key is used, "Skip for now" is remembered, the row goes back home.
 // Run: node tests/e2e/setupscreen.cjs (needs the local server, see CLAUDE.md).
 const { chromium } = require('playwright');
 const BASE = process.env.CENTICHESS_URL || 'http://localhost:8161/centichess/index.html';
@@ -19,15 +19,13 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
     let { ctx, page } = await open();
     check('screen shows on a fresh visit', await page.locator('#setup-screen:not([hidden])').count() === 1);
     check('key field is inside the screen', await page.locator('#setup-screen #coach-key').isVisible());
-    // 2. key used -> PIN offer inside the screen (key is a fake string; the app only keeps it in memory)
+    // 2. key used -> the screen closes by itself (the key is a fake string; the app only keeps it in memory)
     await page.fill('#coach-key', 'sk-ant-test-' + 'x'.repeat(30));
     await page.waitForTimeout(500);
-    check('PIN offer shows inside the screen', await page.locator('#setup-screen #coach-pin-row').isVisible());
-    await page.click('#coach-pin-skip');
-    await page.waitForTimeout(400);
-    check('after "Not now" the screen closes by itself (no microphone step)', await page.locator('#setup-screen').isHidden());
+    check('after the key the screen closes by itself (no PIN, no microphone step)', await page.locator('#setup-screen').isHidden());
+    check('no PIN field anywhere in the page', await page.locator('#coach-pin-new, #coach-pin-unlock, #coach-pin-row, #coach-unlock-row').count() === 0);
     check('no microphone button anywhere in the screen', await page.locator('#setup-mic-btn').count() === 0);
-    check('key row back in the coach panel', await page.locator('.coach-panel #coach-pin-row').count() === 1);
+    check('key row back in the coach panel', await page.locator('.coach-panel #coach-key-row').count() === 1);
     check('coach controls ready', await page.locator('#coach-controls').isVisible() || (await page.locator('#coach-controls').count()) === 1);
     await ctx.close();
     // 3. skip is remembered across visits (same storage)
@@ -40,19 +38,9 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
     await page.waitForTimeout(1200);
     check('skip is remembered on the next visit', await page.locator('#setup-screen').count() === 0 || await page.locator('#setup-screen').isHidden());
     await ctx.close();
-    // 4. a locked key waits for its PIN: the screen asks for it (even after a skipped key step), then closes
-    ({ ctx, page } = await open({ 'centichess.setupSkipped': '1' }));
-    await page.evaluate(async () => {
-        const m = await import('/centichess/src/assistant/keyLock.js');
-        m.saveLocked(await m.lockKey('sk-ant-test-' + 'y'.repeat(30), '4821'));
-    });
-    await page.reload();
-    await page.waitForTimeout(1200);
-    check('locked key: screen asks for the PIN', await page.locator('#setup-screen #coach-pin-unlock').isVisible());
-    await page.screenshot({ path: process.env.SHOT || '/tmp/setup-unlock.png' });
-    await page.fill('#coach-pin-unlock', '4821');
-    await page.waitForTimeout(2500);
-    check('right PIN: screen closes', await page.locator('#setup-screen').isHidden());
+    // 4. a key an older version stored encrypted is deleted on load
+    ({ ctx, page } = await open({ 'centichess.setupSkipped': '1', 'centichess.coachKeyLocked': '{"x":1}', 'centichess.coachKeyTries': '{"n":2}' }));
+    check('old encrypted key removed from the phone', await page.evaluate(() => localStorage.getItem('centichess.coachKeyLocked') === null && localStorage.getItem('centichess.coachKeyTries') === null));
     await ctx.close();
     await browser.close();
     if (failures.length) { console.log('\n' + failures.length + ' failed'); process.exit(1); }
