@@ -317,7 +317,8 @@ export class Coach {
             i = pages.findIndex(p => p.first <= s && s <= p.last);
             if (i < 0) i = pages.length - 1;
         } else i = pages.length - 1;
-        this.#setText(bubble, pages[i].text);
+        // a page that is not the last ends with an ellipsis, so it does not look cut off (owner 2026-12-23); the rest follows with the voice
+        this.#setText(bubble, i < pages.length - 1 ? `${pages[i].text.replace(/[\s.…]+$/, '')}…` : pages[i].text);
         const many = pages.length > 1;
         $('#coach-stage').toggleClass('paged', many);
         $('#coach-pager').prop('hidden', !many);

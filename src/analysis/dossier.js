@@ -35,6 +35,18 @@ function splitEngineLabel(label) {
 
 const simpleEval = e => ({ cp: e.cp, mate: e.mate });
 
+// Ranking swings: past about ten pawns a position is decided, so a swing from -30 to -48 is not "the biggest
+// mistake" (owner transcript 2026-12-23: the coach called Ra5 the biggest mistake while the app labelled it
+// "excellent"). Each evaluation counts at most 10.00 for the side that moved, a mate counts as 10.00.
+const DECIDED_CP = 1000;
+const whiteCp = e => (e.mate !== null && e.mate !== undefined && e.mate !== 0) ? (e.mate > 0 ? 1e4 : -1e4)
+    : (e.mate === 0 ? (e.mate_giver === 'white' ? 1e4 : -1e4) : (e.cp ?? 0));
+const capped = x => Math.max(-DECIDED_CP, Math.min(DECIDED_CP, x));
+export function rankLoss(swing) {
+    const sign = swing.side === 'white' ? 1 : -1;
+    return Math.max(0, capped(sign * whiteCp(swing.eval_before)) - capped(sign * whiteCp(swing.eval_after)));
+}
+
 function buildSwings(plies, userSide) {
     const swings = [];
     for (let i = 1; i < plies.length; i++) {
@@ -56,7 +68,7 @@ function buildSwings(plies, userSide) {
             fen_before: prev.fen,
         });
     }
-    swings.sort((a, b) => b.loss_cp - a.loss_cp || a.ply - b.ply);
+    swings.sort((a, b) => rankLoss(b) - rankLoss(a) || b.loss_cp - a.loss_cp || a.ply - b.ply);
     return swings;
 }
 
@@ -114,7 +126,7 @@ export function validateDossier(d) {
     });
     if (d.plies.length !== d.game.moves_san.length + 1) errors.push('plies length must equal moves + 1');
     d.swings.forEach((s, i) => {
-        if (i > 0 && s.loss_cp > d.swings[i - 1].loss_cp) errors.push(`swings not sorted by loss_cp at index ${i}`);
+        if (i > 0 && rankLoss(s) > rankLoss(d.swings[i - 1])) errors.push(`swings not sorted by decided-position loss at index ${i}`);
     });
     return errors;
 }

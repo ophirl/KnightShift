@@ -28,6 +28,8 @@ Things known to be unfinished or unverified. Remove an item when done.
   - Checked: the 512 px install icon's crown sits inside the round safe area that Android keeps (farthest point 185 px from the centre, safe radius 205 px), so the same file can stay the maskable icon.
   - The live site's console messages could not be read from the test browser, so console errors were only checked by the GitHub browser tests (page errors).
 
+- Five fixes from the owner's screenshots (2026-12-23): chip cap and swing ranking are unit tested; Save transcript guard, Best line position and the "…" are checked in headless Chromium only. The real cause of the overlap on his phone is unknown (not reproducible here); if it still shows, send a screenshot with the page scrolled to the top. Whether the coach still names a wrong move ("queen to e7" when the queen stood elsewhere) is not tried with the real coach.
+
 ## Failed approaches
 Things tried that did not work, so they are not tried again. One line each: what, and why it failed.
 
