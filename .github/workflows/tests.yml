@@ -23,6 +23,20 @@ jobs:
           node-version: 22
       - run: node tests/run.mjs
 
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ESLint (not saved; the repo has no package.json)
+        run: npm install --no-save --no-audit --no-fund eslint@9 @eslint/js@9 globals
+      - name: Lint (errors fail; unused names are warnings)
+        run: npx eslint --config eslint.config.mjs .
+
   browser:
     name: Browser tests (phone, tablet, desktop)
     runs-on: ubuntu-latest

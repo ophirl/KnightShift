@@ -44,4 +44,5 @@ jobs:
 
       - name: Merge
         if: steps.gate.outputs.bot == 'true'
-        run: gh pr merge "$PR" --squash --delete-branch
+        # --auto: wait until the required checks (tests.yml) pass, then merge; a red check blocks the merge.
+        run: gh pr merge "$PR" --squash --delete-branch --auto
