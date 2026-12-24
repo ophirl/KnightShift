@@ -881,6 +881,14 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     body[data-tab="games"].panel-up .thumb-caption { display: none !important; }
 }
 
+/* Report tab on phones: only the box with the accuracy score and the move counts (owner 2026-12-23: "everything
+   outside the box should go"). Hidden by CSS, not removed, so the graph can come back. */
+@media (max-width: 655px) {
+    body[data-tab="summary"] #summary-tab > .game-graph,
+    body[data-tab="summary"] #summary-tab > .eval-card-head,
+    body[data-tab="summary"] .thumb-caption { display: none !important; }
+}
+
 /* Phones: no move chips under the board (owner 2026-12-20); Back / Forward in the dock step the moves.
    Hidden by CSS only, the strip's code stays. The graph rule keys on the [hidden] attribute, so it is not affected. */
 @media (max-width: 655px) {
