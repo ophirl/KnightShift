@@ -41,10 +41,10 @@ const check = (cond, msg) => cond ? console.log(`ok   ${msg}`) : fail(msg);
             const g = await page.evaluate(() => {
                 const r = s => document.querySelector(s).getBoundingClientRect();
                 const b = r('.eval-bar-container'), i = r('.eval-bar');
-                return { w: b.width, h: b.height, iw: i.width, ih: i.height, top: b.top, bottom: b.bottom, plate: r('.nameplate.bottom').bottom, save: r('#save-dock button').top, board: r('#chessboard').width };
+                return { w: b.width, h: b.height, iw: i.width, ih: i.height, top: b.top, bottom: b.bottom, plate: r('.nameplate.bottom').bottom, dock: r('.bottom-content').top, board: r('#chessboard').width };
             });
             check(g.h === 16 && Math.abs(g.w - g.board) <= 3 && Math.abs(g.iw - g.w) < 2 && Math.abs(g.ih - 16) < 2, `${at}: flat evaluation bar ${JSON.stringify(g)}`);
-            check(g.top >= g.plate && g.bottom <= g.save, `${at}: bar between the player name and Save transcript`);
+            check(g.top >= g.plate && g.bottom <= g.dock, `${at}: bar between the player name and the dock`);
             await page.screenshot({ path: `/tmp/golden-${at}.png` });
 
             await page.click('.tab-button[data-tab="summary"]');

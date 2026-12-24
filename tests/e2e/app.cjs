@@ -112,6 +112,7 @@ async function checkViewport(browser, vp) {
     // (#coach-reset is hidden on purpose, so it is not in this list)
     for (const sel of ['#coach-key', '#coach-use-key', '#coach-report', '#coach-mictest']) {
         if (sel === '#coach-use-key' && vp.phone) continue; // phones show the field only (golden.cjs)
+        if (sel === '#coach-report' && vp.phone) continue; // phones: Save transcript is a menu item (savemenu.cjs)
         // on phones Save transcript is pinned above the dock once the coach is set up (a key is in)
         if (sel === '#coach-report' && vp.phone) { await page.fill('#coach-key', 'sk-ant-api03-' + 'x'.repeat(40)); await page.waitForTimeout(800); }
         // on phones Mic test lives in Settings (Coach options)

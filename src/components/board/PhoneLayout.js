@@ -271,7 +271,7 @@ export class PhoneLayout {
         // Both are reserved whether or not they show right now (Save transcript only shows once the key is in, and
         // while a game is analysed): the board must keep its size when the key goes in (owner 2026-12-24).
         const onReview = PhoneLayout.tab === 'coach';
-        const saveH = !onReview ? 0 : (saveEl ? (saveEl.offsetHeight || SAVE_H) + 12 : 0) + (evalEl ? (evalEl.offsetHeight || EVAL_H) + 8 : 0);
+        const saveH = !onReview ? 0 : (saveEl && getComputedStyle(saveEl).display !== 'none' ? (saveEl.offsetHeight || SAVE_H) + 12 : 0) + (evalEl ? (evalEl.offsetHeight || EVAL_H) + 8 : 0);
         const board = document.getElementById('chessboard') || box;
         const screenH = PhoneLayout.stableHeight();
         // tabs at the bottom (Rooster Club): the board sticks to the top of the screen, above the dock and the tabs

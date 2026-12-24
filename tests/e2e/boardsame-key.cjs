@@ -13,7 +13,8 @@ const measure = p => p.evaluate(() => {
     const browser = await chromium.launch();
     let bad = 0;
     try {
-        for (const [W, H] of [[360, 640], [360, 683], [412, 760], [412, 915]]) {
+        // minimum board width at each size: both before and after the key the board must be big (owner 2026-12-24)
+        for (const [W, H, MIN] of [[360, 640, 230], [360, 683, 270], [412, 760, 340], [412, 915, 360]]) {
             const w = `${W}x${H}`;
             const ctx = await browser.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true });
             const page = await ctx.newPage();
@@ -32,6 +33,7 @@ const measure = p => p.evaluate(() => {
             const f = m => { bad++; console.log(`FAIL ${w}: ${m}`); };
             if (!before.evalShown || !before.evalBelowPlate) f(`no evaluation bar under the board before the key ${JSON.stringify(before)}`);
             if (!after.evalShown || !after.evalBelowPlate) f(`no evaluation bar under the board after the key ${JSON.stringify(after)}`);
+            if (before.board < MIN || after.board < MIN) f(`board too small: ${before.board}px before, ${after.board}px after, wanted at least ${MIN}px`);
             if (before.board !== after.board) f(`board ${before.board}px before the key, ${after.board}px after`);
             if (before.evalW !== after.evalW) f(`evaluation bar ${before.evalW}px before, ${after.evalW}px after`);
             if (!bad) console.log(`ok   ${w}: board ${before.board}px both times, evaluation bar under it`);
