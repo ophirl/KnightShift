@@ -32,7 +32,7 @@ Things known to be unfinished or unverified. Remove an item when done.
 
 - Golden standard (2026-12-24), hidden on phones and to be taken stock of with the owner: sort and filter, load more games (older games cannot be loaded from the list), eval bar, player pictures on Review, bubble chip / Line / Best line buttons, key moments, Elo and phase rows, Report dock, thumbnail board, extra board themes and piece sets, variation depth, custom colours, engine badge, setting descriptions, menu icons, source-tab icons. Save transcript is in the mock-up menu but still only under the board. Checked in headless Chromium only. Tests of parked controls (phonelayout, lineplay, settingspickers) run without `golden.css`; `golden.cjs` covers what phones show.
 
-- Same board size before and after the key (2026-12-24): checked in headless Chromium at 360x640, 360x683, 412x760, 412x915 (e2e boardsame-key); not tried on a phone. The board is smaller than the old before-key size on short phones (360x683: 226px, was 317px); to make it bigger, something under it has to go (for example Save transcript into the menu, as in the mock-up).
+- Same board size before and after the key (2026-12-24): checked in headless Chromium at 360x640, 360x683, 412x760, 412x915 (e2e boardsame-key); not tried on a phone. Then Save transcript moved into the menu so the board is big in both states (360x683: 282px); not tried on a phone. The pinned-button guard (`PhoneLayout.guardOverlap`) is dormant on phones now (the button is hidden) and can go if the button never comes back.
 
 ## Failed approaches
 Things tried that did not work, so they are not tried again. One line each: what, and why it failed.

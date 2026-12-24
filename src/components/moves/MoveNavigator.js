@@ -50,6 +50,8 @@ export class MoveNavigator {
         $("#copy-pgn").on("click", () => this.handleCopyPgn());
         $("#flip-board").on("click", () => { this.handleFlipBoard(); this.closeQuickMenu(); });
         $("#download-pgn").on("click", () => this.handleDownloadPgn());
+        // phones: Save transcript lives in this menu (the pinned button under the board is hidden by golden.css)
+        $("#save-transcript-menu").on("click", () => { this.closeQuickMenu(); document.getElementById('coach-report')?.click(); });
         $("#open-dossier").on("click", () => {
             this.closeQuickMenu();
             document.getElementById('dossier-dialog').showModal();

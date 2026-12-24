@@ -63,3 +63,9 @@ body:has(#summary-tab.active) main { padding-bottom: calc(var(--rc-tabs-h) + env
     .main-panel:has(#coach-controls[hidden]) .coach-stage.idle .coach-avatar { width: 72px !important; height: 72px !important; padding: 8px !important; }
     .main-panel:has(#coach-controls[hidden]) .coach-stage.idle .stage-hello { font-size: 1.2em !important; }
 }
+
+/* Phones: Save transcript is in the menu (as in the mock-up), not pinned under the board: the board gets that room
+   (owner 2026-12-24: "I need them both big", before and after the key). */
+@media (max-width: 655px) {
+    #save-dock { display: none !important; }
+}
