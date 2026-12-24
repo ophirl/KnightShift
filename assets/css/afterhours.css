@@ -379,8 +379,7 @@ main, .container {
 .setting-item:hover { background-color: var(--ah-slate) !important; }
 .setting-description { color: var(--ah-muted); }
 .visual-option.selected, .visual-list-option.selected, .setting-option.selected {
-    outline: 2px solid var(--ah-lamp);
-    outline-offset: 2px;
+    outline: 0;
 }
 input[type="range"] { accent-color: var(--ah-lamp); }
 
