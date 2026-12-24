@@ -176,6 +176,12 @@ export class Coach {
         $('#coach-key').on('input paste', () => setTimeout(() => {
             if (/^sk-[\w-]{30,}$/.test(String($('#coach-key').val() || '').trim())) $('#coach-use-key').trigger('click');
         }, 0));
+        // Phones hide "Use key" (golden.css): Enter does the same, and text that is not a key gets an answer.
+        $('#coach-key').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#coach-use-key').trigger('click'); } });
+        $('#coach-key').on('change', () => {
+            const v = String($('#coach-key').val() || '').trim();
+            if (v && !/^sk-[\w-]{30,}$/.test(v)) this.#status('That does not look like a Claude key. Paste the whole key.', true);
+        });
         $('#coach-forget-key').on('click', () => {
             this.#endConverse();
             this.#cancelAll();

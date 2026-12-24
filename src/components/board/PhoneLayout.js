@@ -258,7 +258,9 @@ export class PhoneLayout {
         const navAtBottom = nav.getBoundingClientRect().top > window.innerHeight / 2;
         // the pinned Save transcript button (RoosterClub.moveSaveButton) takes room above the dock while it shows
         const saveEl = document.getElementById('save-dock');
-        const saveH = saveEl && saveEl.offsetHeight ? saveEl.offsetHeight + 12 : 0;
+        // the flat evaluation bar under the player bar takes room too
+        const evalEl = document.querySelector('.eval-bar-container.under-board');
+        const saveH = (saveEl && saveEl.offsetHeight ? saveEl.offsetHeight + 12 : 0) + (evalEl && evalEl.offsetHeight ? evalEl.offsetHeight + 8 : 0);
         const board = document.getElementById('chessboard') || box;
         const screenH = PhoneLayout.stableHeight();
         // tabs at the bottom (Rooster Club): the board sticks to the top of the screen, above the dock and the tabs
@@ -312,7 +314,9 @@ export class PhoneLayout {
         const dock = document.getElementById('save-dock');
         if (!save || !plate || !dock || !PhoneLayout.media?.matches || window.scrollY > 1) return;
         if (getComputedStyle(dock).display === 'none' || document.body.classList.contains('panel-up')) return;
-        const deficit = Math.ceil(plate.getBoundingClientRect().bottom + 8 - save.getBoundingClientRect().top);
+        const evalEl = document.querySelector('.eval-bar-container.under-board');
+        const lowest = evalEl && evalEl.offsetHeight ? evalEl : plate;
+        const deficit = Math.ceil(lowest.getBoundingClientRect().bottom + 8 - save.getBoundingClientRect().top);
         if (deficit > 0 && deficit < 200 && (PhoneLayout.fitExtra || 0) < 200) {
             PhoneLayout.fitExtra = (PhoneLayout.fitExtra || 0) + deficit;
             PhoneLayout.fitSeen = []; PhoneLayout.fitPair = null;

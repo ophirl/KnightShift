@@ -97,6 +97,22 @@ export class RoosterClub {
         document.body.dataset.tab = RoosterClub.tab;
         RoosterClub.placeGraph();
         RoosterClub.placeBadge();
+        RoosterClub.placeEvalBar();
+    }
+
+    /**
+     * Phones: the evaluation bar lies flat under the board, where the key field was, and shows once the
+     * key is in (owner 2026-12-24). Wide screens keep it upright beside the board.
+     */
+    static placeEvalBar() {
+        const bar = document.querySelector('.eval-bar-container');
+        const plate = document.querySelector('.nameplate.bottom');
+        const box = document.querySelector('.chess-box');
+        if (!bar || !plate || !box) return;
+        const under = !!RoosterClub.media?.matches;
+        if (under && bar.previousElementSibling !== plate) plate.after(bar);
+        else if (!under && bar.parentNode !== box) box.prepend(bar);
+        bar.classList.toggle('under-board', under);
     }
 
     static placeGraph() {

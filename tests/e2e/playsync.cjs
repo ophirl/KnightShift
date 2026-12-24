@@ -33,7 +33,7 @@ const PGN = '[White "A"]\n[Black "B"]\n[Result "0-1"]\n\n1. d4 e6 2. Nc3 d5 3. B
     await p.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 240000 });
     await p.click('.tab-button[data-tab="coach"]');
     await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
-    await p.fill('#coach-key', 'sk-ant-TESTKEY-1234567890'); await p.click('#coach-use-key');
+    await p.fill('#coach-key', 'sk-ant-TESTKEY-1234567890'); await p.press('#coach-key', 'Enter');
     // record every board change with the time
     await p.evaluate(() => {
         window.__steps = []; const cr = window.centichessApp.commandRunner || window.centichessApp.commands;
