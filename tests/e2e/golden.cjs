@@ -27,7 +27,24 @@ const check = (cond, msg) => cond ? console.log(`ok   ${msg}`) : fail(msg);
             const none = async (where, sels) => { for (const s of sels) check(!(await shown(s)), `${at} ${where}: ${s} hidden`); };
 
             check(await shown('.bottom-content'), `${at} Review: dock shown`);
-            await none('Review', ['.eval-bar-container', '.nameplate .profile-picture']);
+            await none('Review', ['.eval-bar-container', '.nameplate .profile-picture', '#coach-use-key']);
+            check(await shown('#coach-key'), `${at} Review: key field shown`);
+            // text that is not a key is answered; Enter applies a key; then the flat bar takes the field's place
+            await page.fill('#coach-key', 'hello');
+            await page.press('#coach-key', 'Tab');
+            check(/does not look like/.test(await page.textContent('#coach-status')), `${at}: wrong text is answered`);
+            await page.fill('#coach-key', 'sk-ant-TESTKEY-1234567890');
+            await page.press('#coach-key', 'Enter');
+            await page.waitForTimeout(1500);
+            await none('Review with key', ['#coach-key']);
+            const g = await page.evaluate(() => {
+                const r = s => document.querySelector(s).getBoundingClientRect();
+                const b = r('.eval-bar-container'), i = r('.eval-bar');
+                return { w: b.width, h: b.height, iw: i.width, ih: i.height, top: b.top, bottom: b.bottom, plate: r('.nameplate.bottom').bottom, save: r('#save-dock button').top, board: r('#chessboard').width };
+            });
+            check(g.h === 16 && Math.abs(g.w - g.board) <= 3 && Math.abs(g.iw - g.w) < 2 && Math.abs(g.ih - 16) < 2, `${at}: flat evaluation bar ${JSON.stringify(g)}`);
+            check(g.top >= g.plate && g.bottom <= g.save, `${at}: bar between the player name and Save transcript`);
+            await page.screenshot({ path: `/tmp/golden-${at}.png` });
 
             await page.click('.tab-button[data-tab="summary"]');
             await page.waitForTimeout(400);

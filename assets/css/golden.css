@@ -16,7 +16,20 @@
 .pgn-load-button, .pgn-upload-button { width: 100%; min-height: 48px; }
 /* Review */
 .nameplate .profile-picture { display: none !important; }
+/* The key card is the field alone (Enter or pasting applies the key) */
+#coach-key-row .dossier-buttons { display: none !important; }
+/* The evaluation bar: flat under the board (RoosterClub.placeEvalBar), only once the key is in. White
+   fills from the left (from the right when the board is flipped). The bar itself is the upright one, turned. */
 .eval-bar-container { display: none !important; }
+body[data-tab="coach"]:has(#coach-controls:not([hidden])) .chess-container > .eval-bar-container.under-board {
+    display: block !important; position: relative; flex: none; container-type: inline-size;
+    align-self: center; width: var(--board-size) !important; height: 16px !important; margin: var(--s2) auto 0; overflow: hidden; border-radius: 6px;
+}
+.chess-container > .eval-bar-container.under-board .eval-bar {
+    position: absolute; inset: auto; left: 50%; top: 50%; width: 16px !important; height: 100cqw !important;
+    max-height: none; transform: translate(-50%, -50%) rotate(-90deg) !important;
+}
+.chess-container > .eval-bar-container.under-board .eval-bar.flipped { transform: translate(-50%, -50%) rotate(90deg) !important; }
 .stage-icon, .stage-chip, .stage-line-btn, .stage-best, .stage-caption { display: none !important; }
 /* Report, Games, Settings: no thumbnail board */
 body:has(#summary-tab.active) .chess-container, body:has(#games-tab.active) .chess-container, body:has(#settings-tab.active) .chess-container { display: none !important; }
