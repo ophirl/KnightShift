@@ -224,7 +224,7 @@ console.log(`assistant tests passed: ${n}`);
 {
   const { Memory, validateNote, appendToText, repoFromLocation } = await import('../src/assistant/memory.js');
   assert.deepEqual(repoFromLocation({ hostname: 'ophirl.github.io', pathname: '/centichess/index.html' }), { owner: 'ophirl', repo: 'centichess' });
-  assert.deepEqual(repoFromLocation({ hostname: 'localhost', pathname: '/x/' }), { owner: 'ophirl', repo: 'centichess' });
+  assert.deepEqual(repoFromLocation({ hostname: 'localhost', pathname: '/x/' }), { owner: 'ophirl', repo: 'KnightShift' });
   assert.ok(validateNote('x'.repeat(301)).error); assert.ok(validateNote('  ').error); assert.ok(validateNote('my key sk-ant-abc').error);
   assert.equal(validateNote(' prefers  short answers ').note, 'prefers short answers');
   assert.match(appendToText('', 'hello', '2026-01-02').text, /# Coach notes[\s\S]*- 2026-01-02: hello\n$/);

@@ -1,7 +1,7 @@
 
 /**
- * Switch between Day (the Rooster Club design's light One Thumb colours, assets/css/roosterclub.css,
- * the default) and Night (the After Hours palette, assets/css/afterhours.css).
+ * Switch between Day (the Rooster Club design's light One Thumb colours, the default) and Night
+ * (the After Hours palette), both consolidated in assets/css/theme.css.
  */
 export function applyDayTheme(on) {
     if (typeof document === 'undefined') return;

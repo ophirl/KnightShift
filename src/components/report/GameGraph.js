@@ -127,7 +127,7 @@ export class GameGraph {
         const height = canvas.height;
         const width = canvas.width;
 
-        // Colours from the design (assets/css/roosterclub.css), with the old ones as a fallback
+        // Colours from the design (assets/css/theme.css), with the old ones as a fallback
         const css = typeof getComputedStyle === 'function' ? getComputedStyle(document.body) : null;
         const pick = (name, fallback) => (css && css.getPropertyValue(name).trim()) || fallback;
         const dark = pick('--rc-graph-dark', '#1a1a1a');
