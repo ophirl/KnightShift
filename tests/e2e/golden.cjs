@@ -27,7 +27,8 @@ const check = (cond, msg) => cond ? console.log(`ok   ${msg}`) : fail(msg);
             const none = async (where, sels) => { for (const s of sels) check(!(await shown(s)), `${at} ${where}: ${s} hidden`); };
 
             check(await shown('.bottom-content'), `${at} Review: dock shown`);
-            await none('Review', ['.eval-bar-container', '.nameplate .profile-picture', '#coach-use-key']);
+            await none('Review', ['.nameplate .profile-picture', '#coach-use-key']);
+            check(await shown('.eval-bar-container'), `${at} Review: flat evaluation bar shown before the key too`);
             check(await shown('#coach-key'), `${at} Review: key field shown`);
             // text that is not a key is answered; Enter applies a key; then the flat bar takes the field's place
             await page.fill('#coach-key', 'hello');

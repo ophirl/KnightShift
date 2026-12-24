@@ -759,7 +759,10 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
         position: fixed; left: var(--rc-gutter, 12px); z-index: 15; display: none;
         bottom: calc(var(--rc-dock-h) + var(--rc-tabs-h) + env(safe-area-inset-bottom, 0px) + var(--s3));
     }
-    body[data-tab="coach"]:has(#coach-controls:not([hidden])):not(:has(.analysis-overlay.active)) #save-dock { display: block; }
+    /* On Review it always takes its place (invisible until the key is in and the game is analysed), so the board
+       is fitted the same before and after the key (owner 2026-12-24) */
+    body[data-tab="coach"] #save-dock { display: block; visibility: hidden; }
+    body[data-tab="coach"]:has(#coach-controls:not([hidden])):not(:has(.analysis-overlay.active)) #save-dock { visibility: visible; }
     #games-tab .three-tag-layout, #games-tab .game-search-box { margin: 0 var(--rc-gutter) var(--s3) !important; width: auto !important; }
     #games-tab .selection-content { padding: 0 !important; }
     #games-tab .game-search-box { padding: 0 !important; }

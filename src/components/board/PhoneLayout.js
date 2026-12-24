@@ -102,6 +102,10 @@ export function settleFit(seen, next) {
     return { value: next, seen: [...seen.slice(-5), next] };
 }
 
+// heights (px) of the pinned Save transcript button and the flat evaluation bar, used while they are not showing
+const SAVE_H = 44;
+const EVAL_H = 16;
+
 export class PhoneLayout {
     static init() {
         if (PhoneLayout.started) return;
@@ -141,6 +145,10 @@ export class PhoneLayout {
             const ro = new ResizeObserver(refit);
             ['#coach-stage', '.header', '.tab-buttons', '.move-strip'].forEach(sel => { const el = document.querySelector(sel); if (el) ro.observe(el); });
         }
+        // the fit depends on "analysing or not" (the class on the dock): refit the moment it changes, or the board
+        // keeps the size it had during the analysis until something else happens (owner 2026-12-24)
+        const dockEl = document.querySelector('.bottom-content');
+        if (dockEl && 'MutationObserver' in window) new MutationObserver(refit).observe(dockEl, { attributes: true, attributeFilter: ['class'] });
         PhoneLayout.setTab(document.querySelector('.tab-button.active')?.dataset.tab || 'coach');
     }
 
@@ -260,7 +268,10 @@ export class PhoneLayout {
         const saveEl = document.getElementById('save-dock');
         // the flat evaluation bar under the player bar takes room too
         const evalEl = document.querySelector('.eval-bar-container.under-board');
-        const saveH = (saveEl && saveEl.offsetHeight ? saveEl.offsetHeight + 12 : 0) + (evalEl && evalEl.offsetHeight ? evalEl.offsetHeight + 8 : 0);
+        // Both are reserved whether or not they show right now (Save transcript only shows once the key is in, and
+        // while a game is analysed): the board must keep its size when the key goes in (owner 2026-12-24).
+        const onReview = PhoneLayout.tab === 'coach';
+        const saveH = !onReview ? 0 : (saveEl ? (saveEl.offsetHeight || SAVE_H) + 12 : 0) + (evalEl ? (evalEl.offsetHeight || EVAL_H) + 8 : 0);
         const board = document.getElementById('chessboard') || box;
         const screenH = PhoneLayout.stableHeight();
         // tabs at the bottom (Rooster Club): the board sticks to the top of the screen, above the dock and the tabs
@@ -314,8 +325,11 @@ export class PhoneLayout {
         const dock = document.getElementById('save-dock');
         if (!save || !plate || !dock || !PhoneLayout.media?.matches || window.scrollY > 1) return;
         if (getComputedStyle(dock).display === 'none' || document.body.classList.contains('panel-up')) return;
+        // while a game is analysed the layout is not final (and the dock is hidden): nothing to measure yet
+        if (document.querySelector('.bottom-content')?.classList.contains('blur-content')) return;
         const evalEl = document.querySelector('.eval-bar-container.under-board');
-        const lowest = evalEl && evalEl.offsetHeight ? evalEl : plate;
+        // only the flat bar counts (an unstyled upright bar is as tall as the board)
+        const lowest = evalEl && evalEl.offsetHeight && evalEl.offsetHeight <= 40 ? evalEl : plate;
         const deficit = Math.ceil(lowest.getBoundingClientRect().bottom + 8 - save.getBoundingClientRect().top);
         if (deficit > 0 && deficit < 200 && (PhoneLayout.fitExtra || 0) < 200) {
             PhoneLayout.fitExtra = (PhoneLayout.fitExtra || 0) + deficit;

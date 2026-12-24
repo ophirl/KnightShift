@@ -18,10 +18,10 @@
 .nameplate .profile-picture { display: none !important; }
 /* The key card is the field alone (Enter or pasting applies the key) */
 #coach-key-row .dossier-buttons { display: none !important; }
-/* The evaluation bar: flat under the board (RoosterClub.placeEvalBar), only once the key is in. White
+/* The evaluation bar: flat under the board (RoosterClub.placeEvalBar), before and after the key is in (owner 2026-12-24: the board must not change size when the key goes in). White
    fills from the left (from the right when the board is flipped). The bar itself is the upright one, turned. */
 .eval-bar-container { display: none !important; }
-body[data-tab="coach"]:has(#coach-controls:not([hidden])) .chess-container > .eval-bar-container.under-board {
+body[data-tab="coach"] .chess-container > .eval-bar-container.under-board {
     display: block !important; position: relative; flex: none; container-type: inline-size;
     align-self: center; width: var(--board-size) !important; height: 16px !important; margin: var(--s2) auto 0; overflow: hidden; border-radius: 6px;
 }
@@ -53,3 +53,13 @@ body:has(#summary-tab.active) main { padding-bottom: calc(var(--rc-tabs-h) + env
 /* Name and rating share one line; the result pill is wide enough for "Draw" */
 .game-item .opponent .name .rating { display: inline !important; }
 .game-item .result { min-width: 4.8em !important; }
+
+/* Phones: the greeting bubble before the key is in is the same size as after it, so the board is the same
+   size too (owner 2026-12-24: "the board shrinks after I insert the token"). Undoes the compact idle stage
+   of style.css / roosterclub.css; the greeting stays, only its box no longer shrinks. */
+@media (max-width: 655px) {
+    .main-panel:has(#coach-controls[hidden]) .coach-stage.idle { padding: var(--s3) 0 !important; }
+    .main-panel:has(#coach-controls[hidden]) .coach-stage.idle .coach-stage-main { height: 8.2em !important; }
+    .main-panel:has(#coach-controls[hidden]) .coach-stage.idle .coach-avatar { width: 72px !important; height: 72px !important; padding: 8px !important; }
+    .main-panel:has(#coach-controls[hidden]) .coach-stage.idle .stage-hello { font-size: 1.2em !important; }
+}
