@@ -46,6 +46,8 @@ const state = page => page.evaluate(() => {
             page.on('pageerror', e => errors.push(e.message));
             await page.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
             await page.route('https://api.anthropic.com/**', r => r.abort());
+            // This test covers controls that golden.css hides on phones (parked, not removed), so it runs without that sheet.
+            await page.route('**/assets/css/golden.css', r => r.fulfill({ contentType: 'text/css', body: '' }));
             await page.goto(`${BASE}?debug=1&pgn=${encodeURIComponent(PGN)}`);
             await page.waitForFunction(() => window.centichessApp, null, { timeout: 60000 });
             await page.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 300000 });

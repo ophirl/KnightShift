@@ -30,6 +30,8 @@ Things known to be unfinished or unverified. Remove an item when done.
 
 - Five fixes from the owner's screenshots (2026-12-23): chip cap and swing ranking are unit tested; Save transcript guard, Best line position and the "…" are checked in headless Chromium only. The real cause of the overlap on his phone is unknown (not reproducible here); if it still shows, send a screenshot with the page scrolled to the top. Whether the coach still names a wrong move ("queen to e7" when the queen stood elsewhere) is not tried with the real coach.
 
+- Golden standard (2026-12-24), hidden on phones and to be taken stock of with the owner: sort and filter, load more games (older games cannot be loaded from the list), eval bar, player pictures on Review, bubble chip / Line / Best line buttons, key moments, Elo and phase rows, Report dock, thumbnail board, extra board themes and piece sets, variation depth, custom colours, engine badge, setting descriptions, menu icons, source-tab icons. Save transcript is in the mock-up menu but still only under the board. Checked in headless Chromium only. Tests of parked controls (phonelayout, lineplay, settingspickers) run without `golden.css`; `golden.cjs` covers what phones show.
+
 ## Failed approaches
 Things tried that did not work, so they are not tried again. One line each: what, and why it failed.
 

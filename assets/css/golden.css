@@ -1,0 +1,42 @@
+/* "Golden standard" (owner, 2026-12-24): on phones, a button or graphic that is not in the mock-ups is not shown.
+   Everything here is hidden, not deleted: take this file out of index.html to bring it all back. */
+@media (max-width: 655px) {
+/* Games */
+.three-tag-layout .tag:not(:first-child) svg { display: none !important; }
+.search-bar .dropdown { display: none !important; }
+.search-bar { flex-wrap: wrap; height: auto !important; gap: 8px; padding-bottom: 8px; }
+.search-bar .search-field { flex: 1 0 100%; min-height: 48px; }
+.search-bar .button-actions { flex: 1 0 100%; }
+#search-btn { width: 100% !important; min-height: 48px; background: var(--rc-blue) !important; color: var(--ah-on-lamp) !important; border-radius: 10px !important; }
+#search-btn svg { display: none; }
+#search-btn::after { content: 'Find my games'; font-weight: 700; font-size: 16px; }
+.games-list .load-more-container { display: none !important; }
+.pgn-upload-section h3, .pgn-file-name { display: none; }
+.pgn-input-container { background: transparent !important; }
+.pgn-load-button, .pgn-upload-button { width: 100%; min-height: 48px; }
+/* Review */
+.nameplate .profile-picture { display: none !important; }
+.eval-bar-container { display: none !important; }
+.stage-icon, .stage-chip, .stage-line-btn, .stage-best, .stage-caption { display: none !important; }
+/* Report, Games, Settings: no thumbnail board */
+body:has(#summary-tab.active) .chess-container, body:has(#games-tab.active) .chess-container, body:has(#settings-tab.active) .chess-container { display: none !important; }
+#summary-key-moments, .stats-moves ~ * { display: none !important; }
+/* Report: no dock either (owner marked it for removal on a screenshot, 2026-12-24); the tabs stay */
+body:has(#summary-tab.active) .bottom-content { display: none !important; }
+body:has(#summary-tab.active) main { padding-bottom: calc(var(--rc-tabs-h) + env(safe-area-inset-bottom, 0px) + var(--s2)) !important; }
+/* Menu */
+.quick-menu .quick-menu-item svg { display: none !important; }
+/* Settings */
+#engine-badge, .setting-description, .color-input-container { display: none !important; }
+.setting-item:has(.color-input-container), .setting-group-item:has(.color-input-container) { display: none !important; }
+.visual-list-option:has(.board-preview):not([data-value="club"]):not([data-value="dusk"]):not([data-value="classic"]):not([data-value="blue"]) { display: none !important; }
+.visual-list-option:has(.piece-preview):not(.selected) { display: none !important; }
+.setting-sub-item[data-setting="variationEngineDepth"] { display: none !important; }
+#settings-coach-extras:not(.open) > :not(h3):not(.coach-voice-toggle) { display: none !important; }
+.coach-voice-toggle { display: block; width: 100%; min-height: 48px; font: inherit; font-weight: 700; }
+}
+@media (min-width: 656px) { .coach-voice-toggle { display: none; } }
+
+/* Name and rating share one line; the result pill is wide enough for "Draw" */
+.game-item .opponent .name .rating { display: inline !important; }
+.game-item .result { min-width: 4.8em !important; }

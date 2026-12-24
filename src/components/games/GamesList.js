@@ -1,6 +1,6 @@
 import { Platform } from "./GameLoader.js";
 import { escapeHtml } from "../../utils/escapeHtml.js";
-import { gameLabel, resultWord, timeWord, shortDate } from "./gameLabel.js";
+import { gameLabel, resultWord, timeWord, shortDate, gameMeta, moveCount } from "./gameLabel.js";
 
 export const TimeControl = {
     ALL: 'all',
@@ -65,6 +65,7 @@ export class GamesList {
         this.bindEvents();
         this.bindPlatformEvents();
         this.initializeFilterDropdown();
+        this.initChips();
         this.loadLastSearchedUser();
     }
 
@@ -211,6 +212,7 @@ export class GamesList {
             rated,
             endTime,
             platform: Platform.PGN,
+            moves: moveCount(pgnText),
             pgn: pgnText
         };
     }
@@ -457,6 +459,8 @@ export class GamesList {
             message = `Loading ${this.platformName()} games...`;
         }
         
+        if (this.$chips) this.showChips();
+        if (type === 'loading' || type === 'hint') this.$chips?.prop('hidden', true);
         this.$container.html(`
             <li class="game-item ${type}-item">
                 <div class="${type}-container">
@@ -604,6 +608,7 @@ export class GamesList {
             rated: game.rated,
             endTime: game.end_time,
             platform: Platform.CHESSCOM,
+            moves: moveCount(game.pgn),
             pgn: game.pgn
         };
     }
@@ -632,7 +637,8 @@ export class GamesList {
             isWhite,
             rated: game.rated,
             endTime: new Date(game.lastMoveAt || game.createdAt).getTime() / 1000,
-            platform: Platform.LICHESS
+            platform: Platform.LICHESS,
+            moves: moveCount(game.moves)
         };
     }
 
@@ -792,7 +798,8 @@ export class GamesList {
             return this.showStatus('error', 'No games match the selected filters');
         }
         
-        this.$container.html(games.map(game => this.createGameItem(game)).join(''));
+        this.$container.html(this.createRows(games));
+        this.showChips();
         this.addLoadMoreButton(games.length, totalCount);
         this.loadProfilePictures();
         this.bindPGNGameEvents();
@@ -807,7 +814,8 @@ export class GamesList {
         
         this.$container.find('.load-more-container').remove();
         
-        const gameItems = games.map(game => this.createGameItem(game)).join('');
+        const before = this.displayedGames[this.displayedGames.length - games.length - 1];
+        const gameItems = this.createRows(games, before ? shortDate(before.endTime) : '');
         
         this.$container.append(gameItems);
         this.addLoadMoreButton(this.displayedGames.length, totalCount);
@@ -852,6 +860,36 @@ export class GamesList {
         }
     }
 
+    /** Game rows with a heading wherever the day changes. */
+    createRows(games, lastDay = '') {
+        return games.map(game => {
+            const day = shortDate(game.endTime);
+            const heading = day && day !== lastDay ? `<li class="day-heading">${escapeHtml(day)}</li>` : '';
+            lastDay = day;
+            return heading + this.createGameItem(game);
+        }).join('');
+    }
+
+    /** One-tap result filter above the list; the same filter as in the sort and filter menu. */
+    initChips() {
+        const labels = [[Result.ALL, 'All'], [Result.WIN, 'Wins'], [Result.LOSS, 'Losses'], [Result.DRAW, 'Draws']];
+        this.$chips = $(`<div class="result-chips" role="group" aria-label="Show results" hidden>${labels
+            .map(([value, label]) => `<button type="button" data-result="${value}">${label}</button>`).join('')}</div>`);
+        this.$container.before(this.$chips);
+        this.$chips.on('click', 'button', e => {
+            const result = e.currentTarget.dataset.result;
+            this.activeFilters.result = result;
+            this.$dropdownContent.find(`input[name="result"][value="${result}"]`).prop('checked', true);
+            this.displayedGames = [];
+            this.filterAndRenderGames(true);
+        });
+    }
+
+    showChips() {
+        this.$chips.prop('hidden', this.currentPlatform === Platform.PGN || !this.allGames.length);
+        this.$chips.find('button').each((_, b) => b.setAttribute('aria-pressed', String(b.dataset.result === this.activeFilters.result)));
+    }
+
     createGameItem(game) {
         const resultIcons = {
             win: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path d="M64 32C28.7 32 0 60.7 0 96L0 416c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-320c0-35.3-28.7-64-64-64L64 32zM200 344l0-64-64 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l64 0 0-64c0-13.3 10.7-24 24-24s24 10.7 24 24l0 64 64 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-64 0 0 64c0 13.3-10.7 24-24 24s-24-10.7-24-24z" fill="currentColor"/></svg>',
@@ -878,6 +916,7 @@ export class GamesList {
 
         // Words for screen readers and a long press: the icons alone (+, x, -) did not say what they meant
         const when = shortDate(game.endTime);
+        const meta = escapeHtml(gameMeta(game));
         const label = escapeHtml(gameLabel(game.result, opponent.name, opponent.rating, game.timeControl) + (when ? `, ${when}` : ''));
         const dateHtml = when ? `<span class="game-date">${escapeHtml(when)}</span>` : '';
         const resultAttr = `role="img" aria-label="${escapeHtml(resultWord(game.result))}" title="${escapeHtml(resultWord(game.result))}"`;
@@ -889,8 +928,8 @@ export class GamesList {
                 <div class="left-side">
                     <div class="opponent">
                         ${profilePicture}
-                        <h4 class="name">${escapeHtml(opponent.name)}</h4>
-                        <p class="rating">${escapeHtml(opponent.rating)}</p>
+                        <h4 class="name">${escapeHtml(opponent.name)}${opponent.rating ? ` <span class="rating">(${escapeHtml(opponent.rating)})</span>` : ''}</h4>
+                        <p class="game-meta">${meta}</p>
                     </div>
                 </div>
                 <div class="right-side">
@@ -907,8 +946,8 @@ export class GamesList {
                 <div class="left-side">
                     <div class="opponent">
                         ${profilePicture}
-                        <h4 class="name">${escapeHtml(opponent.name)}</h4>
-                        <p class="rating">${escapeHtml(opponent.rating)}</p>
+                        <h4 class="name">${escapeHtml(opponent.name)}${opponent.rating ? ` <span class="rating">(${escapeHtml(opponent.rating)})</span>` : ''}</h4>
+                        <p class="game-meta">${meta}</p>
                     </div>
                 </div>
                 <div class="right-side">

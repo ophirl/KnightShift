@@ -64,8 +64,15 @@ export class RoosterClub {
             box.className = 'settings-coach-extras';
             const h = document.createElement('h3');
             h.className = 'settings-group-title';
-            h.textContent = 'Coach options';
+            h.textContent = 'Coach voice';
             box.appendChild(h);
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'coach-voice-toggle';
+            toggle.textContent = 'Voice key and mic test ›';
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', String(box.classList.toggle('open'))));
+            box.appendChild(toggle);
             settings.appendChild(box);
         }
         // Save transcript: a child of <body>, so no tab wrapper (contain / overflow) can move it with the scroll
