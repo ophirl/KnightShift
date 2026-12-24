@@ -1,5 +1,6 @@
 // Games list rows on a narrow phone, with made-up Chess.com answers (the real site can't be reached
-// from the test machine). Each row says when the game was played, and stays on one line.
+// from the test machine). Each row says when the game was played, and is one
+// compact two-line card (name and rating, then time control, colour and moves).
 // Run: node tests/e2e/gameslist.cjs (needs a static server; see tests/e2e/app.cjs)
 const { chromium } = require('playwright');
 
@@ -59,9 +60,9 @@ const json = body => ({ status: 200, headers: { 'content-type': 'application/jso
         if (rows.some(r => !r.date)) fail('a row has no date');
         else ok('every row says when the game was played');
         if (rows.some(r => !r.label || !r.label.includes(r.date))) fail('a row label leaves out the date');
-        const tall = rows.filter(r => r.height > 70 || r.overflow || r.result > 360);
+        const tall = rows.filter(r => r.height > 80 || r.overflow || r.result > 360);
         if (tall.length) fail(`${tall.length} row(s) wrap or spill past the screen (long names should be cut with "...")`);
-        else ok('rows stay on one line at 360 px, long names cut');
+        else ok('rows stay compact at 360 px, long names cut');
         if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
         await ctx.close();
     } catch (e) { fail(e.message.split('\n')[0]); } finally { await browser.close(); }

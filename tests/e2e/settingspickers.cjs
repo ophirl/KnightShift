@@ -22,6 +22,8 @@ const squares = page => page.evaluate(() => {
         page.on('pageerror', e => errors.push(e.message));
         await page.route('https://lichess.org/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
         await page.route('https://api.anthropic.com/**', r => r.abort());
+        // This test covers controls that golden.css hides on phones (parked, not removed), so it runs without that sheet.
+        await page.route('**/assets/css/golden.css', r => r.fulfill({ contentType: 'text/css', body: '' }));
         await page.goto(BASE);
         await page.click('.tab-button[data-tab="settings"]');
         await page.waitForTimeout(300);

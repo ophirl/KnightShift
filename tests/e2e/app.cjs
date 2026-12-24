@@ -86,6 +86,8 @@ async function checkViewport(browser, vp) {
     }
 
     // Stepping through the game moves the counter
+    // (on phones the Report has no move buttons, so step from Review)
+    if (vp.phone) await page.click('.tab-button[data-tab="coach"]');
     const counter = () => page.$eval('#move-counter', el => el.innerText.trim());
     const click = async sel => { await page.locator(sel).click(); await page.waitForTimeout(150); };
     // Phones have no Start and End buttons (hidden on purpose to make room), only back and forward
@@ -112,7 +114,7 @@ async function checkViewport(browser, vp) {
         // on phones Save transcript is pinned above the dock once the coach is set up (a key is in)
         if (sel === '#coach-report' && vp.phone) { await page.fill('#coach-key', 'sk-ant-api03-' + 'x'.repeat(40)); await page.waitForTimeout(800); }
         // on phones Mic test lives in Settings (Coach options)
-        if (sel === '#coach-mictest' && vp.phone) { await page.click('.tab-button[data-tab="settings"]'); await page.evaluate(() => document.querySelectorAll('#settings-tab details').forEach(d => { d.open = true; })); }
+        if (sel === '#coach-mictest' && vp.phone) { await page.click('.tab-button[data-tab="settings"]'); await page.evaluate(() => document.querySelectorAll('#settings-tab details').forEach(d => { d.open = true; })); await page.click('.coach-voice-toggle'); }
         const r = await reachable(page, sel);
         if (r.ok) ok(where, `${sel} can be pressed`);
         else fail(where, `${sel} ${r.why}`);

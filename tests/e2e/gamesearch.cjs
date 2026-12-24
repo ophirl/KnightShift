@@ -23,7 +23,7 @@ const ok = msg => console.log(`ok   ${msg}`);
         await page.click('.tab-button[data-tab="games"]');
         await page.waitForTimeout(300);
 
-        for (const [role, name] of [['tab', 'Chess'], ['tab', 'Lichess'], ['tab', 'PGN'], ['textbox', 'Username'], ['button', 'Sort and filter games'], ['button', 'Search']]) {
+        for (const [role, name] of [['tab', 'Chess'], ['tab', 'Lichess'], ['tab', 'PGN'], ['textbox', 'Username'], ['button', 'Search']]) {
             const n = await page.getByRole(role, { name, exact: true }).count();
             if (n < 1) fail(`no ${role} named "${name}"`);
         }

@@ -84,6 +84,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
         await page.waitForSelector('#coach-controls:not([hidden])', { timeout: 5000 });
 
         await page.click('.tab-button[data-tab="settings"]'); // the voice key lives in Settings on phones
+        await page.click('.coach-voice-toggle'); // behind "Voice key and mic test"
         if (await page.isVisible('#coach-cloud-row') && !(await page.isVisible('#coach-cloud-on'))) ok('voice key', 'the voice key field shows before a key is set');
         else fail('voice key', 'the voice key field is not showing');
         await page.fill('#coach-voicekey', VKEY);

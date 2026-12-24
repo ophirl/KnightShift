@@ -36,3 +36,25 @@ export function shortDate(endTimeSec, now = new Date()) {
     if (d.getFullYear() !== now.getFullYear()) opts.year = 'numeric';
     return d.toLocaleDateString('en-US', opts);
 }
+
+/** Full moves in a game, from a PGN or a bare move list ("e4 e5 Nf3"). 0 when unknown. */
+export function moveCount(pgnOrMoves) {
+    const body = String(pgnOrMoves || '')
+        .replace(/^\s*\[.*\]\s*$/gm, ' ')
+        .replace(/\{[^}]*\}/g, ' ')
+        .replace(/\d+\.+/g, ' ');
+    const plies = body.split(/\s+/).filter(t => /^([KQRBN]?[a-h]?[1-8]?x?[a-h][1-8]|O-O)/.test(t)).length;
+    return Math.ceil(plies / 2);
+}
+
+/** The second line of a game row: "Rapid 10 min · White · 4 moves". Unknown parts are left out. */
+export function gameMeta({ timeControl, time, isWhite, moves, accuracy }) {
+    const known = ['bullet', 'blitz', 'rapid', 'classical', 'daily'].includes(String(timeControl).toLowerCase());
+    const minutes = time >= 60000 ? ` ${Math.round(time / 60000)} min` : '';
+    return [
+        known ? timeWord(timeControl) + minutes : '',
+        isWhite ? 'White' : 'Black',
+        moves ? `${moves} move${moves === 1 ? '' : 's'}` : '',
+        accuracy && accuracy !== '-' ? `${accuracy}%` : ''
+    ].filter(Boolean).join(' · ');
+}
