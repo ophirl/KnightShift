@@ -172,24 +172,26 @@ export class GameGraph {
                 prevX = x; prevY = y;
 
                 if (i === total-1) {
-                    ctx.lineTo(increment * (total-1) + 50, y);
+                    ctx.lineTo(width, y);
                 }
             }
             
-            ctx.lineTo(increment * (total-1) + 50, height);
+            ctx.lineTo(width, height);
             
             // Fill with white/gray
             ctx.fillStyle = light;
             ctx.fill();
             
             // Coloured dots on the moves that mattered (like chess.com's review graph)
+            const dotR = 3.5 * this.scaleFactor;
             for (let i = 0; i < total; i++) {
                 const m = moves[i];
                 const c = m.classification;
                 if (!c || !this.NOTABLE.includes(c.type)) continue;
+                const cy = Math.min(height - dotR, Math.max(dotR, this.yFor(m, height)));
                 ctx.fillStyle = c.color;
                 ctx.beginPath();
-                ctx.arc(increment * i + 3, this.yFor(m, height), 3.5 * this.scaleFactor, 0, Math.PI * 2);
+                ctx.arc(increment * i + 3, cy, dotR, 0, Math.PI * 2);
                 ctx.fill();
             }
 
@@ -205,12 +207,13 @@ export class GameGraph {
                 ctx.fillStyle = '#99999975';
                 ctx.fillRect(offset - this.scaleFactor, 0, 2 * this.scaleFactor, height);
             
-                const y = this.yFor(move, height);
+                const activeR = 4 * this.scaleFactor;
+                const y = Math.min(height - activeR, Math.max(activeR, this.yFor(move, height)));
 
                 // Highlight dot
                 ctx.fillStyle = move.classification.color;
                 ctx.beginPath();
-                ctx.arc(offset, y, 4 * this.scaleFactor, 0, Math.PI * 2 * this.scaleFactor);
+                ctx.arc(offset, y, activeR, 0, Math.PI * 2);
                 ctx.fill();
             }
 
@@ -220,7 +223,8 @@ export class GameGraph {
 
                 const offset = increment * this.hoverIndex;
                 const x = offset;
-                const y = this.yFor(move, height);
+                const activeR = 4 * this.scaleFactor;
+                const y = Math.min(height - activeR, Math.max(activeR, this.yFor(move, height)));
 
                 // Vertical line
                 ctx.fillStyle = '#99999975';
@@ -230,7 +234,7 @@ export class GameGraph {
                 ctx.fillStyle = move.classification.color;
 
                 ctx.beginPath();
-                ctx.arc(x, y, 4 * this.scaleFactor, 0, Math.PI * 2 * this.scaleFactor);
+                ctx.arc(x, y, activeR, 0, Math.PI * 2);
                 ctx.fill();
 
                 this.drawEvaluationPopup(move, x, y - 22 * this.scaleFactor);
@@ -254,9 +258,10 @@ export class GameGraph {
             evalText = "0-1"
         }
 
-        // Keep popup within canvas bounds
-        const adjustedX = Math.min(Math.max(x - popupWidth/2, 10), this.canvasElement.width * this.scaleFactor - popupWidth - 10);
-        const adjustedY = Math.min(Math.max(y - popupHeight/2, 50), this.canvasElement.height * this.scaleFactor - popupHeight - 10);
+        // Keep popup within canvas bounds (canvas width/height are already scaled by scaleFactor)
+        const pad = 5 * this.scaleFactor;
+        const adjustedX = Math.min(Math.max(x - popupWidth / 2, pad), this.canvasElement.width - popupWidth - pad);
+        const adjustedY = Math.min(Math.max(y - popupHeight / 2, pad), this.canvasElement.height - popupHeight - pad);
 
         // Draw popup background
         ctx.fillStyle = 'rgba(58, 58, 58, 0.95)';

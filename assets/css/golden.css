@@ -42,8 +42,10 @@ body:has(#summary-tab.active) main { padding-bottom: calc(var(--rc-tabs-h) + env
 /* Settings */
 #engine-badge, .setting-description, .color-input-container { display: none !important; }
 .setting-item:has(.color-input-container), .setting-group-item:has(.color-input-container) { display: none !important; }
+.visual-list-container:has(.board-preview) { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 100%; }
 .visual-list-option:has(.board-preview):not([data-value="club"]):not([data-value="dusk"]):not([data-value="classic"]):not([data-value="blue"]) { display: none !important; }
 .visual-list-option:has(.piece-preview):not(.selected) { display: none !important; }
+.visual-list-container:has(.piece-preview) { grid-template-columns: minmax(96px, 140px); justify-content: center; max-width: 100%; }
 .setting-sub-item[data-setting="variationEngineDepth"] { display: none !important; }
 #settings-coach-extras:not(.open) > :not(h3):not(.coach-voice-toggle) { display: none !important; }
 .coach-voice-toggle { display: block; width: 100%; min-height: 48px; font: inherit; font-weight: 700; }

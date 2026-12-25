@@ -3,8 +3,7 @@ name: Auto-approve and merge bot PRs
 # Runs on pull requests, but only acts when the PR's head commit was authored by
 # the automation bot (Claude). Anything else is left alone for a human to review.
 on:
-  pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
 
 # Least privilege for the whole workflow; the job below adds only what it needs.
 permissions: {}
