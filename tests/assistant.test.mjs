@@ -12,6 +12,8 @@ t('prompt', () => {
   assert.ok(sys[1].text.includes('DOSSIER'));
   assert.equal(MODEL, 'claude-sonnet-5-5');
   assert.match(boardContext({ ply: 6, san: 'Nf3', fen: 'x' }), /ply 6 \(Nf3\); FEN x/);
+  assert.match(boardContext({ ply: 66, san: 'Ra5', fen: 'x', label: 'excellent' }), /ply 66 \(Ra5\), labelled "excellent" on the board; FEN x/);
+  assert.doesNotMatch(boardContext({ ply: 0, fen: 'x', label: 'best' }), /labelled/);
   assert.match(boardContext({ ply: -1, fen: 'x' }), /outside the main game/);
   const msgs = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: String(i) }));
   const tr = trimHistory(msgs);
