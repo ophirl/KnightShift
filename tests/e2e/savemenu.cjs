@@ -15,7 +15,7 @@ const PGN = '[White "A"]\n[Black "B"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. 
         await page.goto(`${BASE}?debug=1&pgn=${encodeURIComponent(PGN)}`);
         await page.waitForFunction(() => window.centichessApp, null, { timeout: 60000 });
         await page.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 240000 });
-        await page.fill('#coach-key', 'sk-ant-api03-' + 'x'.repeat(40));
+        await page.fill('#coach-key', 'AIzaTESTKEY0000000000000000000000000000');
         await page.press('#coach-key', 'Enter');
         await page.waitForTimeout(2000);
         if (await page.locator('#save-dock button').isVisible()) f('Save transcript is still pinned under the board');

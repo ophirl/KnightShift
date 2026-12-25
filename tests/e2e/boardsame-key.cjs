@@ -26,7 +26,7 @@ const measure = p => p.evaluate(() => {
             await page.click('.tab-button[data-tab="coach"]');
             await page.waitForTimeout(1800);
             const before = await measure(page);
-            await page.fill('#coach-key', 'sk-ant-api03-' + 'x'.repeat(40));
+            await page.fill('#coach-key', 'AIzaTESTKEY0000000000000000000000000000');
             await page.press('#coach-key', 'Enter');
             await page.waitForTimeout(2500);
             const after = await measure(page);

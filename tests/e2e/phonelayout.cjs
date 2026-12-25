@@ -27,7 +27,7 @@ async function open(browser, vp, query) {
     await page.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
     // This test covers controls that golden.css hides on phones (parked, not removed), so it runs without that sheet.
     await page.route('**/assets/css/golden.css', r => r.fulfill({ contentType: 'text/css', body: '' }));
-    await page.route('https://api.anthropic.com/**', r => r.abort());
+    await page.route('https://generativelanguage.googleapis.com/**', r => r.abort());
     await page.goto(`${BASE}${query}`);
     await page.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 300000 });
     await page.waitForTimeout(400);

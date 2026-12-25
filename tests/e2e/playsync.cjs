@@ -8,12 +8,12 @@ const PGN = '[White "A"]\n[Black "B"]\n[Result "0-1"]\n\n1. d4 e6 2. Nc3 d5 3. B
     const p = await (await b.newContext({ viewport: { width: 412, height: 915 } })).newPage();
     p.on('pageerror', e => console.log('ERR', e.message));
     await p.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
-    await p.route('https://api.anthropic.com/**', route => {
+    await p.route('https://generativelanguage.googleapis.com/**', route => {
         const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
         if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
-        const ev = (t, o) => `event: ${t}\ndata: ${JSON.stringify({ type: t, ...o })}\n\n`;
+        const ev = o => `data: ${JSON.stringify(o)}\n\n`;
         route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' },
-            body: ev('message_start', { message: { usage: { input_tokens: 5 } } }) + ev('content_block_delta', { delta: { type: 'text_delta', text: REPLY } }) + ev('message_delta', { delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 9 } }) });
+            body: ev({ candidates: [{ content: { parts: [{ text: REPLY }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 9 } }) });
     });
     await p.addInitScript(() => {
         window.__t0 = Date.now(); window.__starts = []; window.__queue = []; let busy = false;
@@ -33,7 +33,7 @@ const PGN = '[White "A"]\n[Black "B"]\n[Result "0-1"]\n\n1. d4 e6 2. Nc3 d5 3. B
     await p.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 240000 });
     await p.click('.tab-button[data-tab="coach"]');
     await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
-    await p.fill('#coach-key', 'sk-ant-TESTKEY-1234567890'); await p.press('#coach-key', 'Enter');
+    await p.fill('#coach-key', 'AIzaTESTKEY0000000000000000000000000000'); await p.press('#coach-key', 'Enter');
     // record every board change with the time
     await p.evaluate(() => {
         window.__steps = []; const cr = window.centichessApp.commandRunner || window.centichessApp.commands;

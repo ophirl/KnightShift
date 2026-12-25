@@ -7,7 +7,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 	<meta name="theme-color" content="#F5F6F8">
 	<meta name="mobile-web-app-capable" content="yes">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' https://api.anthropic.com https://texttospeech.googleapis.com https://api.github.com https://lichess.org https://api.chess.com data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.github.com https://lichess.org https://api.chess.com data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 	<title>Knight Shift</title>
 
 	<!-- Meta -->
@@ -153,28 +153,22 @@
 							<div class="top-content move-info report-move-card"></div>
 							<div class="top-content coach-panel">
 								<details id="coach-key-row" open>
-									<summary>Set up the coach (API key)</summary>
-									<p class="coach-note">Needs an Anthropic API key (console.anthropic.com, separate from a claude.ai plan). Use a dedicated key with a low spend limit. The key goes only to api.anthropic.com. After you paste it you can keep it on this phone, locked with a PIN of your own; otherwise it is gone when you close the tab.</p>
-									<input id="coach-key" class="secret-field" type="text" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" spellcheck="false" placeholder="Paste API key">
+									<summary>Set up the coach (Google API key)</summary>
+									<p class="coach-note">Needs a Google Gemini API key (aistudio.google.com). The key goes only to generativelanguage.googleapis.com.</p>
+									<label class="dossier-verbose"><input type="checkbox" id="coach-remember-key" checked> Remember key on this phone</label>
+									<input id="coach-key" class="secret-field" type="text" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" spellcheck="false" placeholder="Paste Google API key (AIza...)">
 									<div class="dossier-buttons"><button id="coach-use-key" type="button">Use key</button></div>
 								</details>
 								<div id="coach-controls" class="coach-typed" hidden>
 									<button id="coach-mic" class="coach-mic" type="button" aria-label="Tap to talk" title="Tap to talk">🎤</button>
 									<input id="coach-text" type="text" autocomplete="off" aria-label="Ask the coach">
-																		<button id="coach-stop" type="button" aria-label="Stop" title="Stop">■</button>
+									<button id="coach-stop" type="button" aria-label="Stop" title="Stop">■</button>
 								</div>
 								<div id="coach-status" class="dossier-status" role="status" aria-live="polite"></div>
 								<div id="coach-log" class="coach-log"></div>
 								<details class="coach-options" open>
 									<summary>Options</summary>
 									<div class="coach-voice-row" id="coach-voice-row" hidden><label for="coach-voice">Voice</label><select id="coach-voice" aria-label="Voice"></select><button id="coach-voice-test" type="button">Test</button></div>
-									<div id="coach-cloud-row" class="coach-cloud">
-										<p class="coach-note">Natural voice (optional): paste a Google Cloud API key that may use the Text-to-Speech API. The coach's words are then spoken by Google; the key goes only to texttospeech.googleapis.com. Without it the phone's own voice speaks.</p>
-										<label class="dossier-verbose"><input type="checkbox" id="coach-remember-voicekey" autocomplete="off"> Remember voice key on this phone</label>
-										<input id="coach-voicekey" class="secret-field" type="text" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" spellcheck="false" placeholder="Google voice key (AIza...)">
-										<div class="dossier-buttons"><button id="coach-use-voicekey" type="button">Use voice key</button></div>
-									</div>
-									<div id="coach-cloud-on" class="coach-cloud coach-voice-row" hidden><label for="coach-cloud-voice">Voice</label><select id="coach-cloud-voice" aria-label="Natural voice"></select><button id="coach-cloud-test" type="button">Test</button><button id="coach-forget-voicekey" type="button">Forget</button></div>
 									<label class="dossier-verbose"><input type="checkbox" id="coach-barge" autocomplete="off" checked> Let me interrupt the coach by talking (best with headphones)</label>
 					<div class="coach-actions">
 										<button id="coach-reset" type="button">New conversation</button>
@@ -183,9 +177,9 @@
 										<button id="coach-forget-key" type="button" hidden>Forget key</button>
 									</div>
 									<details class="coach-memory">
-									<summary>Coach notebook (saved in the repo)</summary>
+									<summary>Transcript storage (saved in the repo)</summary>
 									<div id="coach-token-row">
-										<p class="coach-note">Optional, lets the coach keep notes between visits in a PRIVATE GitHub repository named <code>centichess-notes</code> (create it first). Paste a GitHub fine-grained token limited to that one repository with Contents: read and write. Tick the box below to keep the token on this phone so you do not have to paste it again; it is ticked by default (untick it to keep the token only until you close the page). If GitHub says the token may also change the app, it is still remembered but you get a warning. Your Anthropic key is never saved.</p>
+										<p class="coach-note">Optional, lets Save transcript upload conversations to a PRIVATE GitHub repository named <code>centichess-notes</code> for offline review. Paste a GitHub fine-grained token limited to that one repository with Contents: read and write.</p>
 										<label class="dossier-verbose"><input type="checkbox" id="coach-remember-token" checked> Remember token on this phone</label>
 										<input id="coach-token" class="secret-field" type="text" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocapitalize="off" spellcheck="false" placeholder="GitHub token">
 										<div class="dossier-buttons"><button id="coach-use-token" type="button">Use token</button></div>

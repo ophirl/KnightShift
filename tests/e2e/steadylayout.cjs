@@ -29,7 +29,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
             const errors = [];
             page.on('pageerror', e => errors.push(e.message));
             await page.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
-            await page.route('https://api.anthropic.com/**', r => r.abort());
+            await page.route('https://generativelanguage.googleapis.com/**', r => r.abort());
             // every board size set, with the time
             await page.addInitScript(() => {
                 window.__fits = [];

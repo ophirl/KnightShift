@@ -74,12 +74,12 @@ export class RoosterClub {
             box.className = 'settings-coach-extras';
             const h = document.createElement('h3');
             h.className = 'settings-group-title';
-            h.textContent = 'Coach voice';
+            h.textContent = 'Coach options';
             box.appendChild(h);
             const toggle = document.createElement('button');
             toggle.type = 'button';
             toggle.className = 'coach-voice-toggle';
-            toggle.textContent = 'Voice key and mic test ›';
+            toggle.textContent = 'Mic test and transcript token ›';
             toggle.setAttribute('aria-expanded', 'false');
             toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', String(box.classList.toggle('open'))));
             box.appendChild(toggle);
@@ -96,8 +96,7 @@ export class RoosterClub {
             new ResizeObserver(() => window.dispatchEvent(new Event('resize'))).observe(dock);
         }
         const barge = document.getElementById('coach-barge')?.closest('label');
-        for (const el of [document.getElementById('coach-cloud-row'), document.getElementById('coach-cloud-on'), barge,
-            document.getElementById('coach-mictest'), document.querySelector('.coach-memory')]) {
+        for (const el of [barge, document.getElementById('coach-mictest'), document.querySelector('.coach-memory')]) {
             if (el && el.parentNode !== box) box.appendChild(el);
         }
     }

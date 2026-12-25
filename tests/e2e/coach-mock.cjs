@@ -1,20 +1,15 @@
-// Browser test of the coach with a fake Anthropic API: no real key and no cost.
+// Browser test of the coach with a fake Google Gemini API: no real key and no cost.
 // A good reply must show in the conversation, and every kind of API failure must show as an error
-// (never as a silent or "successful" turn). Also checks the key-handling rules in CLAUDE.md:
-// the key goes only to api.anthropic.com, in the header, and is never stored or put in the page.
+// (never as a silent or "successful" turn). Also checks key-handling rules:
+// the key goes only to generativelanguage.googleapis.com in the x-goog-api-key header, and is never put in the URL or DOM.
 const { chromium } = require('playwright');
 
 const BASE = process.env.CENTICHESS_URL || 'http://localhost:8161/centichess/index.html';
 const PGN = '[White "A"]\n[Black "B"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0';
-const KEY = 'sk-ant-TESTKEY-0000000000000000000000000000';
+const KEY = 'AIzaTESTKEY0000000000000000000000000000';
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
-const ev = (t, o) => `event: ${t}\ndata: ${JSON.stringify({ type: t, ...o })}\n\n`;
-const reply = text => ev('message_start', { message: { usage: { input_tokens: 5 } } })
-    + ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } })
-    + ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text } })
-    + ev('content_block_stop', { index: 0 })
-    + ev('message_delta', { delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 9 } })
-    + ev('message_stop', {});
+const ev = o => `data: ${JSON.stringify(o)}\n\n`;
+const reply = text => ev({ candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 9 } });
 
 const failures = [];
 const fail = (where, msg) => { failures.push(`${where}: ${msg}`); console.log(`FAIL ${where}: ${msg}`); };
@@ -31,7 +26,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
     await page.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
     await page.route('**/*', route => {
         const url = route.request().url();
-        if (!url.startsWith('https://api.anthropic.com/')) {
+        if (!url.startsWith('https://generativelanguage.googleapis.com/')) {
             // the key must never travel anywhere else
             const req = route.request();
             const leaked = url.includes(KEY) || JSON.stringify(req.headers()).includes(KEY) || (req.postData() || '').includes(KEY);
@@ -40,12 +35,12 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
         }
         const req = route.request();
         if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
-        seen.push({ url, key: req.headers()['x-api-key'] });
+        seen.push({ url, key: req.headers()['x-goog-api-key'] });
         if (mode === 'ok') return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: reply('Your bishop and queen both aim at f7, the weakest square.') });
-        if (mode === '401') return route.fulfill({ status: 401, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }) });
-        if (mode === '529') return route.fulfill({ status: 529, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } }) });
-        if (mode === 'credit') return route.fulfill({ status: 400, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }) });
-        if (mode === 'midstream') return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: ev('message_start', { message: { usage: {} } }) + ev('error', { error: { type: 'overloaded_error', message: 'Overloaded' } }) });
+        if (mode === '400auth') return route.fulfill({ status: 400, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ error: { code: 400, message: 'API key not valid. Please pass a valid API key.' } }) });
+        if (mode === '503') return route.fulfill({ status: 503, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ error: { code: 503, message: 'Service unavailable' } }) });
+        if (mode === '429') return route.fulfill({ status: 429, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ error: { code: 429, message: 'Quota exceeded' } }) });
+        if (mode === 'midstream') return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: ev({ error: { code: 503, message: 'Overloaded' } }) });
         return route.abort('connectionrefused');
     });
     await page.addInitScript(() => {
@@ -60,6 +55,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
         await page.waitForFunction(() => window.centichessApp, null, { timeout: 60000 });
         await page.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 240000 });
         await page.click('.tab-button[data-tab="coach"]');
+        await page.uncheck('#coach-remember-key');
         await page.fill('#coach-key', KEY);
         await page.click('#coach-use-key').catch(() => { /* pasting a key applies it by itself */ });
         await page.waitForSelector('#coach-controls:not([hidden])', { timeout: 5000 });
@@ -74,7 +70,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
             return where;
         }, KEY);
         if (stored.length) fail('key handling', `the key is kept in: ${stored.join(', ')}`);
-        else ok('key handling', 'the key is not stored, not in the page and not in the address');
+        else ok('key handling', 'the key is not stored when unchecked, not in the page and not in the address');
 
         const ask = async (text, mustMatch, label, wantError) => {
             const before = await page.$eval('#coach-log', el => el.innerText);
@@ -101,12 +97,12 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
         if (!seen.length) fail('key handling', 'no request reached the fake API');
         else if (seen.some(s => s.key !== KEY)) fail('key handling', 'a request went without the key header');
         else if (seen.some(s => s.url.includes(KEY))) fail('key handling', 'the key was put in the address');
-        else ok('key handling', 'the key travels only in the x-api-key header to api.anthropic.com');
+        else ok('key handling', 'the key travels only in the x-goog-api-key header to generativelanguage.googleapis.com');
 
-        mode = '401'; await ask('again', /rejected the key/, 'wrong key (401)', true);
-        mode = '529'; await ask('again', /overload|busy|try again/, 'API overloaded (529)', true);
-        mode = 'credit'; await ask('again', /credit/, 'no credit left', true);
-        mode = 'midstream'; await ask('again', /overload|busy|error|try again/, 'error in the middle of a reply', true);
+        mode = '400auth'; await ask('again', /rejected the API key/, 'wrong key (400)', true);
+        mode = '503'; await ask('again', /busy|down|try again/, 'API busy (503)', true);
+        mode = '429'; await ask('again', /quota|too many/, 'rate limit (429)', true);
+        mode = 'midstream'; await ask('again', /busy|down|error|try again/, 'error in the middle of a reply', true);
         mode = 'offline'; await ask('again', /network|connect|internet|offline|reach|fail/, 'no connection', true);
         mode = 'ok'; await ask('one more', /weakest square/, 'recovers after errors', false);
     } catch (e) {

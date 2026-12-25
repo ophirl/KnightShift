@@ -31,7 +31,7 @@ const json = body => ({ status: 200, headers: { 'content-type': 'application/jso
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
         await page.route('https://lichess.org/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
-        await page.route('https://api.anthropic.com/**', r => r.abort());
+        await page.route('https://generativelanguage.googleapis.com/**', r => r.abort());
         await page.route('https://api.chess.com/**', r => {
             const u = r.request().url();
             if (u.endsWith('/games/archives')) return r.fulfill(json({ archives: ['https://api.chess.com/pub/player/hikaru/games/2026/12'] }));

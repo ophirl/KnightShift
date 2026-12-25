@@ -35,12 +35,10 @@ Live: GitHub Pages from `main`.
 - The auto-merge workflow merges only after the CI checks (Unit and engine tests, Browser tests, Lint) are green; GitHub branch protection could not be set from here. Never merge by hand around a red check. A bug fix needs a test that fails without it (PR template).
 
 ## Hard rules
-- Anthropic API key: page memory only (the PIN lock was removed at the owner's request, 2026-12-23); never stored, not in plain text and not encrypted, never in URL, DOM or logs; sent only to api.anthropic.com.
-- Google voice key (natural voice, owner's choice 2026-12-19): page memory unless the person ticks "Remember voice key" (then localStorage `centichess.voiceKey`); sent only to texttospeech.googleapis.com in the `X-Goog-Api-Key` header. The coach's spoken sentences go to Google with it.
-- GitHub notes token: fine-grained, one private repo; may be kept in localStorage `centichess.notesToken`;
-  sent only to api.github.com.
-- No secrets or personal details in code, docs, reports or PRs. Do not change key/token handling or what
-  is sent where without asking the owner.
+- Google Gemini API key: page memory by default, or `localStorage['centichess.geminiKey']` when "Remember key on this phone" is ticked; never in URL, DOM after entry, or logs; sent only to `generativelanguage.googleapis.com` in the `x-goog-api-key` header.
+- Voice: local browser speech synthesis only (`speech.js`); no external voice API key.
+- GitHub notes token: fine-grained, one private repo (`ophirl/centichess-notes`); may be kept in localStorage `centichess.notesToken`; sent only to api.github.com for saving transcripts and reading notes.
+- No secrets or personal details in code, docs, reports or PRs. Do not change key/token handling or what is sent where without asking the owner.
 
 ## Autonomous work
 - Finish condition for a long run: every `tests/*.mjs` passes, `docs/open-items.md` is updated, and the work is committed on a `claude/<topic>` branch and opened as a PR. Never push straight to `main`.

@@ -20,7 +20,7 @@ const check = (name, cond) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`)
     check('screen shows on a fresh visit', await page.locator('#setup-screen:not([hidden])').count() === 1);
     check('key field is inside the screen', await page.locator('#setup-screen #coach-key').isVisible());
     // 2. key used -> the screen closes by itself (the key is a fake string; the app only keeps it in memory)
-    await page.fill('#coach-key', 'sk-ant-test-' + 'x'.repeat(30));
+    await page.fill('#coach-key', 'AIzaTESTKEY0000000000000000000000000000');
     await page.waitForTimeout(500);
     check('after the key the screen closes by itself (no PIN, no microphone step)', await page.locator('#setup-screen').isHidden());
     check('no PIN field anywhere in the page', await page.locator('#coach-pin-new, #coach-pin-unlock, #coach-pin-row, #coach-unlock-row').count() === 0);

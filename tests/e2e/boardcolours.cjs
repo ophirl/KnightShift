@@ -21,7 +21,7 @@ const colours = page => page.evaluate(() => {
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
         await page.route('https://lichess.org/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
-        await page.route('https://api.anthropic.com/**', r => r.abort());
+        await page.route('https://generativelanguage.googleapis.com/**', r => r.abort());
         await page.goto(BASE);
         await page.waitForSelector('input.color-input[data-setting-key="boardLightSquareColor"]', { state: 'attached', timeout: 60000 });
 

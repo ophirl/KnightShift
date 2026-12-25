@@ -1,11 +1,11 @@
-// Voice coach tab. The API key lives only in a private field of this object (memory of
-// this page); it is never written to storage, the URL, the DOM after entry, or logs.
+// Voice coach tab. Uses the Google Gemini API (x-goog-api-key header) and local browser speech.
+// The API key is held in memory and optionally saved in localStorage when "Remember key" is checked.
 
 import { findSecret, scrubSecrets } from './secrets.js';
 import { DossierPanel } from '../components/report/DossierPanel.js';
 import { dossierToMarkdown } from '../analysis/dossier.js';
-import { buildRequestBody, userMessage, splitReply, trimHistory, stripThinking, MODEL } from './prompt.js';
-import { streamMessage } from './anthropicClient.js';
+import { buildRequestBody, userMessage, splitReply, trimHistory, stripThinking } from './prompt.js';
+import { streamMessage } from './geminiClient.js';
 import { engineLinesText } from './engineLines.js';
 import { engineLabel } from '../evaluation/Engine.js';
 import { planPlaySync } from './playSync.js';
@@ -19,12 +19,13 @@ import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
 import { MicLog, runMicTest, UtteranceBuffer } from './micDiag.js';
 import { parseCommands } from '../commands/parser.js';
-import { VoiceSwitch, CloudSpeaker, CLOUD_VOICES, DEFAULT_CLOUD_VOICE, looksLikeGoogleKey } from './cloudVoice.js';
 import { Speaker, Listener, SpokenTextFilter, splitSentences, speakable, pageSentences, isEcho, isEchoLoose, isEchoFragment, userTail, stripEchoPrefix, restartDelay } from './speech.js';
+
+const GEMINI_KEY_ITEM = 'centichess.geminiKey';
+const looksLikeGoogleKey = s => /^AIza[\w-]{35}$/.test(String(s || '').trim());
 
 export class Coach {
     #key = null;
-    #voiceNote = '';   // why the natural voice fell back to the phone voice during this answer
     #chessUI;
     #messages = [];
     #replyText = ''; #pages = []; #spoken = 0; #following = false; #manualPage = null;
@@ -32,8 +33,7 @@ export class Coach {
     #abort = null;
     #busy = false;
     #dossierCache = { id: null, md: null };
-    // the phone's own voice, or Google's natural voice when a voice key is set (cloudVoice.js)
-    #speaker = new VoiceSwitch(new Speaker(), new CloudSpeaker());
+    #speaker = new Speaker();
     #listener = new Listener();
     #listening = false;
     #converse = false;       // conversation mode: keep listening after each answer
@@ -98,11 +98,22 @@ export class Coach {
     }
 
     #memSummary() {
-        const n = (this.#memory.text.match(/^- /gm) || []).length;
-        return `Notebook: ${n} note${n === 1 ? '' : 's'}${this.#memory.connected ? ' (can save)' : ' (read only: add a GitHub token to let the coach save notes)'}.`;
+        return this.#memory.connected
+            ? 'Transcripts: connected (Save transcript uploads to centichess-notes).'
+            : 'Transcripts: add a GitHub token to save transcripts to centichess-notes.';
     }
 
     #memStatus(text, isError = false) { $('#coach-mem-status').text(text).toggleClass('error', !!isError); }
+
+    #applyGoogleKey(v, remember = $('#coach-remember-key').prop('checked')) {
+        this.#key = v;
+        try {
+            if (remember) localStorage.setItem(GEMINI_KEY_ITEM, v);
+            else localStorage.removeItem(GEMINI_KEY_ITEM);
+        } catch { /* storage may be blocked */ }
+        try { this.#getAnalyzer().warm(); } catch { /* engine is optional */ }
+        this.#refreshUi();
+    }
 
     #bind() {
         $('#coach-use-token').on('click', async () => {
@@ -152,49 +163,55 @@ export class Coach {
             const el = $('#coach-key');
             const v = String(el.val() || '').trim();
             el.val('');
-            if (!v) return this.#status('Paste your key first.', true);
-            this.#key = v;
-            el.trigger('blur');   // close the keyboard, so nothing typed next lands in another box
-            try { this.#getAnalyzer().warm(); } catch { /* engine is optional */ }
-            this.#refreshUi();
-            this.#status('Key is held in memory for this tab only.');
+            if (!v) return this.#status('Paste your Google API key first.', true);
+            if (!looksLikeGoogleKey(v)) return this.#status('That does not look like a Google API key (starts with AIza).', true);
+            const remember = $('#coach-remember-key').prop('checked');
+            this.#applyGoogleKey(v, remember);
+            el.trigger('blur');
+            this.#status(remember ? 'Google key saved on this phone.' : 'Google key is held in memory for this tab only.');
         });
-        // A key typed or pasted into the question box (the phone's clipboard suggestion offers it there)
-        // never stays on screen: the box is cleared at once, and a Claude key is used as the key.
+        // A key typed or pasted into the question box never stays on screen.
         $('#coach-text').on('input paste', () => setTimeout(() => {
             const box = $('#coach-text');
             const found = findSecret(box.val());
             if (!found) return;
             box.val('').trigger('blur');
-            if (found.kind === 'anthropic') {
-                this.#key = found.value;
-                this.#refreshUi();
-                    this.#status('That was your key, so I cleared the box and used it as the key. It is held in memory for this tab only.');
+            if (found.kind === 'google') {
+                const remember = $('#coach-remember-key').prop('checked');
+                this.#applyGoogleKey(found.value, remember);
+                this.#status(remember ? 'That was your Google key, so I cleared the box and saved it on this phone.' : 'That was your Google key, so I cleared the box and used it for this tab only.');
             } else {
                 this.#status('That looked like a key, so I cleared the box. Keys never go in the question box.', true);
             }
         }, 0));
-        // Pasting a key applies it at once (no need to tap "Use key"); the field is cleared as before.
+        // Pasting a Google key applies it at once (no need to tap "Use key").
         $('#coach-key').on('input paste', () => setTimeout(() => {
-            if (/^sk-[\w-]{30,}$/.test(String($('#coach-key').val() || '').trim())) $('#coach-use-key').trigger('click');
+            if (looksLikeGoogleKey($('#coach-key').val())) $('#coach-use-key').trigger('click');
         }, 0));
         // Phones hide "Use key" (golden.css): Enter does the same, and text that is not a key gets an answer.
         $('#coach-key').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#coach-use-key').trigger('click'); } });
         $('#coach-key').on('change', () => {
             const v = String($('#coach-key').val() || '').trim();
-            if (v && !/^sk-[\w-]{30,}$/.test(v)) this.#status('That does not look like a Claude key. Paste the whole key.', true);
+            if (v && !looksLikeGoogleKey(v)) this.#status('That does not look like a Google API key (starts with AIza).', true);
         });
         $('#coach-forget-key').on('click', () => {
             this.#endConverse();
             this.#cancelAll();
             this.#key = null;
+            try { localStorage.removeItem(GEMINI_KEY_ITEM); } catch { /* ignore */ }
             $('#coach-key').val('');
             this.#refreshUi();
             this.#status('Key forgotten.');
         });
         this.#dropOldLock();
+        try {
+            const savedKey = localStorage.getItem(GEMINI_KEY_ITEM);
+            if (looksLikeGoogleKey(savedKey)) {
+                this.#key = savedKey;
+                $('#coach-remember-key').prop('checked', true);
+            }
+        } catch { /* storage may be blocked */ }
         this.#refreshUi();
-        this.#bindCloudVoice();
         $('#coach-report').on('click', () => this.#sendReport());
         $('#coach-mictest').on('click', () => this.#micTest());
         // small print under the header: which engine is analysing (settings can change, so refresh).
@@ -243,52 +260,10 @@ export class Coach {
         if (!this.#listener.supported) $('#coach-mic').prop('disabled', true).attr('title', 'Speech recognition is not available in this browser');
     }
 
-    // Natural voice (Google Cloud Text-to-Speech). The key is the owner's; it goes only to
-    // texttospeech.googleapis.com, and is kept on the phone only when "Remember" is ticked.
-    #bindCloudVoice() {
-        const KEY_ITEM = 'centichess.voiceKey', VOICE_ITEM = 'centichess.cloudVoice';
-        const sel = $('#coach-cloud-voice').empty();
-        CLOUD_VOICES.forEach(v => sel.append($('<option>').val(v.name).text(v.label)));
-        let voice = DEFAULT_CLOUD_VOICE;
-        try { const v = localStorage.getItem(VOICE_ITEM); if (CLOUD_VOICES.some(x => x.name === v)) voice = v; } catch { /* private mode */ }
-        sel.val(voice); this.#speaker.cloud.voice = voice;
-        sel.on('change', e => { this.#speaker.cloud.voice = e.target.value; try { localStorage.setItem(VOICE_ITEM, e.target.value); } catch { /* ignore */ } });
-        const show = () => {
-            const on = this.#speaker.cloud.ready;
-            $('#coach-cloud-row').prop('hidden', on);
-            $('#coach-cloud-on').prop('hidden', !on);
-        };
-        const apply = (k, remember) => {
-            this.#speaker.setCloudKey(k);
-            try { if (remember) localStorage.setItem(KEY_ITEM, k); else localStorage.removeItem(KEY_ITEM); } catch { /* private mode */ }
-            show();
-        };
-        try { const saved = localStorage.getItem(KEY_ITEM); if (looksLikeGoogleKey(saved)) { this.#speaker.setCloudKey(saved); $('#coach-remember-voicekey').prop('checked', true); } } catch { /* ignore */ }
-        show();
-        $('#coach-use-voicekey').on('click', () => {
-            const v = String($('#coach-voicekey').val() || '').trim();
-            $('#coach-voicekey').val('');
-            if (!looksLikeGoogleKey(v)) return this.#status('That does not look like a Google API key (it starts with AIza).', true);
-            this.#speaker.unlock();
-            apply(v, $('#coach-remember-voicekey').prop('checked'));
-            this.#status('Natural voice is on. Tap Test to hear it.');
-        });
-        $('#coach-voicekey').on('input paste', () => setTimeout(() => {
-            if (looksLikeGoogleKey($('#coach-voicekey').val())) $('#coach-use-voicekey').trigger('click');
-        }, 0));
-        $('#coach-forget-voicekey').on('click', () => { this.#speaker.cancel(); apply(null, false); this.#status('Voice key forgotten. The coach uses the phone voice.'); });
-        $('#coach-cloud-test').on('click', () => {
-            this.#speaker.unlock(); this.#speaker.cancel();
-            this.#speaker.speak('Queen to f6 was the decisive mistake. Better was knight to e7.');
-        });
-        this.#speaker.onFallback = msg => { if (!msg) return; this.#voiceNote = msg; this.#micLog.add(`voice: ${msg}`); this.#status(msg, true); };
-    }
-
-    // The PIN lock was removed (owner 2026-12-23): the key lives in page memory only. A key an earlier version
-    // stored encrypted on this phone is deleted here so nothing of it stays behind.
+    // Remove any legacy encrypted key or old Cloud TTS voice key from storage.
     #dropOldLock() {
         try {
-            for (const k of ['centichess.coachKeyLocked', 'centichess.coachKeyTries']) localStorage.removeItem(k);
+            for (const k of ['centichess.coachKeyLocked', 'centichess.coachKeyTries', 'centichess.voiceKey']) localStorage.removeItem(k);
             sessionStorage.removeItem('centichess.pinSkipped');
         } catch { /* storage may be blocked */ }
     }
@@ -614,14 +589,8 @@ export class Coach {
     }
 
     async #runTool(call, round) {
-        const fail = text => ({ type: 'tool_result', tool_use_id: call.id, content: text, is_error: true });
-        if (call.name === 'save_note') {
-            const r = await this.#memory.save(call.input?.note);
-            if (!r.ok) { this.#bubble('note', `Could not save note: ${r.error}`); return fail(r.error); }
-            this.#bubble('note', `📝 Saved note: ${r.note}`);
-            this.#memStatus(this.#memSummary());
-            return { type: 'tool_result', tool_use_id: call.id, content: 'Saved.' };
-        }
+        const ok = content => ({ type: 'tool_result', name: call.name, content });
+        const fail = text => ({ type: 'tool_result', name: call.name, content: text, is_error: true });
         if (call.name === 'opening_book') {
             try {
                 let sans;
@@ -632,7 +601,7 @@ export class Coach {
                 } else {
                     sans = (this.#chessUI.moveTree.mainline || []).map(n => n.move && n.move.san).filter(Boolean);
                 }
-                return { type: 'tool_result', tool_use_id: call.id, content: formatOpeningResult(openingBook(sans)) };
+                return ok(formatOpeningResult(openingBook(sans)));
             } catch { return fail('Could not look up the opening.'); }
         }
         if (call.name === 'position_facts') {
@@ -645,7 +614,7 @@ export class Coach {
                 if (this.#chessUI.settingsMenu.getSettingValue('engineType') === 'stockfish-11-classic') {
                     classical = classicalForCoach(await (this.#classical ||= new ClassicalEval()).trace(r.fen));
                 }
-                return { type: 'tool_result', tool_use_id: call.id, content: formatFactsResult(r, classical) };
+                return ok(formatFactsResult(r, classical));
             } catch { return fail('Could not measure that position.'); }
         }
         if (call.name !== 'evaluate_position') return fail('Unknown tool.');
@@ -656,10 +625,10 @@ export class Coach {
             const r = resolveToolInput(call.input, current);
             if (r.error) return fail(r.error);
             const over = gameOverText(r.fen);
-            if (over) return { type: 'tool_result', tool_use_id: call.id, content: over };
+            if (over) return ok(over);
             this.#getAnalyzer();
             const lines = await this.#analyzer.evaluate(r.fen, r.depth);
-            return { type: 'tool_result', tool_use_id: call.id, content: formatToolResult({ ...r, lines }) };
+            return ok(formatToolResult({ ...r, lines }));
         } catch (e) {
             if (e && e.name === 'AbortError') throw e;
             return fail('The engine could not evaluate that position right now.');
@@ -713,7 +682,6 @@ export class Coach {
 
         this.#busy = true;
         this.#speaker.cancel();
-        this.#voiceNote = '';
         this.#bubble('user', question);
         this.#transcript.push({ role: 'person', text: question });
         const ctx = this.#boardCtx();
@@ -747,7 +715,7 @@ export class Coach {
 
         try {
             for (let round = 0; ; round++) {
-                const body = buildRequestBody({ dossierMarkdown: md, messages: msgs, tools: TOOLS, memoryText: this.#memory.text, memoryConnected: this.#memory.connected });
+                const body = buildRequestBody({ dossierMarkdown: md, messages: msgs, tools: TOOLS, memoryText: this.#memory.text });
                 const res = await streamMessage({
                     apiKey: this.#key, body, signal: ac.signal,
                     onText: d => {
@@ -758,10 +726,12 @@ export class Coach {
                 });
                 for (const k of Object.keys(usage)) usage[k] += res.usage[k] || 0;
                 if (res.text) { shown += ' '; if (speakOn()) filter.push(' ').forEach(say); }  // a reply with no viewer block ends its last sentence here; it must be spoken too
-                const assistantMsg = { role: 'assistant', content: res.content.length ? res.content : [{ type: 'text', text: '(no reply)' }] };
+                const assistantMsg = { role: 'assistant', content: res.content.length ? res.content : [{ text: '(no reply)' }] };
 
                 if (res.stopReason === 'tool_use') {
-                    const calls = res.content.filter(b => b.type === 'tool_use');
+                    const calls = res.content
+                        .filter(b => b.functionCall)
+                        .map(b => ({ name: b.functionCall.name, input: b.functionCall.args || {} }));
                     const results = [];
                     for (const call of calls) {
                         this.#status('Checking with the engine…');
@@ -797,7 +767,7 @@ export class Coach {
                         note = r.applied ? ` Showed ${r.applied} thing${r.applied === 1 ? '' : 's'} on the board.` : '';
                         if (r.errors && r.errors.length) note += ` ${r.errors.length} board command(s) ignored.`;
                     }
-                    this.#status(`Tokens: ${usage.input} in, ${usage.cacheRead} cached, ${usage.output} out.${note}${this.#voiceNote ? ' ' + this.#voiceNote : ''}`, !!this.#voiceNote);
+                    this.#status(`Tokens: ${usage.input} in, ${usage.cacheRead} cached, ${usage.output} out.${note}`);
                 }
                 break;
             }
