@@ -6,17 +6,16 @@ Where things live and what each part does. Update this file when a module is add
   `src/classification/` move labels (`winChance.js`: labels and accuracy from winning chances,
   with a stability rule over the last 3 search depths; default depth 14).
 - `src/analysis/` the opening book lookup (`openingBook.js`, over `src/data/openings.js`) and the analysis layers: 1 engine evaluations (`evals.js`), 2 tactics (`tactics.js`), 3 positional facts (`positional.js`: outposts, holes, rook files, bishop pair, space, least active piece, development), 4 candidate plans (`plans.js`, rule based, each plan carries its measured evidence); plus `facts.js` (counts) and the dossier. Layers 2-4 reach the coach through the `position_facts` tool.
-- `src/assistant/` the coach: `Coach.js` (UI, speech, conversation), `prompt.js` (all rules and
-  the hard reply-length cap), `replyCheck.js` (grades a reply against the owner's standard: length, chess talk, focus, board in step), `tools.js` (evaluate_position, position_facts, opening_book, save_note),
-  `speech.js` (voices, listener, echo tests), `cloudVoice.js` (natural voice: Google Cloud Text-to-Speech with the owner's key, `VoiceSwitch` falls back to the phone voice), `micDiag.js` (mic log, Mic test, utterance buffer),
-  `playSync.js` (ties a `play` line to the spoken sentences), `report.js` (transcript markdown), `memory.js` (notes repo), `tokenStore.js`.
+- `src/assistant/` the coach: `Coach.js` (UI, speech, conversation), `geminiClient.js` (Google Gemini SSE client, `gemini-2.5-flash`), `prompt.js` (all rules, Gemini request formatting, and the hard reply-length cap), `replyCheck.js` (grades a reply against the owner's standard: length, chess talk, focus, board in step), `tools.js` (`evaluate_position`, `position_facts`, `opening_book`),
+  `speech.js` (local browser voices, listener, echo tests), `micDiag.js` (mic log, Mic test, utterance buffer),
+  `playSync.js` (ties a `play` line to the spoken sentences), `report.js` (transcript markdown), `memory.js` (transcripts repo), `tokenStore.js`.
 - `src/commands/` viewer commands the coach emits (show, arrows, highlight, ghost, variation,
   play, clear), parsed in `parser.js`, applied in `CommandRunner.js`.
 
 ## Data flow of one coach turn
 1. Mic or typed text -> `Coach.ask()` (`src/assistant/Coach.js`).
-2. The request = dossier markdown (`src/analysis/dossier.js`) + rules (`prompt.js`) + history; sent only to api.anthropic.com.
-3. The reply streams in; tool calls (`tools.js`) run the engine in the browser; text is split into spoken sentences (`speech.js`) and shown in the bubble.
+2. The request = dossier markdown (`src/analysis/dossier.js`) + rules (`prompt.js`) + history; sent only to `generativelanguage.googleapis.com` with `x-goog-api-key`.
+3. The reply streams in; tool calls (`tools.js`) run the engine in the browser; text is split into spoken sentences (`speech.js`, local phone voice) and shown in the bubble.
 4. A trailing fenced `viewer` block is parsed (`commands/parser.js`) and applied (`CommandRunner.js`).
 5. Everything said is kept in the in-memory transcript and, on request, saved to the private notes repo (`report.js`, `memory.js`).
 

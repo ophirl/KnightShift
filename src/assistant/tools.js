@@ -19,18 +19,10 @@ export const TOOLS = [{
         properties: {
             moves: { type: 'string', description: "Optional moves in SAN to play first, e.g. 'Qh5 Nc6 Bc4' (move numbers allowed). Omit to evaluate the starting position itself." },
             fen: { type: 'string', description: "Optional FEN to start from instead of the user's current board position." },
-            depth: { type: 'integer', minimum: 8, maximum: 16, description: 'Search depth, default 12 (fast); use more only when it matters.' },
+            depth: { type: 'integer', description: 'Search depth, default 12 (fast); use more only when it matters.' },
         },
     },
 }];
-
-/** Works out which position to evaluate. Returns { fen, played, depth } or { error }. */
-export const SAVE_NOTE_TOOL = {
-    name: 'save_note',
-    description: "Saves one short note (max 300 characters) to your persistent notebook, which is shown to you at the start of future sessions. Use for the person's rules/preferences and durable patterns in their play. Never store secrets or personal details.",
-    input_schema: { type: 'object', properties: { note: { type: 'string', description: 'One short sentence.' } }, required: ['note'] },
-};
-TOOLS.push(SAVE_NOTE_TOOL);
 
 export const FACTS_TOOL = {
     name: 'position_facts',

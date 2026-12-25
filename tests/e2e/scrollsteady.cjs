@@ -18,7 +18,7 @@ const GAMES = [
     { name: 'blitz with clocks', pgn: '[Event "Live Chess"]\n[Site "Chess.com"]\n[White "RealMasterking"]\n[Black "OmerZ95"]\n[WhiteElo "855"]\n[BlackElo "854"]\n[Result "1-0"]\n\n1. e4 {[%clk 0:04:58]} e5 {[%clk 0:04:57]} 2. Nf3 {[%clk 0:04:55]} Nc6 {[%clk 0:04:50]} 3. Bc4 {[%clk 0:04:49]} Nf6 {[%clk 0:04:45]} 4. Ng5 {[%clk 0:04:40]} d5 {[%clk 0:04:30]} 5. exd5 {[%clk 0:04:28]} Nxd5 {[%clk 0:04:20]} 6. Nxf7 {[%clk 0:04:10]} Kxf7 {[%clk 0:04:00]} 7. Qf3+ {[%clk 0:03:55]} Ke6 {[%clk 0:03:40]} 1-0' },
 ];
 const PHONES = [{ width: 360, height: 640 }, { width: 360, height: 740 }, { width: 393, height: 760 }, { width: 411, height: 777 }, { width: 412, height: 915 }];
-const KEY = 'sk-ant-api03-' + 'A1b2C3d4E5'.repeat(9);
+const KEY = 'AIzaTESTKEY0000000000000000000000000000';
 const failures = [];
 const fail = (where, msg) => { failures.push(`${where}: ${msg}`); console.log(`FAIL ${where}: ${msg}`); };
 const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
@@ -34,7 +34,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
             const sent = [];
             page.on('pageerror', e => errors.push(e.message));
             await page.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
-            await page.route('https://api.anthropic.com/**', r => { sent.push(r.request().postData() || ''); r.abort(); });
+            await page.route('https://generativelanguage.googleapis.com/**', r => { sent.push(r.request().postData() || ''); r.abort(); });
             await page.goto(`${BASE}?debug=1&pgn=${encodeURIComponent(game.pgn)}`);
             await page.waitForFunction(() => window.centichessApp, null, { timeout: 60000 });
             await page.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 240000 });

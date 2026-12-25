@@ -36,7 +36,7 @@ async function openGame(browser, vp, pgn) {
     page.on('pageerror', e => errors.push(e.message));
     await page.route('https://lichess.org/api/cloud-eval**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
     // The coach must never be reached in this test
-    await page.route('https://api.anthropic.com/**', r => { errors.push('the app called the Anthropic API without a key'); r.abort(); });
+    await page.route('https://generativelanguage.googleapis.com/**', r => { errors.push('the app called the Gemini API without a key'); r.abort(); });
     await page.goto(`${BASE}?debug=1&pgn=${encodeURIComponent(pgn)}`);
     await page.waitForFunction(() => window.centichessApp, null, { timeout: 60000 });
     await page.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 300000 });
@@ -114,7 +114,7 @@ async function checkViewport(browser, vp) {
         if (sel === '#coach-use-key' && vp.phone) continue; // phones show the field only (golden.cjs)
         if (sel === '#coach-report' && vp.phone) continue; // phones: Save transcript is a menu item (savemenu.cjs)
         // on phones Save transcript is pinned above the dock once the coach is set up (a key is in)
-        if (sel === '#coach-report' && vp.phone) { await page.fill('#coach-key', 'sk-ant-api03-' + 'x'.repeat(40)); await page.waitForTimeout(800); }
+        if (sel === '#coach-report' && vp.phone) { await page.fill('#coach-key', 'AIzaTESTKEY0000000000000000000000000000'); await page.waitForTimeout(800); }
         // on phones Mic test lives in Settings (Coach options)
         if (sel === '#coach-mictest' && vp.phone) { await page.click('.tab-button[data-tab="settings"]'); await page.evaluate(() => document.querySelectorAll('#settings-tab details').forEach(d => { d.open = true; })); await page.click('.coach-voice-toggle'); }
         const r = await reachable(page, sel);

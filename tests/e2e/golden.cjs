@@ -19,7 +19,7 @@ const check = (cond, msg) => cond ? console.log(`ok   ${msg}`) : fail(msg);
             const errors = [];
             page.on('pageerror', e => errors.push(e.message));
             await page.route('https://lichess.org/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
-            await page.route('https://api.anthropic.com/**', r => r.abort());
+            await page.route('https://generativelanguage.googleapis.com/**', r => r.abort());
             await page.goto(`${BASE}?pgn=${encodeURIComponent(PGN)}`);
             await page.waitForFunction(() => !document.querySelector('.analysis-overlay.active'), null, { timeout: 300000 });
             await page.waitForTimeout(500);
@@ -34,7 +34,7 @@ const check = (cond, msg) => cond ? console.log(`ok   ${msg}`) : fail(msg);
             await page.fill('#coach-key', 'hello');
             await page.press('#coach-key', 'Tab');
             check(/does not look like/.test(await page.textContent('#coach-status')), `${at}: wrong text is answered`);
-            await page.fill('#coach-key', 'sk-ant-TESTKEY-1234567890');
+            await page.fill('#coach-key', 'AIzaTESTKEY0000000000000000000000000000');
             await page.press('#coach-key', 'Enter');
             await page.waitForTimeout(1500);
             await none('Review with key', ['#coach-key']);
@@ -60,7 +60,7 @@ const check = (cond, msg) => cond ? console.log(`ok   ${msg}`) : fail(msg);
 
             await page.click('.tab-button[data-tab="settings"]');
             await page.waitForTimeout(300);
-            await none('Settings', ['#coach-voicekey', '#coach-mictest', '.setting-sub-item[data-setting="variationEngineDepth"]']);
+            await none('Settings', ['#coach-mictest', '.setting-sub-item[data-setting="variationEngineDepth"]']);
             for (const s of ['.setting-sub-item[data-setting="onlineEngine"]', '.setting-sub-item[data-setting="engineDepth"]', '.setting-sub-item[data-setting="dayTheme"]', '.setting-sub-item[data-setting="audioEnabled"]']) {
                 check(await shown(s), `${at} Settings: ${s} shown`);
             }

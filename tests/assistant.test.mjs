@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { buildSystem, boardContext, userMessage, trimHistory, buildRequestBody, splitReply, MODEL } from '../src/assistant/prompt.js';
-import { SseParser, streamMessage, friendlyError } from '../src/assistant/anthropicClient.js';
+import { SseParser, streamMessage, friendlyError } from '../src/assistant/geminiClient.js';
 import { sanToSpeech, speakMoves, splitSentences, pageSentences, SpokenTextFilter, isEcho, isEchoFragment, userTail, restartDelay } from '../src/assistant/speech.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; };
@@ -8,9 +8,8 @@ const ta = async (name, fn) => { await fn(); n++; };
 
 t('prompt', () => {
   const sys = buildSystem('DOSSIER');
-  assert.equal(sys[1].cache_control.type, 'ephemeral');
   assert.ok(sys[1].text.includes('DOSSIER'));
-  assert.equal(MODEL, 'claude-sonnet-5-5');
+  assert.equal(MODEL, 'gemini-2.5-flash');
   assert.match(boardContext({ ply: 6, san: 'Nf3', fen: 'x' }), /ply 6 \(Nf3\); FEN x/);
   assert.match(boardContext({ ply: 66, san: 'Ra5', fen: 'x', label: 'excellent' }), /ply 66 \(Ra5\), labelled "excellent" on the board; FEN x/);
   assert.doesNotMatch(boardContext({ ply: 0, fen: 'x', label: 'best' }), /labelled/);
@@ -19,9 +18,9 @@ t('prompt', () => {
   const tr = trimHistory(msgs);
   assert.ok(tr.length <= 12 && tr[0].role === 'user');
   const body = buildRequestBody({ dossierMarkdown: 'D', messages: [userMessage('hi', { ply: 0 })] });
-  assert.equal(body.stream, true);
-  assert.equal(body.thinking, undefined); assert.equal(body.temperature, undefined);
-  assert.equal(body.output_config.effort, 'medium');
+  assert.ok(Array.isArray(body.systemInstruction.parts));
+  assert.equal(body.contents[0].role, 'user');
+  assert.equal(body.generationConfig.maxOutputTokens, 1500);
 });
 
 t('splitReply only reads fenced blocks', () => {
@@ -34,12 +33,12 @@ t('splitReply only reads fenced blocks', () => {
 
 t('sse parser across chunks', () => {
   const p = new SseParser();
-  const a = p.feed('event: x\ndata: {"type":"a"}\n\nevent: y\nda');
+  const a = p.feed('data: {"type":"a"}\n\nda');
   const b = p.feed('ta: {"type":"b"}\n\n');
   assert.deepEqual(a.map(e => e.type), ['a']); assert.deepEqual(b.map(e => e.type), ['b']);
 });
 
-const sse = evs => evs.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+const sse = evs => evs.map(e => `data: ${JSON.stringify(e)}\n\n`).join('');
 const fakeFetch = (status, bodyText, capture) => async (url, init) => {
   if (capture) capture.url = url, capture.init = init;
   const enc = new TextEncoder().encode(bodyText);
@@ -53,28 +52,26 @@ const fakeFetch = (status, bodyText, capture) => async (url, init) => {
 await ta('stream ok', async () => {
   const cap = {};
   const body = sse([
-    { type: 'message_start', message: { usage: { input_tokens: 10, cache_read_input_tokens: 5, cache_creation_input_tokens: 2 } } },
-    { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Hello ' } },
-    { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'secret' } },
-    { type: 'content_block_delta', delta: { type: 'text_delta', text: 'there.' } },
-    { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 7 } },
+    { candidates: [{ content: { parts: [{ text: 'Hello ' }] } }] },
+    { candidates: [{ content: { parts: [{ text: 'secret', thought: true }] } }] },
+    { candidates: [{ content: { parts: [{ text: 'there.' }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 10, cachedContentTokenCount: 5, candidatesTokenCount: 7 } },
   ]);
   const got = [];
-  const r = await streamMessage({ apiKey: 'sk-test', body: { a: 1 }, onText: d => got.push(d), fetchImpl: fakeFetch(200, body, cap) });
+  const r = await streamMessage({ apiKey: 'AIzaTestKey12345678901234567890123456789', body: { contents: [] }, onText: d => got.push(d), fetchImpl: fakeFetch(200, body, cap) });
   assert.equal(r.text, 'Hello there.'); assert.deepEqual(got, ['Hello ', 'there.']);
-  assert.equal(r.stopReason, 'end_turn'); assert.deepEqual(r.usage, { input: 10, cacheRead: 5, cacheWrite: 2, output: 7 });
-  assert.equal(cap.url, 'https://api.anthropic.com/v1/messages');
-  assert.equal(cap.init.headers['x-api-key'], 'sk-test');
-  assert.equal(cap.init.headers['anthropic-dangerous-direct-browser-access'], 'true');
-  assert.ok(!cap.init.body.includes('sk-test'));
+  assert.equal(r.stopReason, 'end_turn'); assert.deepEqual(r.usage, { input: 10, cacheRead: 5, cacheWrite: 0, output: 7 });
+  assert.ok(cap.url.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent'));
+  assert.equal(cap.init.headers['x-goog-api-key'], 'AIzaTestKey12345678901234567890123456789');
+  assert.ok(!cap.url.includes('AIza'));
+  assert.ok(!cap.init.body.includes('AIza'));
 });
 
 await ta('errors never contain key', async () => {
-  for (const [st, kind] of [[401, 'auth'], [429, 'rate'], [529, 'server'], [400, 'bad']]) {
-    try { await streamMessage({ apiKey: 'sk-SECRET', body: {}, fetchImpl: fakeFetch(st, JSON.stringify({ error: { message: 'x' } })) }); assert.fail(); }
+  for (const [st, kind] of [[401, 'auth'], [429, 'rate'], [503, 'server'], [400, 'bad']]) {
+    try { await streamMessage({ apiKey: 'AIzaSECRET123456789012345678901234567', body: {}, fetchImpl: fakeFetch(st, JSON.stringify({ error: { message: 'x' } })) }); assert.fail(); }
     catch (e) { assert.equal(e.kind, kind); assert.ok(!e.message.includes('SECRET')); }
   }
-  assert.equal(friendlyError(400, 'Your credit balance is too low')[1], 'credit');
+  assert.equal(friendlyError(400, 'API key not valid')[1], 'auth');
   try { await streamMessage({ apiKey: 'k', body: {}, fetchImpl: async () => { throw new TypeError('x'); } }); assert.fail(); }
   catch (e) { assert.equal(e.kind, 'network'); }
 });
@@ -109,7 +106,7 @@ t('answers are kept short', () => {
   const rules = buildSystem('D')[0].text;
   assert.match(rules, /At most three sentences and 35 words, in one paragraph/);
   assert.match(rules, /First sentence answers the question/);
-  assert.ok(buildRequestBody({ dossierMarkdown: 'D', messages: [] }).max_tokens <= 2000);
+  assert.ok(buildRequestBody({ dossierMarkdown: 'D', messages: [] }).generationConfig.maxOutputTokens <= 2000);
 });
 
 t('speakMoves reads written moves aloud', () => {
@@ -148,12 +145,11 @@ t('bubble pages are short and follow sentence indexes', () => {
   assert.deepEqual(pageSentences([]), []);
 });
 
-t('notebook status reaches the coach only when it is not connected', () => {
-  const on = buildSystem('D', '', true).map(b => b.text).join('\n');
-  const off = buildSystem('D', '', false).map(b => b.text).join('\n');
-  assert.ok(!on.includes('notebook_status'));
-  assert.match(off, /NOT connected[\s\S]*do not call save_note/);
-  assert.ok(JSON.stringify(buildRequestBody({ dossierMarkdown: 'D', messages: [], memoryConnected: false }).system).includes('notebook_status'));
+t('coach memory block reaches system prompt when present', () => {
+  const on = buildSystem('D', '- note 1').map(b => b.text).join('\n');
+  const off = buildSystem('D', '').map(b => b.text).join('\n');
+  assert.ok(on.includes('<coach_memory>'));
+  assert.ok(!off.includes('<coach_memory>'));
 });
 
 t('sanToSpeech', () => {
@@ -200,27 +196,17 @@ console.log(`assistant tests passed: ${n}`);
   assert.equal(TOOLS[0].name, 'evaluate_position');
   assert.equal(trimHistory([{ role: 'user', content: [{ type: 'tool_result' }] }, { role: 'user', content: 'q' }]).length, 1);
 
-  // tool_use + thinking blocks survive streaming intact
-  const ev = (o) => `event: ${o.type}\ndata: ${JSON.stringify(o)}\n\n`;
+  // functionCall + thought parts survive streaming intact
+  const ev = o => `data: ${JSON.stringify(o)}\n\n`;
   const body = [
-    { type: 'message_start', message: { usage: { input_tokens: 1 } } },
-    { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '', signature: '' } },
-    { type: 'content_block_delta', index: 0, delta: { type: 'signature_delta', signature: 'SIG' } },
-    { type: 'content_block_stop', index: 0 },
-    { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } },
-    { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: 'Checking.' } },
-    { type: 'content_block_stop', index: 1 },
-    { type: 'content_block_start', index: 2, content_block: { type: 'tool_use', id: 'tu_1', name: 'evaluate_position', input: {} } },
-    { type: 'content_block_delta', index: 2, delta: { type: 'input_json_delta', partial_json: '{"moves":' } },
-    { type: 'content_block_delta', index: 2, delta: { type: 'input_json_delta', partial_json: '"Qh5"}' } },
-    { type: 'content_block_stop', index: 2 },
-    { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 5 } },
+    { candidates: [{ content: { parts: [{ text: 'Checking.', thought: true }] } }] },
+    { candidates: [{ content: { parts: [{ text: 'Checking.' }, { functionCall: { name: 'evaluate_position', args: { moves: 'Qh5' } } }] }, finishReason: 'STOP' }], usageMetadata: { candidatesTokenCount: 5 } },
   ].map(ev).join('');
   const fetchImpl = async () => { const enc = new TextEncoder().encode(body); let d = false; return { ok: true, status: 200, body: { getReader: () => ({ read: async () => d ? { done: true } : (d = true, { done: false, value: enc }) }) } }; };
   const res = await streamMessage({ apiKey: 'k', body: {}, fetchImpl });
   assert.equal(res.stopReason, 'tool_use');
-  assert.deepEqual(res.content[0], { type: 'thinking', thinking: '', signature: 'SIG' });
-  assert.deepEqual(res.content[2], { type: 'tool_use', id: 'tu_1', name: 'evaluate_position', input: { moves: 'Qh5' } });
+  assert.equal(res.content[0].thought, true);
+  assert.deepEqual(res.content[2], { functionCall: { name: 'evaluate_position', args: { moves: 'Qh5' } } });
   console.log('tool tests passed');
 }
 {

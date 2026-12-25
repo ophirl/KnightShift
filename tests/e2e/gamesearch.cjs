@@ -18,7 +18,7 @@ const ok = msg => console.log(`ok   ${msg}`);
         page.on('pageerror', e => errors.push(e.message));
         await page.route('https://lichess.org/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
         await page.route('https://api.chess.com/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
-        await page.route('https://api.anthropic.com/**', r => r.abort());
+        await page.route('https://generativelanguage.googleapis.com/**', r => r.abort());
         await page.goto(BASE);
         await page.click('.tab-button[data-tab="games"]');
         await page.waitForTimeout(300);
