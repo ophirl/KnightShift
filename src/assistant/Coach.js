@@ -22,7 +22,7 @@ import { parseCommands } from '../commands/parser.js';
 import { Speaker, Listener, SpokenTextFilter, splitSentences, speakable, pageSentences, isEcho, isEchoLoose, isEchoFragment, userTail, stripEchoPrefix, restartDelay } from './speech.js';
 
 const GEMINI_KEY_ITEM = 'centichess.geminiKey';
-const looksLikeGoogleKey = s => /^(?:AIza[\w-]{35}|AQ\.[\w-]{30,}(?:\.[\w-]+)*)$/.test(String(s || '').trim());
+const looksLikeGoogleKey = s => /^(?:AIza[\w-]{35}|AQ\.[A-Za-z0-9._~+/=-]{20,})$/.test(String(s || '').trim());
 
 export class Coach {
     #key = null;

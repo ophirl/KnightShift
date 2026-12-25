@@ -13,6 +13,7 @@ t('finds Claude, Google and GitHub keys', () => {
     assert.equal(findSecret('my key is ' + fake('sk-ant-', 40) + ' ok').kind, 'anthropic');
     assert.equal(findSecret(fake('AIza', 35)).kind, 'google');
     assert.equal(findSecret(fake('AQ.', 50)).kind, 'google');
+    assert.equal(findSecret('AQ.Ab8RN6.short_seg.' + fake('', 25)).kind, 'google');
     assert.equal(findSecret(fake('ghp_', 36)).kind, 'github');
     assert.equal(findSecret(fake('github_pat_', 60)).kind, 'github');
 });
