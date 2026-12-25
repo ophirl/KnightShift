@@ -5,7 +5,7 @@
 const PATTERNS = [
     { kind: 'anthropic', re: /sk-ant-[A-Za-z0-9_-]{20,}/ },
     { kind: 'anthropic', re: /\bsk-[A-Za-z0-9_-]{30,}/ },
-    { kind: 'google', re: /(?:AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z_-]{30,}(?:\.[0-9A-Za-z_-]+)*)/ },
+    { kind: 'google', re: /(?:AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z._~+/=-]{20,})/ },
     { kind: 'github', re: /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})/ },
 ];
 
