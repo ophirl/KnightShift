@@ -22,7 +22,7 @@ import { parseCommands } from '../commands/parser.js';
 import { Speaker, Listener, SpokenTextFilter, splitSentences, speakable, pageSentences, isEcho, isEchoLoose, isEchoFragment, userTail, stripEchoPrefix, restartDelay } from './speech.js';
 
 const GEMINI_KEY_ITEM = 'centichess.geminiKey';
-const looksLikeGoogleKey = s => /^AIza[\w-]{35}$/.test(String(s || '').trim());
+const looksLikeGoogleKey = s => /^(?:AIza[\w-]{35}|AQ\.[\w-]{30,}(?:\.[\w-]+)*)$/.test(String(s || '').trim());
 
 export class Coach {
     #key = null;
@@ -164,7 +164,7 @@ export class Coach {
             const v = String(el.val() || '').trim();
             el.val('');
             if (!v) return this.#status('Paste your Google API key first.', true);
-            if (!looksLikeGoogleKey(v)) return this.#status('That does not look like a Google API key (starts with AIza).', true);
+            if (!looksLikeGoogleKey(v)) return this.#status('That does not look like a Google API key (starts with AQ. or AIza).', true);
             const remember = $('#coach-remember-key').prop('checked');
             this.#applyGoogleKey(v, remember);
             el.trigger('blur');
@@ -192,7 +192,7 @@ export class Coach {
         $('#coach-key').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#coach-use-key').trigger('click'); } });
         $('#coach-key').on('change', () => {
             const v = String($('#coach-key').val() || '').trim();
-            if (v && !looksLikeGoogleKey(v)) this.#status('That does not look like a Google API key (starts with AIza).', true);
+            if (v && !looksLikeGoogleKey(v)) this.#status('That does not look like a Google API key (starts with AQ. or AIza).', true);
         });
         $('#coach-forget-key').on('click', () => {
             this.#endConverse();
