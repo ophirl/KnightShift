@@ -9,7 +9,7 @@ const ta = async (name, fn) => { await fn(); n++; };
 t('prompt', () => {
   const sys = buildSystem('DOSSIER');
   assert.ok(sys[1].text.includes('DOSSIER'));
-  assert.equal(MODEL, 'gemini-2.5-flash');
+  assert.equal(MODEL, 'gemini-3.5-flash-lite');
   assert.match(boardContext({ ply: 6, san: 'Nf3', fen: 'x' }), /ply 6 \(Nf3\); FEN x/);
   assert.match(boardContext({ ply: 66, san: 'Ra5', fen: 'x', label: 'excellent' }), /ply 66 \(Ra5\), labelled "excellent" on the board; FEN x/);
   assert.doesNotMatch(boardContext({ ply: 0, fen: 'x', label: 'best' }), /labelled/);
@@ -60,7 +60,7 @@ await ta('stream ok', async () => {
   const r = await streamMessage({ apiKey: 'AIzaTestKey12345678901234567890123456789', body: { contents: [] }, onText: d => got.push(d), fetchImpl: fakeFetch(200, body, cap) });
   assert.equal(r.text, 'Hello there.'); assert.deepEqual(got, ['Hello ', 'there.']);
   assert.equal(r.stopReason, 'end_turn'); assert.deepEqual(r.usage, { input: 10, cacheRead: 5, cacheWrite: 0, output: 7 });
-  assert.ok(cap.url.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent'));
+  assert.ok(cap.url.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent'));
   assert.equal(cap.init.headers['x-goog-api-key'], 'AIzaTestKey12345678901234567890123456789');
   assert.ok(!cap.url.includes('AIza'));
   assert.ok(!cap.init.body.includes('AIza'));
