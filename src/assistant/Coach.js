@@ -59,6 +59,7 @@ export class Coach {
     #pendingRemember = null;
     #boardReport = '';
     #analyzer = null;
+    #refreshBadge = () => {};
 
     constructor(chessUI) {
         this.#chessUI = chessUI;
@@ -69,6 +70,7 @@ export class Coach {
     }
 
     onGameLoaded() {
+        this.#refreshBadge();
         this.#cancelAll();
         this.#messages = [];
         this.#transcript = [];
@@ -200,8 +202,9 @@ export class Coach {
         const $header = $('.header').first();
         const badge = $('<div id="engine-badge" aria-hidden="true"></div>').appendTo($header.length ? $header : 'body');
         const refreshBadge = () => { try { const t = this.#engineName(); if (badge.text() !== t) badge.text(t); } catch { /* settings not ready */ } };
+        this.#refreshBadge = refreshBadge;
         refreshBadge();
-        setInterval(refreshBadge, 2000);
+        $('#settings-tab').on('change click', () => queueMicrotask(refreshBadge));
         // the rooster's comb and wattles move while the coach is talking (CSS does the moving)
         const avatar = document.getElementById('coach-stage-avatar');
         setInterval(() => {

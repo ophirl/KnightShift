@@ -162,7 +162,7 @@ Talk to an AI coach about the game you just analysed. Everything runs in your br
 - A Content-Security-Policy in `index.html` allows network access only to this site, api.anthropic.com, lichess.org and api.chess.com, and blocks inline scripts.
 - Player names from imported games are escaped before display. `window.centichessApp` is only exposed with `?debug=1`.
 
-**Coach notebook.** The coach has a notebook, `coach-memory/notes.md` in this repository, that it reads at the start of every session (no token needed to read). With a GitHub token it can also add notes (rules you give it, patterns in your play). The file is public, so it is for chess/coaching notes only; the coach is told never to store secrets. Create the token at GitHub, Settings, Developer settings, Fine-grained tokens: only this repository, permission Contents: read and write, short expiry. Like the Anthropic key it lives in tab memory only and is sent only to api.github.com. You can edit or delete notes directly on GitHub.
+**Coach notebook.** When connected with a GitHub token, the coach saves and reads notes in the private repository `ophirl/centichess-notes` (`notes.md`). Without a token it falls back to the read-only `coach-memory/notes.md` file in this repository. Keep notes to chess and coaching only; the coach is told never to store secrets. Create the token at GitHub, Settings, Developer settings, Fine-grained tokens: only `ophirl/centichess-notes`, permission Contents: read and write, short expiry. The token is sent only to api.github.com (kept in tab memory unless you opt in to storing it). You can edit or delete notes directly on GitHub.
 
 Tests: `node tests/assistant.test.mjs`.
 

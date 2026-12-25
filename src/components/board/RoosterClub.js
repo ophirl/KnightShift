@@ -44,8 +44,18 @@ export class RoosterClub {
         RoosterClub.media.addEventListener?.('change', () => RoosterClub.moveCoachExtras());
         document.addEventListener('knightshift:tab', e => RoosterClub.setTab(e.detail?.tab));
         RoosterClub.media.addEventListener?.('change', () => RoosterClub.setTab(RoosterClub.tab));
-        // The engine line is added by the coach after start-up
-        [500, 2000, 5000].forEach(ms => setTimeout(() => RoosterClub.placeBadge(), ms));
+        // The engine line is added to .header by Coach after start-up
+        RoosterClub.placeBadge();
+        const header = document.querySelector('.header');
+        if (!document.getElementById('engine-badge') && header && 'MutationObserver' in window) {
+            const badgeObs = new MutationObserver(() => {
+                if (document.getElementById('engine-badge')) {
+                    RoosterClub.placeBadge();
+                    badgeObs.disconnect();
+                }
+            });
+            badgeObs.observe(header, { childList: true });
+        }
     }
 
     /**
@@ -119,22 +129,12 @@ export class RoosterClub {
         const graph = document.querySelector('.game-graph');
         if (!graph) return;
         const before = graph.parentElement;
-        const home = graphHomeFor(RoosterClub.tab, RoosterClub.media?.matches);
-        if (home === 'board') {
-            const strip = document.getElementById('move-strip');
-            const box = document.querySelector('.chess-container');
-            if (graph.parentElement !== box && box) {
-                if (strip) strip.after(graph); else box.appendChild(graph);
-            }
-            graph.classList.add('on-board');
-        } else {
-            const head = document.querySelector('#summary-tab .eval-card-head');
-            const tab = document.getElementById('summary-tab');
-            if (graph.parentElement !== tab && tab) {
-                if (head) head.after(graph); else tab.prepend(graph);
-            }
-            graph.classList.remove('on-board');
+        const head = document.querySelector('#summary-tab .eval-card-head');
+        const tab = document.getElementById('summary-tab');
+        if (graph.parentElement !== tab && tab) {
+            if (head) head.after(graph); else tab.prepend(graph);
         }
+        graph.classList.remove('on-board');
         // The graph sizes its canvas on a resize: tell it the place changed
         if (graph.parentElement !== before) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
     }

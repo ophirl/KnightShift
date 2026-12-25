@@ -17,7 +17,7 @@ export function repoFromLocation(loc = globalThis.location) {
         const repo = loc.pathname.split('/').filter(Boolean)[0];
         if (m && repo && !repo.includes('.')) return { owner: m[1], repo };
     } catch { /* fall through */ }
-    return { owner: 'ophirl', repo: 'centichess' };
+    return { owner: 'ophirl', repo: 'KnightShift' };
 }
 
 export function validateNote(note) {
