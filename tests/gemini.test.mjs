@@ -40,7 +40,7 @@ const ev = o => `data: ${JSON.stringify(o)}\n\n`;
         onText: d => deltas.push(d),
         fetchImpl: fakeFetch,
     });
-    assert.equal(seenUrl, apiUrl('gemini-2.5-flash'));
+    assert.equal(seenUrl, apiUrl('gemini-3.5-flash-lite'));
     assert.ok(!seenUrl.includes('AIza'), 'key must never appear in URL');
     assert.equal(seenHeaders['x-goog-api-key'], 'AIzaTestKey12345678901234567890123456789');
     assert.equal(res.text, 'Queen to f6 was the mistake.');

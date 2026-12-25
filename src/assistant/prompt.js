@@ -1,6 +1,6 @@
 // Builds what is sent to the model. Pure functions, no browser APIs.
 
-export const MODEL = 'gemini-2.5-flash';
+export const MODEL = 'gemini-3.5-flash-lite';
 export const MAX_HISTORY_MESSAGES = 12;
 
 const RULES = `You are a chess coach sitting beside the person, talking them through a game they played (described in the dossier below). Your words are read aloud and shown in a small speech bubble next to their board.

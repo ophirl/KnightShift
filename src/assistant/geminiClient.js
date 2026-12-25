@@ -2,7 +2,7 @@
 // The API key is passed per call in the x-goog-api-key header (never in the URL)
 // and is never stored or logged here.
 
-export const DEFAULT_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
 export function apiUrl(model = DEFAULT_MODEL) {
     return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
