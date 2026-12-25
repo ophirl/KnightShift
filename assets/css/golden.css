@@ -21,6 +21,8 @@
 /* The evaluation bar: flat under the board (RoosterClub.placeEvalBar), before and after the key is in (owner 2026-12-24: the board must not change size when the key goes in). White
    fills from the left (from the right when the board is flipped). The bar itself is the upright one, turned. */
 .eval-bar-container { display: none !important; }
+body { --rc-card-w: calc(var(--board-size) + 3px); }
+.chess-box { border-radius: 14px; box-shadow: 0 3px 0 var(--rc-lip); }
 body[data-tab="coach"] .chess-container > .eval-bar-container.under-board {
     display: block !important; position: relative; flex: none; container-type: inline-size;
     align-self: center; width: var(--board-size) !important; height: 16px !important; margin: var(--s2) auto 0; overflow: hidden; border-radius: 6px;
