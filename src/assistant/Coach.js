@@ -549,6 +549,7 @@ export class Coach {
         const node = ui.moveTree.currentNode;
         const idx = ui.moveTree.getNodeIndex(node);
         const ctx = { ply: idx, san: node.san, fen: node.move?.after || node.fen || ui.board.fen() };
+        if (idx > 0 && typeof node.classification === 'string' && node.classification) ctx.label = node.classification;
         if (idx === -1) { // a side line: tell the coach which game move it branches from and the moves shown
             const sans = []; let n = node, guard = 0;
             while (n && ui.moveTree.getNodeIndex(n) === -1 && guard++ < 60) { sans.unshift(n.san); n = ui.moveTree.nodeMap.get(n.parentId); }
