@@ -371,7 +371,6 @@ export class Coach {
     // (it waits until it has finished speaking, so it never hears itself). Tap again to end it.
     // It also ends by itself after 3 minutes without hearing anything.
     #toggleMic() {
-        this.#speaker.unlock();   // a tap: lets the phone play the natural voice later
         if (this.#converse) { this.#endConverse(); this.#status('Conversation ended. Tap the mic to talk again.'); return; }
         this.#converse = true;
         this.#startFails = 0;
@@ -499,7 +498,6 @@ export class Coach {
     }
 
     #sendTyped() {
-        this.#speaker.unlock();
         const v = String($('#coach-text').val() || '').trim();
         if (!v) return;
         $('#coach-text').val('');
