@@ -4,10 +4,10 @@
 /* Games */
 .three-tag-layout .tag:not(:first-child) svg { display: none !important; }
 .search-bar .dropdown { display: none !important; }
-.search-bar { flex-wrap: wrap; height: auto !important; gap: 8px; padding-bottom: 8px; }
+#games-tab .search-bar { flex-wrap: wrap; height: auto !important; gap: 10px; padding: 10px !important; }
 .search-bar .search-field { flex: 1 0 100%; min-height: 48px; }
 .search-bar .button-actions { flex: 1 0 100%; }
-#search-btn { width: 100% !important; min-height: 48px; background: var(--rc-blue) !important; color: var(--ah-on-lamp) !important; border-radius: 10px !important; }
+#search-btn { width: 100% !important; min-height: 48px; background: var(--rc-blue-grad, var(--rc-blue)) !important; color: var(--ah-on-lamp) !important; border: var(--rc-w) solid var(--rc-blue-edge, var(--rc-ink)) !important; border-radius: var(--rc-wob-sm) !important; box-shadow: var(--rc-blue-shade) !important; }
 #search-btn svg { display: none; }
 #search-btn::after { content: 'Find my games'; font-weight: 700; font-size: 16px; }
 .games-list .load-more-container { display: none !important; }
@@ -22,13 +22,14 @@
    fills from the left (from the right when the board is flipped). The bar itself is the upright one, turned. */
 .eval-bar-container { display: none !important; }
 body { --rc-card-w: calc(var(--board-size) + 3px); }
-.chess-box { border-radius: 14px; box-shadow: 0 3px 0 var(--rc-lip); }
+.chess-box { border-radius: 12px; box-shadow: 0 3px 0 var(--rc-lip), 0 8px 20px -8px rgba(35, 38, 47, 0.18); }
 body[data-tab="coach"] .chess-container > .eval-bar-container.under-board {
     display: block !important; position: relative; flex: none; container-type: inline-size;
-    align-self: center; width: var(--board-size) !important; height: 16px !important; margin: var(--s2) auto 0; overflow: hidden; border-radius: 6px;
+    align-self: center; width: var(--board-size) !important; height: 14px !important; margin: var(--s2) auto 0; overflow: hidden;
+    border-radius: 999px; border: 1px solid var(--rc-ink); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 .chess-container > .eval-bar-container.under-board .eval-bar {
-    position: absolute; inset: auto; left: 50%; top: 50%; width: 16px !important; height: 100cqw !important;
+    position: absolute; inset: auto; left: 50%; top: 50%; width: 14px !important; height: 100cqw !important;
     max-height: none; transform: translate(-50%, -50%) rotate(-90deg) !important;
 }
 .chess-container > .eval-bar-container.under-board .eval-bar.flipped { transform: translate(-50%, -50%) rotate(90deg) !important; }
