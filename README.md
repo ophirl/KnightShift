@@ -100,7 +100,7 @@ Please feel free to submit pull requests or open issues.
 
 ## AI analysis layer (this fork)
 
-This fork adds three things on top of Centichess. Everything runs in the browser; there is no server, no account and no API key.
+This fork adds three things on top of Centichess. Everything runs in the browser; there is no server and no account, and these three need no API key.
 
 ### 1. Facts for every position
 After a game is analysed, `src/analysis/facts.js` measures each position: mobility, hanging pieces (static exchange evaluation), pawn structure (isolated, doubled, passed, backward, connected, islands), king safety, check and capture flags, material, opening (from the bundled ECO table), phase boundaries, the top 3 engine moves, and what changed at each big swing. These are measurements only, with no scores or opinions. The exact definitions are in the comment at the top of `facts.js`. See them for the current position in the **Moves** tab.
@@ -132,7 +132,7 @@ Upload the folder as it is to any static host. There is no build step.
 - **Netlify / Cloudflare Pages:** drag the folder in, or connect the repository.
 - **Locally:** `python3 -m http.server 8000` in this folder, then open http://localhost:8000. Opening `index.html` directly from disk does not work because browsers block ES modules on `file://`.
 
-Analysing a pasted PGN makes no network requests (checked with all outside access blocked). Only the optional Lichess and Chess.com game loaders contact other sites.
+Analysing a game asks the Lichess cloud about its positions (only the board position is sent). Turn off **Online engine** in Settings to analyse on the device only. The Lichess and Chess.com game loaders, the coach and the transcript storage also contact other sites.
 
 The default Stockfish 17 Lite build needs a server setting that plain static hosts cannot give, so on such hosts the app automatically uses the single-thread Stockfish 17 build that is included in `src/engines/stockfish/`.
 
@@ -153,16 +153,17 @@ Centichess is CC0 (public domain). `libs/chess.js` keeps its BSD licence notice.
 Talk to an AI coach about the game you just analysed. Everything runs in your browser; there is no server.
 
 - Tap **Tap to talk**, ask a question. Your speech is turned into text by the browser (Chrome on Android sends the audio to Google for this). You can also type.
-- The question, the game dossier and the position you are looking at are sent **directly to the Anthropic API** (model `claude-sonnet-5-5`). The reply is shown, spoken aloud, and any ```viewer block in it is applied to the board (arrows, highlights, `show N`) and not read out.
-- The coach can also run the in-browser Stockfish on any line it wants to check (an `evaluate_position` tool, at most a few calls per question). Only the moves/position it asks about are analysed locally; nothing extra leaves your browser except the tool result sent back to Anthropic.
-- You need your own Anthropic API key (console.anthropic.com; separate from a claude.ai subscription). Use a dedicated key with a low spend limit.
+- The question, the game dossier (including the PGN), the position you are looking at and any coach notes are sent **directly to the Google Gemini API**. The reply is shown, spoken aloud by the browser's own voice, and any ```viewer block in it is applied to the board (arrows, highlights, `show N`) and not read out.
+- The coach can also check positions, measured facts and the opening book. These tools run in your browser (the engine check may ask the Lichess cloud about the position); their results are sent back to Gemini.
+- You need your own Google Gemini API key. Use a dedicated key with a low spend limit.
 
 **Key safety**
-- The key is kept in memory of the open tab only. It is never written to localStorage, cookies, the URL, the dossier or any log, and it is only sent to `https://api.anthropic.com`. Reloading the page or pressing **Forget key** removes it.
-- A Content-Security-Policy in `index.html` allows network access only to this site, api.anthropic.com, lichess.org and api.chess.com, and blocks inline scripts.
+- With **Remember key on this phone** ticked (the default), the key is stored unencrypted in this browser's localStorage. Unticked, it stays in the memory of the open tab only. **Forget key** removes it.
+- The key is never put in the URL, the dossier or any log, and is sent only to `https://generativelanguage.googleapis.com`.
+- A Content-Security-Policy in `index.html` allows network access only to this site, generativelanguage.googleapis.com, api.github.com, lichess.org and api.chess.com, and blocks inline scripts.
 - Player names from imported games are escaped before display. `window.centichessApp` is only exposed with `?debug=1`.
 
-**Coach notebook.** When connected with a GitHub token, the coach saves and reads notes in the private repository `ophirl/centichess-notes` (`notes.md`). Without a token it falls back to the read-only `coach-memory/notes.md` file in this repository. Keep notes to chess and coaching only; the coach is told never to store secrets. Create the token at GitHub, Settings, Developer settings, Fine-grained tokens: only `ophirl/centichess-notes`, permission Contents: read and write, short expiry. The token is sent only to api.github.com (kept in tab memory unless you opt in to storing it). You can edit or delete notes directly on GitHub.
+**Coach notebook.** When connected with a GitHub token, the coach reads notes from, and **Save transcript** saves conversations to, the private repository `ophirl/centichess-notes` (`notes.md`). Without a token it falls back to the read-only `coach-memory/notes.md` file in this repository. Keep notes to chess and coaching only; the coach is told never to store secrets. Create the token at GitHub, Settings, Developer settings, Fine-grained tokens: only `ophirl/centichess-notes`, permission Contents: read and write, short expiry. The token is sent only to api.github.com (kept in tab memory unless you opt in to storing it). You can edit or delete notes directly on GitHub.
 
 Tests: `node tests/assistant.test.mjs`.
 

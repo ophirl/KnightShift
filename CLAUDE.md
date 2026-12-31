@@ -25,14 +25,14 @@ Live: GitHub Pages from `main`.
 
 ## Workflow
 - One topic per branch `claude/<topic>`; commit with the Co-Authored-By and Claude-Session trailers.
-- Opening a PR makes it live: `.github/workflows/auto-merge.yml` merges PRs whose head commit author
-  is `noreply@anthropic.com`. Always tell the owner and tell them to reload the page twice.
+- The owner merges PRs, and merging to `main` makes a change live. The auto-merge workflow's trigger was switched off in
+  PR #197 (2026-12-25). After a merge, tell the owner to reload the page twice.
 - Before shipping, read the code you touch and judge whether it could break something that works now.
 - Coach transcripts are in the private repo `ophirl/centichess-notes` (`reports/`, ledger
   `processed.json`). Process them with the skill in `.claude/skills/process-reports/SKILL.md`.
   Never delete transcripts unless asked.
 - Update `docs/` when behaviour, architecture or a decision changes (see index below).
-- The auto-merge workflow merges only after the CI checks (Unit and engine tests, Browser tests, Lint) are green; GitHub branch protection could not be set from here. Never merge by hand around a red check. A bug fix needs a test that fails without it (PR template).
+- A GitHub ruleset on `main` requires the CI checks (Unit and engine tests, Browser tests, Lint) to be green. Never merge by hand around a red check. A bug fix needs a test that fails without it (PR template).
 
 ## Hard rules
 - Google Gemini API key: page memory by default, or `localStorage['centichess.geminiKey']` when "Remember key on this phone" is ticked; never in URL, DOM after entry, or logs; sent only to `generativelanguage.googleapis.com` in the `x-goog-api-key` header.
@@ -45,7 +45,7 @@ Live: GitHub Pages from `main`.
 - After each unit of work: run the unit tests, then commit. Do not batch commits at the end.
 - When an approach fails, add one line under "Failed approaches" in `docs/open-items.md` (what was tried, why it failed) so the next session does not repeat it. Remove a line when it no longer applies.
 - `.claude/settings.json` has a Stop hook that runs the unit tests and blocks finishing while they fail.
-- Open PRs ready for review (not drafts): the auto-merge workflow merges them, as the owner asked ("always auto merge", 2026-12-18). Say so each time and tell the owner to reload the page twice. Use a draft only when the owner asks to review first.
+- Open PRs ready for review (not drafts) and tell the owner that they need to merge. Use a draft only when the owner asks to review first.
 
 ## Working with the owner
 Not a developer: plain language, exact phone steps, short answers. Often talks through a separate voice
@@ -56,6 +56,8 @@ Say what you did not verify (for example "not tried on a phone").
 - `docs/architecture.md`: modules and the data flow of a coach turn
 - `docs/decisions.md`: decisions and why
 - `docs/open-items.md`: unfinished or unverified work
+- `docs/improvement-plan.md`: ordered steps to better structure, with reasons (not imported; read it before refactoring)
+- `docs/adr/`: one page per structural decision (not imported; read them before changing what depends on what)
 - `docs/changelog.md`: history of merged PRs (not imported; read it when needed)
 
 @docs/architecture.md

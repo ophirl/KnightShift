@@ -57,8 +57,8 @@ outcomes in your report so nothing is lost.
      engine facts, no live coach).
    - Keep every saved transcript; never delete reports unless the user asks. Prefer an `archive/`
      folder to deleting if asked to tidy up.
-   - Commit with the usual trailers, push, and open a PR (a PR from a `noreply@anthropic.com`
-     commit auto-merges, so it goes live: say so).
+   - Commit with the usual trailers, push, and open a PR. The owner merges it; merging makes
+     it live (auto-merge has been off since PR #197).
    - Record the report in the ledger straight away with its outcome and PR numbers, even when
      the outcome is "no-action", so it is not looked at again.
 4. **Report to the user** in plain, short language: how many reports found, how many were new,
