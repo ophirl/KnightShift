@@ -6,6 +6,7 @@ import { Engine } from "./Engine.js";
 import { onlineEval } from "./OnlineEval.js";
 import { evalCache, cacheKey } from "./EvalCache.js";
 import { buildGameFacts } from "../analysis/facts.js";
+import { isNormalStart, moveAt } from "../utils/startPosition.js";
 import { gameAccuracy, reportAccuracy, averageCpl, estimateElo } from "../classification/gameScore.js";
 
 
@@ -251,6 +252,25 @@ export class MoveEvaluator {
         });
     }
 
+    /** The position a game starts from, with its engine lines: known for the normal one, searched for a set-up one. */
+    static async evaluateStart(fen, settings = {}) {
+        if (isNormalStart(fen)) return MoveEvaluator.startPositionEvaluation;
+        const depth = settings.engineDepth || 14;
+        const engineType = settings.engineType || 'stockfish-17-lite';
+        const key = cacheKey(fen, { engineType, depth, online: onlineEval.enabled });
+        const cached = settings.noCache ? null : evalCache.get(key);
+        if (cached) return { fen, lines: cached.lines, engine: cached.engine };
+        const engine = new Engine({ engineType });
+        try {
+            const lines = await engine.evaluate(fen, depth) || [];
+            if (!settings.noCache && lines.length) { evalCache.set(key, lines, engine.engine.name); evalCache.save(); }
+            return { fen, lines, engine: engine.engine.name };
+        } catch (error) {
+            console.error("Error evaluating the start position:", error);
+            return { fen, lines: [], engine: "Failed Evaluation" };
+        } finally { engine.terminate(); }
+    }
+
     /**
      * Analyzes a chess game and assigns move classifications
      * @param {Object} game - game object
@@ -263,7 +283,9 @@ export class MoveEvaluator {
         // Get the move list and reset to starting position
         chess.loadPgn(game.pgn);
         const history = chess.history();
-        chess.reset();
+        chess.reset();   // back to where the game starts: the [FEN] position when the PGN has one
+        const startFen = chess.fen();
+        const normalStart = isNormalStart(startFen);
 
         if (history.length === 0) {
             return {
@@ -279,18 +301,24 @@ export class MoveEvaluator {
             }
         }
 
+        const start = await MoveEvaluator.evaluateStart(startFen, settings);
         const moves = await MoveEvaluator.batchEvaluateMoves(chess, history, (progress) => {
             if (progressCallback) progressCallback(progress);
         }, settings);
 
         // Loop through moves and assign classifications
-        moves[0].classification = Classification.THEORY;
-        moves[0].graph = 50; // 0.0 eval is 50% eval bar basically
+        if (normalStart) {
+            moves[0].classification = Classification.THEORY;
+            moves[0].graph = 50; // 0.0 eval is 50% eval bar basically
+        } else {
+            // a set-up position has no opening theory: its first move is judged like any other
+            MoveClassifier.classifyMove(moves[0], start, []);
+        }
         for (let i = 1; i < moves.length; i++) {
             const move = moves[i];
             const previous = moves[i - 1];
             // Up to and including this move: a move is theory only if the line with it is in the book
-            const movesUpToCurrent = moves.slice(0, i + 1).map(m => m.move);
+            const movesUpToCurrent = normalStart ? moves.slice(0, i + 1).map(m => m.move) : [];
 
             MoveClassifier.classifyMove(move, previous, movesUpToCurrent);
         }
@@ -300,7 +328,7 @@ export class MoveEvaluator {
         // Calculate accuracy
         const whiteMoves = moves.filter(move => move.fen.includes(' b '));
         const blackMoves = moves.filter(move => move.fen.includes(' w '));
-        const { white: whiteAccuracy, black: blackAccuracy } = reportAccuracy(moves, MoveEvaluator.startPositionEvaluation.lines);
+        const { white: whiteAccuracy, black: blackAccuracy } = reportAccuracy(moves, start.lines, moveAt(startFen).white);
 
         // Calculate counts of each classification type
         const whiteCounts = whiteMoves.reduce((counts, move) => {
@@ -316,7 +344,7 @@ export class MoveEvaluator {
         const whiteCpl = averageCpl(whiteMoves);
         const blackCpl = averageCpl(blackMoves);
 
-        const phases = GamePhase.getPhases(moves.map(m => m.move));
+        const phases = GamePhase.getPhases(moves.map(m => m.move), startFen);
         const hasEndgame = phases[1] !== undefined;
         
         // Helper function to calculate accuracy for a set of moves
@@ -370,7 +398,8 @@ export class MoveEvaluator {
         try {
             facts = buildGameFacts({
                 sans: moves.map(m => m.move),
-                lines: [MoveEvaluator.startPositionEvaluation.lines, ...moves.map(m => m.lines)],
+                lines: [start.lines, ...moves.map(m => m.lines)],
+                startFen,
             });
         } catch (error) {
             console.error("Fact layer failed:", error);
@@ -378,6 +407,7 @@ export class MoveEvaluator {
 
         return {
             facts,
+            start,
             white: {
                 accuracy: whiteAccuracy,
                 counts: whiteCounts,
@@ -397,33 +427,13 @@ export class MoveEvaluator {
      * Updates move tree nodes with classifications from analyzed moves
      * @param {MoveTree} moveTree - The move tree object
      * @param {Array} moves - Array of evaluated moves with classifications
-     * @param {string} pgn - PGN string of the game
      */
-    static applyClassificationsToMoveTree(moveTree, moves, pgn) {
-        const game = new Chess();
-        
-        game.loadPgn(pgn);
-        const history = game.history({ verbose: true });
-        game.reset();
-        
-        // Apply classifications to move tree nodes
-        for (let i = 0; i < moves.length; i++) {
-            if (i < history.length) {
-                const move = history[i];
-                const moveId = `move_${Math.ceil((i+1)/2)}_${i % 2 === 0 ? 'w' : 'b'}_${move.san.replace('+', 'check').replace('#', 'mate')}`;
-                moveTree.updateClassification(moveId, moves[i]);
-                
-                // Also store the evaluation score and type in the node
-                const node = moveTree.nodeMap.get(moveId);
-                if (node && moves[i].lines && moves[i].lines.length > 0) {
-                    const topLine = moves[i].lines.find(line => line.id === 1);
-                    if (topLine) {
-                        node.evalScore = topLine.score;
-                        node.evalType = topLine.type || 'cp';
-                    }
-                }
-            }
-        }
+    static applyClassificationsToMoveTree(moveTree, moves) {
+        // mainline[0] is the start position, so move i is mainline[i + 1]
+        moves.forEach((move, i) => {
+            const node = moveTree.mainline[i + 1];
+            if (node) moveTree.updateClassification(node.id, move);
+        });
         
         return moveTree;
     }

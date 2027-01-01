@@ -3,13 +3,13 @@ import { Chess } from '../../libs/chess.js';
 export class GamePhase {
     constructor() {}
 
-    static getPhases(moves) {
+    static getPhases(moves, startFen) {
         if (!moves || moves.length === 0) {
             return [];
         }
 
         const phases = [];
-        const chess = new Chess();
+        const chess = new Chess(startFen);
         
         // Track phase changes
         let currentPhase = 'opening';

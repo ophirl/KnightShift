@@ -1,3 +1,4 @@
+import { START_FEN, moveAt } from '../../utils/startPosition.js';
 import { Chess } from "./../../../libs/chess.js";
 import { Classification } from "../../classification/MoveClassifier.js";
 
@@ -101,6 +102,8 @@ export class MoveTree {
         // Extract clock annotations before PGN parsing
         const clockData = this.extractClockAnnotations(pgn);
         
+        // chess.js keeps the set-up position of the last game, which would make a normal game unreadable
+        chessInstance.load(START_FEN);
         chessInstance.loadPgn(pgn);
         const history = chessInstance.history({ verbose: true });
         chessInstance.reset();
@@ -110,7 +113,7 @@ export class MoveTree {
         this.currentNode = this.mainline[0];
         this.currentIndex = 0;
         
-        let moveNumber = 1, isWhiteTurn = true;
+        let { number: moveNumber, white: isWhiteTurn } = moveAt(chessInstance.fen());
         
         for (const [index, move] of history.entries()) {
             const nodeId = `move_${moveNumber}_${isWhiteTurn ? 'w' : 'b'}_${move.san.replace(/[+#]/g, m => m === '+' ? 'check' : 'mate')}`;

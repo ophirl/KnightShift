@@ -30,12 +30,12 @@
 
 import { Chess } from '../../libs/chess.js';
 import { GamePhase } from '../classification/GamePhase.js';
+import { START_FEN, isNormalStart } from '../utils/startPosition.js';
 import { chessOpeningTree } from '../data/openings.js';
 import { evalForPosition, candidatesFromLines, moverLossCp } from './evals.js';
 
 const FILES = 'abcdefgh';
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
-const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const NAME = { w: 'white', b: 'black' };
 const OTHER = { w: 'b', b: 'w' };
 
@@ -296,9 +296,9 @@ export function identifyOpening(sans) {
 }
 
 /** Phase boundaries, reusing Centichess's own GamePhase detector. */
-export function phaseBoundaries(sans) {
+export function phaseBoundaries(sans, startFen = START_FEN) {
     let phases = [];
-    try { phases = GamePhase.getPhases(sans); } catch (e) { phases = []; }
+    try { phases = GamePhase.getPhases(sans, startFen); } catch (e) { phases = []; }
     const mid = phases.find(p => p.phase === 'middlegame');
     const end = phases.find(p => p.phase === 'endgame');
     // GamePhase reports the first ply of the new phase; "end ply" = the ply before it.
@@ -363,8 +363,8 @@ function diffFacts(prev, cur, mover, lossCp) {
  * @param {number}   [args.threshold=100] eval drop (cp) that triggers change_from_prev
  * @returns {{opening, phases, plies}}
  */
-export function buildGameFacts({ sans, lines = [], threshold = 100 }) {
-    const chess = new Chess();
+export function buildGameFacts({ sans, lines = [], threshold = 100, startFen = START_FEN }) {
+    const chess = new Chess(startFen);
     const plies = [];
 
     const addPly = (ply, move) => {
@@ -398,8 +398,9 @@ export function buildGameFacts({ sans, lines = [], threshold = 100 }) {
 
     const usedSans = plies.slice(1).map(p => p.move_san);
     return {
-        opening: identifyOpening(usedSans),
-        phases: phaseBoundaries(usedSans),
+        // the opening table starts from the normal position, so it says nothing about a set-up one
+        opening: identifyOpening(isNormalStart(startFen) ? usedSans : []),
+        phases: phaseBoundaries(usedSans, startFen),
         plies,
     };
 }

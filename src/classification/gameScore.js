@@ -45,14 +45,14 @@ export function winDropAccuracy(before, after, decay = ACCURACY_DECAY) {
 
 /**
  * Both players' accuracy (0..1) from the White-view chance of winning before the game and after each ply.
- * wins[0] is the start position, wins[i] the position after ply i. White moved on odd i.
+ * wins[0] is the start position, wins[i] the position after ply i. White moved on odd i, unless Black moved first.
  * Returns { white, black }; a side with no moves gets 0.
  */
-export function accuracyFromWinPercents(wins, decay = ACCURACY_DECAY) {
+export function accuracyFromWinPercents(wins, decay = ACCURACY_DECAY, whiteFirst = true) {
     const result = { white: 0, black: 0 };
     const sums = { white: [0, 0], black: [0, 0] };
     for (let i = 0; i < wins.length - 1; i++) {
-        const whiteMoved = i % 2 === 0;
+        const whiteMoved = (i % 2 === 0) === whiteFirst;
         const before = whiteMoved ? wins[i] : 100 - wins[i];
         const after = whiteMoved ? wins[i + 1] : 100 - wins[i + 1];
         const side = sums[whiteMoved ? 'white' : 'black'];
@@ -67,13 +67,14 @@ export function accuracyFromWinPercents(wins, decay = ACCURACY_DECAY) {
  * Report accuracy for both players from the analysed moves (each with engine `lines`, best line id 1, scores from
  * White's view) and the start position's lines. Falls back to the plain average when the moves have no lines.
  */
-export function reportAccuracy(moves, startLines) {
+export function reportAccuracy(moves, startLines, whiteFirst = true) {
     if (!moves || moves.length === 0) return { white: 0, black: 0 };
+    const byWhite = i => (i % 2 === 0) === whiteFirst;
     const best = lines => (lines || []).find(l => l.id === 1) || null;
     if (!moves.some(m => best(m.lines))) {
         return {
-            white: gameAccuracy(moves.filter((m, i) => i % 2 === 0)),
-            black: gameAccuracy(moves.filter((m, i) => i % 2 === 1)),
+            white: gameAccuracy(moves.filter((m, i) => byWhite(i))),
+            black: gameAccuracy(moves.filter((m, i) => !byWhite(i))),
         };
     }
     const start = best(startLines);
@@ -82,9 +83,9 @@ export function reportAccuracy(moves, startLines) {
         const line = best(m.lines);
         // no engine line after mate (the mover has won), stalemate or an unreadable position (even)
         const san = typeof m.move === 'string' ? m.move : (m.move?.san || '');
-        wins.push(line ? whiteWinPercent(line) : san.includes('#') ? (i % 2 === 0 ? 100 : 0) : 50);
+        wins.push(line ? whiteWinPercent(line) : san.includes('#') ? (byWhite(i) ? 100 : 0) : 50);
     });
-    return accuracyFromWinPercents(wins);
+    return accuracyFromWinPercents(wins, ACCURACY_DECAY, whiteFirst);
 }
 
 /** Average centipawn loss; moves without a usable number count as 0, negative losses as 0. */

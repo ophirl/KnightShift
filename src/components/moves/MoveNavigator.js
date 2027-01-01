@@ -118,7 +118,10 @@ export class MoveNavigator {
             (node, resultFen, prevFen) => this.queueMoveForEvaluation(node, resultFen, prevFen)
         );
 
-        GameGraph.updateCurrentMoveNumber(node.moveNumber);
+        // the graph counts from its own first move; a set-up game may start at move 30
+        const first = Math.floor(this.chessUI.moveTree.mainline[1]?.moveNumber ?? 1);
+        const blackFirst = this.chessUI.moveTree.mainline[1]?.move?.color === 'b' ? 0.5 : 0;
+        GameGraph.updateCurrentMoveNumber(node.moveNumber - first - blackFirst + 1);
         
         // Update clocks
         Clock.updateFromMoveTree(this.chessUI.moveTree, this.chessUI.board.flipped, this.chessUI.game?.pgn);
@@ -200,13 +203,14 @@ export class MoveNavigator {
 
     handleRestart() {
         if (this.autoplayTimer) this.stopAutoplay();
-        this.chessUI.board.fen();
+        const root = this.chessUI.moveTree.mainline[0];
+        this.chessUI.board.fen(root.fen || undefined);
 
         this.chessUI.moveTree.navigateTo('root');
         this.chessUI.moveTree.updateCurrentMove('root');
 
         GameGraph.updateCurrentMoveNumber(0);
-        EvaluationBar.updateEvaluationBar();
+        EvaluationBar.updateEvaluationBar(root.evalScore !== undefined ? root : undefined);
         PositionFacts.render(this.chessUI.facts || null, this.chessUI.facts ? 0 : -1);
         EngineLines.updateEngineLines(
             this.chessUI.moveTree.currentNode, 

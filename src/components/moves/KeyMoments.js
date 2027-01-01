@@ -1,3 +1,4 @@
+import { moveAt } from '../../utils/startPosition.js';
 import { Classification } from "../../classification/MoveClassifier.js";
 
 // Move types worth jumping to. Reads the classification already stored on each node.
@@ -30,10 +31,11 @@ export class KeyMoments {
         const out = [];
         moveTree.mainline.forEach((n, i) => {
             if (!i || !n.classification || !KEY_TYPES.includes(n.classification)) return;
+            const at = n.move?.before ? moveAt(n.move.before) : { number: Math.ceil(i / 2), white: i % 2 === 1 };
             out.push({
                 index: i,
-                moveNo: Math.ceil(i / 2),
-                side: i % 2 ? 'white' : 'black',
+                moveNo: at.number,
+                side: at.white ? 'white' : 'black',
                 san: n.san || '',
                 type: n.classification,
                 mark: marks[n.classification],
