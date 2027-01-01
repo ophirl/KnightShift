@@ -296,8 +296,7 @@ export class MoveAnnotator {
             const move = moves[i];
             
             // Is this move from the user's perspective?
-            let userPerspective = i % 2 != 0;
-            if (isWhite) userPerspective = !userPerspective;
+            const userPerspective = move.fen.includes(' b ') === isWhite;   // Black to move now: White played it
 
             move.comment = this.annotateMove(move, moves, userPerspective);
         }

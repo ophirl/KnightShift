@@ -3,6 +3,7 @@
 //   (b) a self-contained Markdown document an AI chat can read cold.
 // No DOM or network use here, so it can run (and be tested) anywhere.
 
+import { moveAt, isNormalStart } from '../utils/startPosition.js';
 import { Chess } from '../../libs/chess.js';
 import { dossierSchema } from './dossierSchema.js';
 import { validateAgainstSchema } from './jsonSchemaLite.js';
@@ -56,7 +57,7 @@ function buildSwings(plies, userSide) {
         const prev = plies[i - 1];
         swings.push({
             ply: cur.ply,
-            move_number: Math.ceil(cur.ply / 2),
+            move_number: moveAt(prev.fen).number,
             side: c.mover,
             move_san: cur.move_san,
             eval_before: simpleEval(prev.eval),
@@ -150,15 +151,14 @@ const pawns = cp => (cp / 100).toFixed(2);
 const lossText = cp => (cp >= 5000 ? 'a forced mate was allowed or missed (not measured in pawns)' : `${pawns(cp)} pawns`);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
-function moveLabel(plyNumber, side, san) {
-    const n = Math.ceil(plyNumber / 2);
-    return side === 'white' ? `${n}. ${san}` : `${n}... ${san}`;
+function moveLabel(s) {
+    return `${s.move_number}${s.side === 'white' ? '.' : '...'} ${s.move_san}`;
 }
 
 function swingLine(s, plies) {
     const c = plies[s.ply].change_from_prev;
     const who = s.is_user_move ? ' (your move)' : '';
-    let out = `- **${moveLabel(s.ply, s.side, s.move_san)}**${who} [ply ${s.ply}]: eval ${fmtEval(s.eval_before)} -> ${fmtEval(s.eval_after)}, `
+    let out = `- **${moveLabel(s)}**${who} [ply ${s.ply}]: eval ${fmtEval(s.eval_before)} -> ${fmtEval(s.eval_after)}, `
         + `loss: ${lossText(s.loss_cp)}. Best instead: ${s.engine_preferred_san || 'n/a'}.`;
     out += `\n  - Position before the move: \`${s.fen_before}\``;
     if (c) {
@@ -178,12 +178,13 @@ function swingLine(s, plies) {
 function moveListLines(d) {
     const lines = [];
     const moves = d.plies.slice(1);
-    for (let i = 0; i < moves.length; i += 2) {
-        const w = moves[i], b = moves[i + 1];
-        let line = `${Math.ceil(w.ply / 2)}. ${w.move_san} (${fmtEval(w.eval)})`;
-        if (b) line += `  ${b.move_san} (${fmtEval(b.eval)})`;
-        lines.push(line);
-    }
+    moves.forEach((m, i) => {
+        const { number, white } = moveAt(d.plies[i].fen);
+        const text = `${m.move_san} (${fmtEval(m.eval)})`;
+        if (white) lines.push(`${number}. ${text}`);
+        else if (i === 0) lines.push(`${number}... ${text}`);   // a set-up position with Black to move
+        else lines[lines.length - 1] += `  ${text}`;
+    });
     return lines;
 }
 
@@ -217,7 +218,7 @@ export function dossierToMarkdown(d, { verbose = false } = {}) {
     out.push(`- **Time control:** ${h.TimeControl || 'unknown'}`);
     out.push(`- **Date:** ${h.Date || 'unknown'}`);
     if (h.Event) out.push(`- **Event:** ${h.Event}${h.Site ? ` (${h.Site})` : ''}`);
-    out.push(`- **Opening:** ${d.opening.name ? `${d.opening.eco} ${d.opening.name} (matched through ply ${d.opening.ply_reached})` : 'not found in the ECO table'}`);
+    out.push(`- **Opening:** ${d.opening.name ? `${d.opening.eco} ${d.opening.name} (matched through ply ${d.opening.ply_reached})` : isNormalStart(d.plies[0].fen) ? 'not found in the ECO table' : 'none, the game starts from a set-up position'}`);
     out.push(`- **The person asking about this game played:** ${d.game.user_side ? cap(d.game.user_side) : 'not stated'}`);
     out.push('');
 
@@ -235,7 +236,7 @@ export function dossierToMarkdown(d, { verbose = false } = {}) {
     if (top.length) {
         out.push('- Top swings:');
         for (const s of top) {
-            out.push(`  - ${moveLabel(s.ply, s.side, s.move_san)}${s.is_user_move ? ' (your move)' : ''}: ${fmtEval(s.eval_before)} -> ${fmtEval(s.eval_after)}, loss: ${lossText(s.loss_cp)} (best instead: ${s.engine_preferred_san || 'n/a'})`);
+            out.push(`  - ${moveLabel(s)}${s.is_user_move ? ' (your move)' : ''}: ${fmtEval(s.eval_before)} -> ${fmtEval(s.eval_after)}, loss: ${lossText(s.loss_cp)} (best instead: ${s.engine_preferred_san || 'n/a'})`);
         }
     } else {
         out.push('- No swings of that size.');
@@ -280,7 +281,7 @@ export function dossierToMarkdown(d, { verbose = false } = {}) {
     out.push('- **King safety:** pawn shield = of the three files around the king, how many have a friendly pawn 1-2 ranks in front of it; open files = those files with no pawns at all; semi-open = no friendly pawn but an enemy pawn; attackers/defenders = distinct enemy/friendly non-king pieces attacking/guarding any square in the king\'s square or its neighbours.');
     out.push('- A forced mate is treated as roughly +/-100 pawns only when computing the size of a swing.');
     out.push('', '## Optional: pointing at the board', '');
-    out.push('If it helps to show the person something on their board, end your reply with commands in ONE code block, one per line. They paste the block into the app\'s "Viewer commands" box. Plies are numbered as in the tables above (ply 1 = White\'s first move, 0 = start position).', '');
+    out.push('If it helps to show the person something on their board, end your reply with commands in ONE code block, one per line. They paste the block into the app\'s "Viewer commands" box. Plies are numbered as in the tables above (ply 1 = ' + (moveAt(plies[0].fen).white ? 'White' : 'Black') + '\'s first move, 0 = start position).', '');
     out.push('```');
     out.push('show 10. e6               position after White\'s 10th move (10... for Black\'s)');
     out.push('show before 10. e6        position that move was played from');

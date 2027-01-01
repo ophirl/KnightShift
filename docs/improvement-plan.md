@@ -7,7 +7,7 @@ behaviour change, so that if something breaks you know which one caused it.
 
 | # | Step | Why now | Done when |
 |---|---|---|---|
-| 1 | Analyse games that start from a set-up position. `GamePhase.getPhases` and `buildGameFacts` replay the moves from the normal start position | Their moves are often illegal from there, so both functions stop with an error (checked 2026-12-31 with a small king-and-pawn game). A review that fails comes before everything else | A test with a `[FEN]` game fails before the fix and passes after |
+| 1 | **Done 2027-01-01.** Analyse games that start from a set-up position | They stopped with an error. The cause was in several places that assumed "White moves first, from the normal position"; they now read the position (`src/utils/startPosition.js`) | `tests/setupposition.test.mjs`: 68 set-up games cut from the 34 reviewed games get the same review as in the whole game |
 | 2 | Point the live coach test at Gemini. `tests/coach/run.py` and `coach-test.yml` still use Anthropic | It is the only check of the real coach, and it stopped matching the app at PR #200. Later coach work needs it | A manual run passes with a Gemini key (the owner adds the key as a GitHub secret) |
 | 3 | Keep every engine busy in a review. `batchEvaluateMoves` waits for the slowest position in each batch | Likely the biggest speed gain for a small change, but not measured yet | Review time is measured before and after on several games, with the same labels |
 | 4 | Apply [ADR 0002](adr/0002-chess-logic-does-not-depend-on-ui.md): move `scoreToPercentage` to a logic file and add the lint rule | Small, and it stops the problem from growing | Lint fails if chess logic imports UI |

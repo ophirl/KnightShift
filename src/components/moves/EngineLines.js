@@ -1,3 +1,4 @@
+import { START_FEN, isNormalStart, moveAt } from '../../utils/startPosition.js';
 import { Chess } from "../../../libs/chess.js";
 import { Classification } from "../../classification/MoveClassifier.js";
 import { MoveEvaluator } from "../../evaluation/MoveEvaluator.js";
@@ -26,9 +27,9 @@ export class EngineLines {
         }
 
         // Handle root node with pre-computed evaluation
-        if (node.id === 'root') {
+        if (node.id === 'root' && isNormalStart(node.fen)) {
             node.evaluatedMove = MoveEvaluator.startPositionEvaluation;
-            node.fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+            node.fen = START_FEN;
         }
 
         // Handle game-over position
@@ -143,8 +144,7 @@ export class EngineLines {
         const movesList = [];
         const uciMovesList = [];
 
-        let moveNumber = Math.ceil(node.moveNumber);
-        let isWhiteTurn = tempChess.turn() === 'w';
+        let { number: moveNumber, white: isWhiteTurn } = moveAt(node.fen);
 
         // Parse moves from UCI to SAN format
         line.pv.forEach(uciMove => {

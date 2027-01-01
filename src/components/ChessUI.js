@@ -1,4 +1,5 @@
 import { Chess } from '../../libs/chess.js';
+import { isNormalStart } from '../utils/startPosition.js';
 import { onlineEval } from '../evaluation/OnlineEval.js';
 
 import { Chessboard } from './board/Chessboard.js';
@@ -104,10 +105,6 @@ export class ChessUI {
 
         this.game = game;
 
-        // Load PGN into the main Chess instance first
-        this.chess.loadPgn(this.game.pgn);
-        this.chess.reset(); // Reset to starting position for analysis
-        
         this.moveTree.buildFromPGN(this.game.pgn, this.chess);
         this.moveNavigator.updateProgress();
 
@@ -172,7 +169,13 @@ export class ChessUI {
         SidebarOverlay.hide();
         SidebarOverlay.stopFactCycling();
     
-        MoveEvaluator.applyClassificationsToMoveTree(this.moveTree, analysis.moves, this.game.pgn);
+        MoveEvaluator.applyClassificationsToMoveTree(this.moveTree, analysis.moves);
+        const root = this.moveTree.mainline[0];
+        if (analysis.start && !isNormalStart(root.fen)) {
+            root.evaluatedMove = analysis.start;
+            const top = analysis.start.lines.find(l => l.id === 1);
+            if (top) { root.evalScore = top.score; root.evalType = top.type || 'cp'; }
+        }
         GameGraph.setAnalysis(analysis);
         GameStats.render('.game-stats', analysis, game.white.name, game.black.name);
         KeyMoments.renderSummary('#summary-key-moments', this.moveTree);

@@ -10,6 +10,7 @@ import { engineLinesText } from './engineLines.js';
 import { engineLabel } from '../evaluation/Engine.js';
 import { planPlaySync } from './playSync.js';
 import { ClassicalEval, classicalForCoach } from '../evaluation/ClassicalEval.js';
+import { isNormalStart } from '../utils/startPosition.js';
 import { openingBook, canonicalSans } from '../analysis/openingBook.js';
 import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult, formatOpeningResult } from './tools.js';
 import { Analyzer } from './analyzer.js';
@@ -596,6 +597,8 @@ export class Coach {
                     const r = canonicalSans(call.input.moves);
                     if (r.error) return fail(r.error);
                     sans = r.sans;
+                } else if (!isNormalStart(this.#chessUI.moveTree.mainline[0]?.fen)) {
+                    return fail('This game starts from a set-up position, so the opening book does not cover it.');
                 } else {
                     sans = (this.#chessUI.moveTree.mainline || []).map(n => n.move && n.move.san).filter(Boolean);
                 }

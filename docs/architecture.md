@@ -62,6 +62,8 @@ What each folder does:
 - `src/assistant/` the coach: `Coach.js` (UI, speech, conversation), `geminiClient.js` (Google Gemini SSE client, model name in `DEFAULT_MODEL`), `prompt.js` (all rules, Gemini request formatting, and the hard reply-length cap), `replyCheck.js` (grades a reply against the owner's standard: length, chess talk, focus, board in step), `tools.js` (`evaluate_position`, `position_facts`, `opening_book`),
   `speech.js` (local browser voices, listener, echo tests), `micDiag.js` (mic log, Mic test, utterance buffer),
   `playSync.js` (ties a `play` line to the spoken sentences), `report.js` (transcript markdown), `memory.js` (transcripts repo), `tokenStore.js`.
+- `src/utils/` small helpers; `startPosition.js` gives the move number and side from a position. Use it instead of
+  "even ply = White", which is wrong when a game starts from a set-up position.
 - `src/commands/` viewer commands the coach emits (show, arrows, highlight, ghost, variation,
   play, clear), parsed in `parser.js`, applied in `CommandRunner.js`.
 
