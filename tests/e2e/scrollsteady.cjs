@@ -106,6 +106,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
                 await page.fill('#coach-key', KEY);
                 await page.waitForTimeout(300);
                 await page.evaluate(() => { document.getElementById('coach-controls').hidden = false; });
+                if (await page.locator('#dock-ask').isVisible()) await page.click('#dock-ask');
                 await page.fill('#coach-text', KEY);
                 await page.waitForTimeout(300);
                 const box = await page.inputValue('#coach-text');

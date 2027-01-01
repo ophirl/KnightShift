@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildSystem, boardContext, userMessage, trimHistory, buildRequestBody, splitReply, MODEL } from '../src/assistant/prompt.js';
 import { SseParser, streamMessage, friendlyError } from '../src/assistant/geminiClient.js';
-import { sanToSpeech, speakMoves, splitSentences, pageSentences, SpokenTextFilter, isEcho, isEchoFragment, userTail, restartDelay } from '../src/assistant/speech.js';
+import { splitSentences, pageSentences } from '../src/assistant/pages.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; };
 const ta = async (name, fn) => { await fn(); n++; };
@@ -109,39 +109,20 @@ t('answers are kept short', () => {
   assert.ok(buildRequestBody({ dossierMarkdown: 'D', messages: [] }).generationConfig.maxOutputTokens <= 2000);
 });
 
-t('speakMoves reads written moves aloud', () => {
-  assert.equal(speakMoves('Black took with Nxd4 and then Qd6+.'), 'Black took with knight takes d4 and then queen to d6, check.');
-  assert.equal(speakMoves('13...Ne6 or O-O, then exd5'), '13...knight to e6 or castles kingside, then e takes d5');
-  assert.equal(speakMoves('Rae1 is checkmate: Qh7#'), 'rook a to e1 is checkmate: queen to h7, checkmate');
-  assert.equal(speakMoves('The Bad idea and a pawn on e6'), 'The Bad idea and a pawn on e6');
-  const f = new SpokenTextFilter();
-  assert.deepEqual(f.push('You played Nxf3. '), ['You played knight takes f3.']);
-});
-
-t('bubble pages are short and follow sentence indexes', () => {
+t('bubble pages are short and keep every word', () => {
   assert.deepEqual(splitSentences('One. Two! Three? And a tail'), ['One.', 'Two!', 'Three?', 'And a tail']);
   // move numbers are not sentence ends (transcripts 2026-12-17T2147, 2026-12-18T1107)
   assert.deepEqual(splitSentences('After 13. f4, you took the pawn. Then 13... e takes f4. Fine.'), ['After 13. f4, you took the pawn.', 'Then 13... e takes f4.', 'Fine.']);
   assert.deepEqual(splitSentences('Should I move on to 13... e takes f4 instead?'), ['Should I move on to 13... e takes f4 instead?']);
   assert.deepEqual(splitSentences('You were winning at move 34.'), ['You were winning at move 34.']);
-  // the streamed voice keeps a move number with its move too (screen recording 2026-12-18: "On screen is 26." alone)
-  { const f = new SpokenTextFilter(); const got = [];
-    for (const part of ['On screen is 26.', '.. ', 'Rxd4, the red arrow. Your rook', ' left.']) got.push(...f.push(part));
-    got.push(...f.flush());
-    assert.equal(got.length, 2); assert.match(got[0], /^On screen is 26\.\.\. .*red arrow\.$/); assert.match(got[1], /^Your rook left\.$/); }
-  // a list of moves: each move number starts its own piece (in the voice and the bubble alike), so a played line
-  // can step the board as each number is said, and no piece ends on a bare number
-  { const text = 'The moves are: 15. Bxg6 Qb6, 16. Bd3 Nd7, 17. Ng3 Nxe5. You end up worse.';
-    const f = new SpokenTextFilter(), got = [];
-    for (const part of text.match(/.{1,6}/gs)) got.push(...f.push(part)); got.push(...f.flush());
-    assert.deepEqual(got, ['The moves are:', '15. bishop takes g6 queen to b6,', '16. bishop to d3 knight to d7,', '17. knight to g3 knight takes e5.', 'You end up worse.']);
-    assert.equal(splitSentences(text).length, got.length); }
+  // a list of moves: each move number starts its own piece, and no piece ends on a bare number
+  assert.deepEqual(splitSentences('The moves are: 15. Bxg6 Qb6, 16. Bd3 Nd7, 17. Ng3 Nxe5. You end up worse.'),
+    ['The moves are:', '15. Bxg6 Qb6,', '16. Bd3 Nd7,', '17. Ng3 Nxe5.', 'You end up worse.']);
   const long = 'This is a long first sentence about the pin on the e file, and it keeps going on and on with more detail than fits in a small bubble at all, honestly.';
   const pages = pageSentences(['Short one.', long, 'Last.'], 130);
   assert.ok(pages.length >= 3 && pages.every(p => p.text.length <= 130), JSON.stringify(pages));
-  assert.equal(pages[0].first, 0);
-  assert.equal(pages[pages.length - 1].last, 2);
-  assert.deepEqual(pageSentences(['A.', 'B.'], 130).map(p => [p.text, p.first, p.last]), [['A. B.', 0, 1]]);
+  assert.equal(pages.map(p => p.text).join(' '), `Short one. ${long} Last.`);
+  assert.deepEqual(pageSentences(['A.', 'B.'], 130), [{ text: 'A. B.' }]);
   assert.deepEqual(pageSentences([]), []);
 });
 
@@ -152,23 +133,6 @@ t('coach memory block reaches system prompt when present', () => {
   assert.ok(!off.includes('<coach_memory>'));
 });
 
-t('sanToSpeech', () => {
-  const c = { 'O-O': 'castles kingside', 'O-O-O+': 'castles queenside, check', Nf3: 'knight to f3', Bxe5: 'bishop takes e5',
-    exd5: 'e takes d5', 'Qh5#': 'queen to h5, checkmate', e4: 'pawn to e4', 'e8=Q+': 'pawn to e8, promotes to queen, check',
-    Nbd7: 'knight b to d7', 'Rxd1+': 'rook takes d1, check' };
-  for (const [k, v] of Object.entries(c)) assert.equal(sanToSpeech(k), v, k);
-});
-
-t('SpokenTextFilter', () => {
-  const f = new SpokenTextFilter(); const out = [];
-  const feed = s => out.push(...f.push(s));
-  ['You ', 'blundered. Next **sent', 'ence** here. ``', '`viewer\nshow 3\narr', 'ows e2e4\n`', '``', ' Tail text'].forEach(feed);
-  out.push(...f.flush());
-  assert.deepEqual(out, ['You blundered.', 'Next sentence here.', 'Tail text']);
-  assert.ok(!out.join(' ').includes('show'));
-  const g = new SpokenTextFilter(); const o2 = [...g.push('Eval is 1.5 pawns. ok'), ...g.flush()];
-  assert.deepEqual(o2, ['Eval is 1.5 pawns.', 'ok']);
-});
 console.log(`assistant tests passed: ${n}`);
 {
   const { engineLinesText, pvToText } = await import('../src/assistant/engineLines.js');
@@ -257,19 +221,6 @@ console.log(`assistant tests passed: ${n}`);
   console.log('memory tests passed');
 }
 
-// voice ranking
-{
-    const { rankVoices } = await import('../src/assistant/speech.js');
-    const r = rankVoices([
-        { name: 'eSpeak English', lang: 'en-US', localService: true },
-        { name: 'Google US English', lang: 'en-US', localService: false },
-        { name: 'Microsoft Aria Online (Natural)', lang: 'en-US', localService: false },
-        { name: 'Amelie', lang: 'fr-FR' },
-    ], 'en-US');
-    if (r[0].name !== 'Microsoft Aria Online (Natural)' || r[1].name !== 'Google US English' || r.length !== 3) throw new Error('voice ranking wrong: ' + r.map(v => v.name));
-    console.log('voice ranking ok');
-}
-
 // position_facts tool
 {
     const { resolveToolInput, formatFactsResult, TOOLS } = await import('../src/assistant/tools.js');
@@ -348,41 +299,6 @@ console.log(`assistant tests passed: ${n}`);
     console.log('board hygiene prompt ok');
 }
 
-assert.equal(isEcho('knight takes f3', 'Black could have played knight takes f3 here'), true);
-assert.equal(isEcho('wait why not rook', 'Black could have played knight takes f3 here'), false);
-assert.equal(isEcho('yes', 'anything'), true);
-// garbled / partial echo of the coach's own words is still echo; a short command is not
-assert.equal(isEcho('knight takes d four the pawn', 'The knight takes d4 and the pawn falls'), true);
-assert.equal(isEcho('stop', 'Black could have played knight takes f3'), false);
-// transcripts 2026-12-17T2029 / T2116: the recogniser writes a file letter as the word it sounds like
-assert.equal(isEcho('to be 7 because', 'Rook to b7, because you were totally winning'), true);
-assert.equal(isEcho('the engine preferred King to see one and the pond', 'The engine preferred king to c1, and the pawn move cost you'), true);
-// transcript 2026-12-17T2128: "sure" 1.9 s after the coach's question was thrown away as echo
-assert.equal(isEcho('sure', 'Want to go through that one?'), true);
-assert.equal(isEcho('sure', 'Want to go through that one?', 1), false);
-assert.equal(isEcho('go', 'Want to go through that one?', 1), true);
-assert.equal(isEcho('stop', 'You should stop and check'), true);
-assert.equal(isEcho('what about the bishop instead', 'Black could have played knight takes f3'), false);
-assert.equal(isEcho('knight takes f3 here wait why not rook', 'Black could have played knight takes f3 here'), false);   // person talking over the coach
-console.log('echo ok');
-
-// beeps: restarts must slow down while nothing is heard, and be capped
-assert.equal(restartDelay(0), 500);
-assert.ok(restartDelay(3) > restartDelay(1));
-assert.equal(restartDelay(20), 30000);
-// worst case: one restart per 30 s => at most 2 beeps a minute once settled
-console.log('restart delay ok');
-
-// Real phone log (2026-12-16T1255): pure echo stays echo, the person's first new words interrupt sooner
-{
-    const ref = 'Black missed it, then walked the king into your attack. Your check ignored the threat, so the engine rated the position as good for black. The first real slip was nine. queen to g4, check.';
-    assert.equal(isEcho('bishop to b3 which stops that', ref + ' bishop to b3, which stops that.'), true);
-    assert.equal(isEcho('ner', ref), true);
-    assert.equal(isEcho('the first real slip was nine', ref), true);
-    assert.equal(isEcho('black mist hit', ref), false);
-    assert.equal(isEcho('queen to g4 check okay so what was', ref), false);
-}
-
 // engine label (page badge + transcript header)
 {
     const { engineLabel } = await import('../src/evaluation/Engine.js');
@@ -394,61 +310,3 @@ console.log('restart delay ok');
     assert.match(md, /Engine: Stockfish 17 Lite/);
     console.log('engine label ok');
 }
-
-// Real phone log (2026-12-16T1551): the coach's own voice misheard must not interrupt it or be sent as a question
-{
-    const { isEcho, isEchoLoose, echoSimilarity } = await import('../src/assistant/speech.js');
-    const ref = "You had a fine Caro-Kann and were slightly better after White's 12th move. The first turning point was 14...Ne4, which gave the advantage back. The engine preferred b5. Want me to go deeper into either? After White's 12th move, castling queenside, you were clearly better.";
-    assert.equal(isEcho("You had a fine Car O'Conn and we're", ref), true);
-    assert.equal(isEcho('After whites 12 move castle in queen', ref), true);
-    assert.equal(isEcho("You had a fine Car O'", ref), true);
-    assert.equal(isEchoLoose("You had a fine Car O'Conn and we're", ref), true);
-    // a person really talking over the coach still gets through
-    assert.equal(isEcho('yeah of course but what you need to show me is move seven', ref), false);
-    assert.equal(isEcho('wait why was that move a mistake exactly', ref), false);
-    assert.ok(echoSimilarity('the engine preferred b5', ref) > 0.9);
-    assert.ok(echoSimilarity('completely different words about rooks and pawns', ref) < 0.6);
-    console.log('misheard echo ok');
-}
-
-// Real phone log (2026-12-16T1602): the coach's last words glued to the front of the person's reply
-{
-    const { stripEchoPrefix } = await import('../src/assistant/speech.js');
-    const ref = "I think you're saying the arrows on move 15 aren't showing. I'll redraw them from the position before h5. Your h5 was red, and the engine's Bishop takes g6 was blue. Is that what you meant?";
-    const r = stripEchoPrefix("I think you're saying okay anyway let's start from the beginning tell me walk me through movement", ref);
-    assert.match(r, /^(okay )?anyway let's start from the beginning/);
-    assert.equal(stripEchoPrefix('walk me through the whole game from the beginning please', ref), 'walk me through the whole game from the beginning please');
-    assert.equal(stripEchoPrefix("I think you're saying the arrows on move 15 aren't showing", ref), '');
-    // a garbled start, then the coach's words heard cleanly, then the person (transcript 2026-12-18T1818)
-    const ref2 = "That cost about 9.8 pawns. Before any capture, ask whether the move uncovers an attack on one of your pieces.";
-    assert.equal(stripEchoPrefix('capture I have one attack on one of your pieces why could play what exactly sorry', ref2), 'why could play what exactly sorry');
-    // the person quoting the coach keeps their own words
-    assert.equal(stripEchoPrefix('what do you mean attack on one of your pieces', ref2), 'what do you mean attack on one of your pieces');
-    assert.equal(stripEchoPrefix('why is that an attack on one of your pieces exactly', ref2), 'why is that an attack on one of your pieces exactly');
-    console.log('echo prefix ok');
-}
-
-// short garbled re-hearing of an echo line (transcript 2026-12-17T1409: "to B5" then "to be fine")
-assert.equal(isEchoFragment('to be fine', 'to B5'), true);
-assert.equal(isEchoFragment('stop', 'to B5'), false);
-assert.equal(isEchoFragment('wait to be fine', 'to B5'), false);
-assert.equal(isEchoFragment('why not rook', 'the bishop pins'), false);
-assert.equal(isEchoFragment('so what was the best move', 'to B5'), false);
-console.log('echo fragment ok');
-
-// the person's words glued behind the coach's own, and long speech made of words the coach used
-// (transcript 2026-12-17T1847)
-{
-    const ref1 = "It's the same missed idea as on move 34 and it cost you about seven pawns. Earlier, 14. g3 was the next biggest. It left your f3 knight loose, and the engine preferred a4.";
-    assert.equal(userTail("it's the same missed idea as on move 34 and it cost you about seven pounds earlier 14 no I'm not talking", ref1), "no I'm not talking");
-    assert.equal(userTail("it's the same missed idea as on move 34 and it cost you about seven pounds earlier", ref1), '');
-    assert.equal(userTail('no I am not talking about that', ref1), '');   // no coach words in front
-    const ref2 = "After your rook to e7, queen to d1 check would have turned the game around, and Black missed it.";
-    assert.equal(userTail('after your rookie7 queen to D1 check would have turned the game around and black missed it', ref2), '');
-    const ref3 = 'I took your question as what was my biggest mistake before rook e7. Black\'s bishop on c3 had just taken your knight.';
-    assert.equal(isEcho("that was not my question my question was what was Black's biggest", ref3), false);
-    assert.equal(isEcho("I'm not asking about my biggest mistake I'm asking about Black's biggest mistake", ref3), false);
-    assert.equal(isEcho('I took your question as what was my biggest mistake before', ref3), true);
-    assert.equal(isEcho('stop', ref3), false);
-}
-console.log('mixed speech ok');

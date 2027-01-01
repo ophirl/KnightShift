@@ -12,7 +12,7 @@ behaviour change, so that if something breaks you know which one caused it.
 | 3 | Keep every engine busy in a review. `batchEvaluateMoves` waits for the slowest position in each batch | Likely the biggest speed gain for a small change, but not measured yet | Review time is measured before and after on several games, with the same labels |
 | 4 | Apply [ADR 0002](adr/0002-chess-logic-does-not-depend-on-ui.md): move `scoreToPercentage` to a logic file and add the lint rule | Small, and it stops the problem from growing | Lint fails if chess logic imports UI |
 | 5 | Delete files nothing imports: `GameClassifier.js`, `pages/other.js` | Dead code misleads readers | Tests pass without them |
-| 6 | Split `Coach.js` (783 lines) into microphone and echo handling, the conversation with Gemini, and the screen | Each job can then be tested and changed alone. It needs step 2 first | Same behaviour, and each part has its own test |
+| 6 | Split `Coach.js` (about 530 lines since voice was removed) into the conversation with Gemini, and the screen | Each job can then be tested and changed alone. It needs step 2 first | Same behaviour, and each part has its own test |
 | 7 | Split `Chessboard.js` (2,710 lines) and `SettingsMenu.js` (1,488) only when a change there is needed anyway | Large but working. Splitting them for its own sake is risk without benefit | Decided case by case |
 
 ## Habits for every change

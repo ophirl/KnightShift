@@ -1,5 +1,8 @@
 # Coach quality rounds
 
+> Voice was removed on 2027-01-01. Where the history below says the coach "speaks", or names `speakable()`, read: what the
+> bubble shows. The length rules stay, because the bubble is small.
+
 The owner's standard (2026-12-18): short and on point, plain chess talk (no "the engine", scores or
 "pawns" as a score), one calm and even manner, not preachy, and in step with the board (every move
 named is drawn, everything drawn is named). Graded automatically by `src/assistant/replyCheck.js`,

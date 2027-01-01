@@ -1,5 +1,5 @@
 /**
- * First-run setup screen (phones): the key box in one place (the browser asks for the microphone itself on the first tap of the mic), before the game list.
+ * First-run setup screen (phones): the key box in one place, before the game list.
  * It does not store or send anything itself: it only moves the coach's existing key row
  * (src/assistant/Coach.js) into a full-screen card while it is open, then puts it back.
  * Shown while the coach has no key; "Skip for now" is remembered (localStorage flag, not secret).

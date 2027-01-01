@@ -251,7 +251,6 @@ main, .container {
     outline: none;
     border-color: var(--ah-lamp) !important;
 }
-.coach-mic.live { background: var(--blunder-red) !important; color: #fff; }
 
 /*---------- Panels and cards ----------*/
 
@@ -634,29 +633,8 @@ label.setting-sub-label { cursor: pointer; -webkit-tap-highlight-color: transpar
 .setting-sub-item:has(.toggle-input) { min-height: 44px; }
 
 /*---------- Coach setup: one set of fields ----------*/
-/* The natural-voice key field had no frame (it was missed when the other fields got theirs), its note
-   ran to the screen edges and its checkbox was the browser's raw white box. */
-#coach-voicekey {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 10px 12px;
-    background: var(--ah-ink) !important;
-    color: var(--ah-text) !important;
-    border: 1px solid var(--ah-line) !important;
-    border-radius: var(--ah-r) !important;
-    box-shadow: none !important;
-    min-height: 44px;
-    font: inherit;
-}
-#coach-voicekey:focus { outline: none; border-color: var(--ah-lamp) !important; }
-#coach-voicekey::placeholder, #coach-key::placeholder { color: var(--ah-muted); opacity: 1; }
-#coach-cloud-row {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid var(--ah-line);
-}
-#coach-cloud-row .coach-note { margin: 0 0 10px; color: var(--ah-muted); font-size: 13px; line-height: 1.45; }
-#coach-cloud-row .dossier-buttons { margin-top: 8px; }
+/* The checkbox was the browser's raw white box. */
+#coach-key::placeholder, #coach-text::placeholder { color: var(--ah-muted); opacity: 1; }
 .coach-panel input[type="checkbox"], .dossier-verbose input[type="checkbox"] {
     accent-color: var(--ah-lamp);
     width: 20px;
@@ -896,7 +874,7 @@ body.dark_theme {
 }
 
 /* Fields: white, soft edge */
-#coach-key, #coach-token, #coach-text, #coach-voicekey, .cmd-input, .search-field, .setting-input, .pgn-textarea {
+#coach-key, #coach-token, #coach-text, .cmd-input, .search-field, .setting-input, .pgn-textarea {
     background: var(--ah-slate) !important;
     color: var(--ah-text) !important;
     border: var(--rc-w) solid var(--rc-field-edge, #868D9A) !important;
@@ -904,7 +882,7 @@ body.dark_theme {
     box-shadow: inset 0 1px 2px rgba(31, 36, 48, 0.06) !important;
     min-height: 44px;
 }
-#coach-key:focus, #coach-token:focus, #coach-text:focus, #coach-voicekey:focus, .search-field:focus, .pgn-textarea:focus {
+#coach-key:focus, #coach-token:focus, #coach-text:focus, .search-field:focus, .pgn-textarea:focus {
     border-color: var(--rc-blue) !important;
     outline: none;
 }
@@ -1229,7 +1207,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
  * Phone
 \*===================================*/
 
-#dock-mic { display: none; }
+#dock-ask, #ask-bar { display: none; }
 
 @media (max-width: 655px) {
     body {
@@ -1297,7 +1275,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     }
     .tab-button:focus-visible { outline: 2px solid var(--rc-blue); outline-offset: 2px; }
 
-    /*----- Bottom dock: five buttons of one size; the mic is the blue one in the middle -----*/
+    /*----- Bottom dock: five buttons of one size; Ask the coach is the blue one in the middle -----*/
     .bottom-content {
         bottom: calc(var(--rc-tabs-h) + env(safe-area-inset-bottom, 0px)) !important;
         padding: var(--s2) calc(var(--rc-gutter) + env(safe-area-inset-right, 0px)) var(--s2) calc(var(--rc-gutter) + env(safe-area-inset-left, 0px)) !important;
@@ -1337,14 +1315,25 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     #flip, #restart, #skip-to-end { display: none !important; }
     .controls .quick-menu-container { order: 1 !important; }
     #backward { order: 2 !important; }
-    #dock-mic {
+    #dock-ask {
         order: 3 !important;
         background: var(--rc-blue) !important;
         color: var(--ah-on-lamp) !important;
         box-shadow: var(--rc-blue-shade) !important;
     }
-    #dock-mic svg { width: 26px !important; height: 26px !important; color: var(--ah-on-lamp) !important; }
-    #dock-mic.live { background: var(--rc-red) !important; animation: rcPulse 1.2s ease-in-out infinite; }
+    #dock-ask svg { width: 26px !important; height: 26px !important; color: var(--ah-on-lamp) !important; }
+    #dock-ask.live { background: var(--rc-red) !important; animation: rcPulse 1.2s ease-in-out infinite; }
+    /* The question field: opens above the dock (RoosterClub.addDockAsk lifts it above the keyboard) */
+    #ask-bar:not([hidden]) {
+        position: fixed; z-index: 50; left: 0; right: 0; display: flex; gap: var(--s2);
+        bottom: calc(var(--rc-dock-h) + var(--rc-tabs-h) + env(safe-area-inset-bottom, 0px));
+        padding: var(--s2) var(--rc-gutter);
+        background: var(--ah-ink);
+        box-shadow: 0 -1px 0 var(--ah-line), 0 -8px 16px -12px rgba(31, 36, 48, 0.25);
+    }
+    /* 16px text: a smaller field makes the iPhone zoom in on focus */
+    #ask-bar #coach-text { flex: 1; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 var(--s3); font: inherit; font-size: 16px; }
+    #ask-bar #coach-send { flex: none; width: 56px; min-height: 48px; border: 0; border-radius: var(--rc-wob-sm); background: var(--rc-blue); color: var(--ah-on-lamp); font-size: 20px; }
     #forward { order: 4 !important; }
     #autoplay { order: 5 !important; }
     #autoplay svg { width: 18px !important; height: 18px !important; }
@@ -1448,12 +1437,11 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
     /* No game yet: no empty graph under the board */
     .chess-container:has(#move-strip[hidden]) > .game-graph.on-board { display: none; }
 
-    /* Under the Review screen: the move card repeated the bubble, and the coach panel had a second
-       mic (the dock's mic is it). The setup card sits one fixed step under the board: it used to start
+    /* Under the Review screen: the move card repeated the bubble, and the coach panel's question
+       field is in the bar above the dock. The setup card sits one fixed step under the board: it used to start
        below the dock line by a gap measured once, which went stale when Chrome's address bar moved
        (the card hovered away from the board; owner 2026-12-23). */
     #coach-tab .report-move-card { display: none !important; }
-    #coach-controls #coach-mic { display: none !important; }
     body[data-tab="coach"]:not(.panel-up) .sidebar { margin-top: var(--s4) !important; }
     /* the desktop sidebar's 100px bottom padding only made blank scroll room on phones; main already clears the dock */
     .sidebar { padding-bottom: 0 !important; height: auto !important; max-height: none !important; }
@@ -1470,7 +1458,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
         box-shadow: var(--rc-shade-lg) !important;
     }
     #coach-tab .coach-panel { padding: var(--s3) var(--s4) !important; }
-    /* Once the coach is set up, the box under the board goes: no card, no question row (the dock mic is the
+    /* Once the coach is set up, the box under the board goes: no card, no question row (the dock's Ask button is the
        way to ask), no status line unless it is an error. Only the Save transcript button stays (owner 2026-12-22). */
     #coach-tab .coach-panel:has(#coach-controls:not([hidden])) {
         background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
@@ -1550,7 +1538,7 @@ a.game-item:active, .game-item.pgn-game-item:active { transform: translateY(1px)
 
 @keyframes rcPulse { 50% { box-shadow: var(--rc-blue-shade), 0 0 0 6px rgba(210, 86, 82, 0.2) !important; } }
 @media (prefers-reduced-motion: reduce) {
-    #dock-mic.live { animation: none; }
+    #dock-ask.live { animation: none; }
     .controls button, .coach-panel button, .key-path-item, .game-item { transition: none !important; }
 }
 

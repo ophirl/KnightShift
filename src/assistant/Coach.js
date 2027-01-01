@@ -1,4 +1,4 @@
-// Voice coach tab. Uses the Google Gemini API (x-goog-api-key header) and local browser speech.
+// Coach tab: typed questions, written answers. Uses the Google Gemini API (x-goog-api-key header).
 // The API key is held in memory and optionally saved in localStorage when "Remember key" is checked.
 
 import { findSecret, scrubSecrets } from './secrets.js';
@@ -8,7 +8,6 @@ import { buildRequestBody, userMessage, splitReply, trimHistory, stripThinking }
 import { streamMessage } from './geminiClient.js';
 import { engineLinesText } from './engineLines.js';
 import { engineLabel } from '../evaluation/Engine.js';
-import { planPlaySync } from './playSync.js';
 import { ClassicalEval, classicalForCoach } from '../evaluation/ClassicalEval.js';
 import { openingBook, canonicalSans } from '../analysis/openingBook.js';
 import { TOOLS, MAX_TOOL_ROUNDS, resolveToolInput, gameOverText, formatToolResult, formatFactsResult, formatOpeningResult } from './tools.js';
@@ -17,9 +16,8 @@ import { Memory } from './memory.js';
 import { transcriptMarkdown, reportFileName } from './report.js';
 import { tokenStore } from './tokenStore.js';
 import { StageHeader } from '../components/moves/StageHeader.js';
-import { MicLog, runMicTest, UtteranceBuffer } from './micDiag.js';
 import { parseCommands } from '../commands/parser.js';
-import { Speaker, Listener, SpokenTextFilter, splitSentences, speakable, pageSentences, isEcho, isEchoLoose, isEchoFragment, userTail, stripEchoPrefix, restartDelay } from './speech.js';
+import { splitSentences, pageSentences } from './pages.js';
 
 const GEMINI_KEY_ITEM = 'centichess.geminiKey';
 const looksLikeGoogleKey = s => /^(?:AIza[\w-]{35}|AQ\.[A-Za-z0-9._~+/=-]{20,})$/.test(String(s || '').trim());
@@ -28,33 +26,12 @@ export class Coach {
     #key = null;
     #chessUI;
     #messages = [];
-    #replyText = ''; #pages = []; #spoken = 0; #following = false; #manualPage = null;
+    #replyText = ''; #pages = []; #pageAt = 0;
     #transcript = []; // everything said, verbatim: [{ role, text, board? }]
     #abort = null;
     #busy = false;
     #dossierCache = { id: null, md: null };
-    #speaker = new Speaker();
-    #listener = new Listener();
-    #listening = false;
-    #converse = false;       // conversation mode: keep listening after each answer
-    #converseSince = 0;      // last time something was heard (ms)
-    #resumeTimer = null;
-    #micLog = new MicLog();
     #probe = null;
-    #spokenText = '';
-    #spokenHistory = [];     // [{ at, text }] what the coach said aloud recently, to recognise its echo
-    #utterance = new UtteranceBuffer(t => {
-        // the recogniser can glue the coach's last words onto the front of what the person said
-        const clean = stripEchoPrefix(t, this.#echoReference());
-        if (clean !== t) this.#micLog.add(`trimmed the coach's own words from the front: ${t}`);
-        if (!clean) return;
-        this.#micLog.add(`SUBMIT: ${clean}`);
-        this.ask(clean);
-    });
-    #lastEcho = { text: '', at: 0 };   // the latest heard text judged to be the coach's own voice
-    #startFails = 0;         // mic start errors in a row (reset when speech is heard)
-    #emptyRuns = 0;          // listening sessions in a row that heard nothing (slows the restarts)
-    #heard = false;
     #memory = new Memory();
     #pendingRemember = null;
     #boardReport = '';
@@ -63,7 +40,6 @@ export class Coach {
 
     constructor(chessUI) {
         this.#chessUI = chessUI;
-        this.#chessUI.commands.playSync = this.#playSync;
         this.#bind();
         this.#refreshUi();
         this.#loadMemory();
@@ -195,7 +171,6 @@ export class Coach {
             if (v && !looksLikeGoogleKey(v)) this.#status('That does not look like a Google API key (starts with AQ. or AIza).', true);
         });
         $('#coach-forget-key').on('click', () => {
-            this.#endConverse();
             this.#cancelAll();
             this.#key = null;
             try { localStorage.removeItem(GEMINI_KEY_ITEM); } catch { /* ignore */ }
@@ -203,7 +178,7 @@ export class Coach {
             this.#refreshUi();
             this.#status('Key forgotten.');
         });
-        this.#dropOldLock();
+        this.#dropOldStorage();
         try {
             const savedKey = localStorage.getItem(GEMINI_KEY_ITEM);
             if (looksLikeGoogleKey(savedKey)) {
@@ -213,7 +188,6 @@ export class Coach {
         } catch { /* storage may be blocked */ }
         this.#refreshUi();
         $('#coach-report').on('click', () => this.#sendReport());
-        $('#coach-mictest').on('click', () => this.#micTest());
         // small print under the header: which engine is analysing (settings can change, so refresh).
         // It sits inside the header so it never covers the board.
         const $header = $('.header').first();
@@ -222,19 +196,6 @@ export class Coach {
         this.#refreshBadge = refreshBadge;
         refreshBadge();
         $('#settings-tab').on('change click', () => queueMicrotask(refreshBadge));
-        // the rooster's comb and wattles move while the coach is talking (CSS does the moving)
-        const avatar = document.getElementById('coach-stage-avatar');
-        setInterval(() => {
-            const on = !!this.#speaker.talking;
-            if (!avatar || avatar.classList.contains('talking') === on) return;
-            avatar.classList.toggle('talking', on);
-            this.#micLog.add(`avatar ${on ? 'talking' : 'still'}`);
-        }, 120);
-        this.#speaker.onEvent = m => this.#micLog.add(m);
-        $('#coach-mic').on('click', () => this.#toggleMic());
-        // talk-over choice is remembered on this phone (not secret); on unless switched off
-        try { if (localStorage.getItem('centichess.bargeIn') === '0') $('#coach-barge').prop('checked', false); } catch { /* private mode */ }
-        $('#coach-barge').on('change', e => { try { localStorage.setItem('centichess.bargeIn', e.target.checked ? '1' : '0'); } catch { /* ignore */ } if (this.#converse) { this.#endConverse(); this.#toggleMic(); } });
         // The key field stays open (the browser may restore an old closed state)
         const keyRow = document.getElementById('coach-key-row');
         if (keyRow) { keyRow.open = true; keyRow.addEventListener('toggle', () => { if (!keyRow.open) keyRow.open = true; }); }
@@ -242,28 +203,19 @@ export class Coach {
         const opts = document.querySelector('details.coach-options');
         if (opts) opts.addEventListener('toggle', () => { if (!opts.open) opts.open = true; });
         $('#coach-text').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); this.#sendTyped(); } });
-        $('#coach-stop').on('click', () => { this.#endConverse(); this.#cancelAll(); this.#status('Stopped. Tap the mic to talk again.'); });
+        $('#coach-send').on('click', () => this.#sendTyped());
+        $('#coach-stop').on('click', () => { this.#cancelAll(); this.#status('Stopped.'); });
         // Stepping to another move clears the last answer, so the bubble never talks about the wrong move
-        document.addEventListener('centichess:movechange', () => { if (!this.#busy && !this.#speaker.synth?.speaking) this.#clearStageText(); });
+        document.addEventListener('centichess:movechange', () => { if (!this.#busy) this.#clearStageText(); });
         $('#coach-prev').on('click', () => this.#page(-1));
         $('#coach-next').on('click', () => this.#page(1));
         $('#coach-reset').on('click', () => { this.#cancelAll(); this.#messages = []; this.#transcript = []; $('#coach-log').empty(); this.#clearStageText(); this.#status('New conversation.'); });
-        const fillVoices = (list, cur) => {
-            const sel = $('#coach-voice').empty();
-            list.forEach(v => sel.append($('<option>').val(v.name).text(`${v.name} (${v.lang})`)));
-            if (cur) sel.val(cur.name);
-            $('#coach-voice-row').prop('hidden', list.length < 1);
-        };
-        this.#speaker.onVoices = fillVoices; fillVoices(this.#speaker.voices, this.#speaker.voice);
-        $('#coach-voice').on('change', e => this.#speaker.setVoice(e.target.value));
-        $('#coach-voice-test').on('click', () => { this.#speaker.cancel(); this.#speaker.speak('Knight to f3, a calm developing move. How does this voice sound?'); });
-        if (!this.#listener.supported) $('#coach-mic').prop('disabled', true).attr('title', 'Speech recognition is not available in this browser');
     }
 
-    // Remove any legacy encrypted key or old Cloud TTS voice key from storage.
-    #dropOldLock() {
+    // Remove what older versions stored: an encrypted key, a voice key, the talk-over choice.
+    #dropOldStorage() {
         try {
-            for (const k of ['centichess.coachKeyLocked', 'centichess.coachKeyTries', 'centichess.voiceKey']) localStorage.removeItem(k);
+            for (const k of ['centichess.coachKeyLocked', 'centichess.coachKeyTries', 'centichess.voiceKey', 'centichess.bargeIn']) localStorage.removeItem(k);
             sessionStorage.removeItem('centichess.pinSkipped');
         } catch { /* storage may be blocked */ }
     }
@@ -288,25 +240,23 @@ export class Coach {
         } else b.text(text);
     }
 
-    // The bubble shows ONE short page (about 3 to 4 lines) at a time. While the coach speaks it
-    // follows the voice; otherwise it shows the newest page. The arrows let you browse.
+    /** Answering or not: the Stop button and the phone's dock button follow the class. */
+    #setBusy(on) { this.#busy = on; $('#coach-controls').toggleClass('busy', on); }
+
+    // The bubble shows ONE short page (about 3 lines) at a time, from the first; the arrows turn the page.
     #showReply(text) {
         const pages = this.#pages = pageSentences(splitSentences(text), window.innerWidth <= 655 ? 78 : 130, this.#fitsBubble());
         const bubble = $('#coach-stage-bubble');
         if (!pages.length) { this.#setText(bubble, text || '…'); $('#coach-pager').prop('hidden', true); $('#coach-stage').removeClass('paged'); return; }
-        let i;
-        if (this.#manualPage != null) i = Math.min(this.#manualPage, pages.length - 1);
-        else if (this.#following) {
-            const s = Math.max(this.#spoken - 1, 0);
-            i = pages.findIndex(p => p.first <= s && s <= p.last);
-            if (i < 0) i = pages.length - 1;
-        } else i = pages.length - 1;
-        // a page that is not the last ends with an ellipsis, so it does not look cut off (owner 2026-12-23); the rest follows with the voice
+        const i = Math.min(this.#pageAt, pages.length - 1);
+        // a page that is not the last ends with an ellipsis, so it does not look cut off (owner 2026-12-23)
         this.#setText(bubble, i < pages.length - 1 ? `${pages[i].text.replace(/[\s.…]+$/, '')}…` : pages[i].text);
         const many = pages.length > 1;
         $('#coach-stage').toggleClass('paged', many);
         $('#coach-pager').prop('hidden', !many);
-        $('#coach-pageno').text(`${i + 1}/${pages.length}`).data('i', i);
+        $('#coach-pageno').text(`${i + 1}/${pages.length}`);
+        $('#coach-prev').prop('disabled', i === 0);
+        $('#coach-next').prop('disabled', i === pages.length - 1);
     }
 
     /** A test for "does this text fit in three lines of the bubble", measured with the real font; null if it cannot be measured. */
@@ -323,15 +273,14 @@ export class Coach {
     }
 
     #page(delta) {
-        const cur = Number($('#coach-pageno').data('i')) || 0;
-        this.#manualPage = Math.max(0, Math.min(this.#pages.length - 1, cur + delta));
+        this.#pageAt = Math.max(0, Math.min(this.#pages.length - 1, this.#pageAt + delta));
         this.#showReply(this.#replyText);
     }
 
     #clearStageText() {
         $('#coach-stage-text').text(''); $('#coach-stage-bubble').removeClass('thinking');
         $('#coach-pager').prop('hidden', true); $('#coach-stage').removeClass('paged');
-        this.#replyText = ''; this.#pages = [];
+        this.#replyText = ''; this.#pages = []; this.#pageAt = 0;
         StageHeader.refresh();
     }
 
@@ -358,143 +307,9 @@ export class Coach {
     #cancelAll() {
         if (this.#abort) this.#abort.abort();
         this.#abort = null;
-        this.#speaker.cancel();
         this.#chessUI.commands.stopPlay();
         if (this.#analyzer) this.#analyzer.stop();
-        if (this.#listening) this.#listener.abort();
-        this.#listening = false;
-        this.#busy = false;
-        $('#coach-mic').removeClass('active');
-    }
-
-    // Conversation mode: tap the mic once and the coach keeps listening after every answer
-    // (it waits until it has finished speaking, so it never hears itself). Tap again to end it.
-    // It also ends by itself after 3 minutes without hearing anything.
-    #toggleMic() {
-        if (this.#converse) { this.#endConverse(); this.#status('Conversation ended. Tap the mic to talk again.'); return; }
-        this.#converse = true;
-        this.#startFails = 0;
-        this.#converseSince = Date.now();
-        $('#coach-mic').addClass('live');
-        // barge-in: stop speaking / stop an in-flight reply
-        this.#speaker.cancel();
-        if (this.#abort) { this.#abort.abort(); this.#abort = null; this.#busy = false; }
-        this.#startListening();
-    }
-
-    #endConverse() {
-        this.#converse = false;
-        this.#utterance.cancel();
-        clearTimeout(this.#resumeTimer);
-        $('#coach-mic').removeClass('live active');
-        if (this.#listening) this.#listener.abort();
-    }
-
-    #startListening() {
-        if (!this.#converse || this.#listening) return;
-        this.#listening = true;
-        $('#coach-mic').addClass('active');
-        this.#status('Listening…');
-        this.#heard = false;
-        this.#micLog.add(`mic start (coachTalking=${this.#coachTalking()})`);
-        let lastLogged = '';
-        this.#listener.start({
-            continuous: true,
-            onInterim: t => {
-                if (t) { this.#converseSince = Date.now(); this.#heard = true; this.#startFails = 0; }
-                if (t && t !== lastLogged) { lastLogged = t; this.#micLog.add(`heard interim [${this.#spokeRecently() ? (this.#echoNow(t) ? 'echo' : 'REAL') : 'idle'}]: ${t}`); }
-                // the person talks over the coach: stop the coach as soon as real words are heard
-                if (t && this.#spokeRecently() && !this.#echoNow(t)) { this.#interrupt(); this.#utterance.touch(); }
-                else if (t && !this.#spokeRecently()) this.#utterance.touch();
-                else if (!this.#coachTalking()) this.#status('Listening…');
-            },
-            onResult: t => {
-                this.#converseSince = Date.now();
-                this.#heard = true;
-                this.#micLog.add(`heard final [${this.#spokeRecently() ? (this.#echoNow(t) ? 'echo' : 'REAL') : 'idle'}]: ${t}`);
-                if (this.#echoNow(t)) return;   // the coach hearing itself
-                this.#interrupt();
-                this.#utterance.add(t);   // sent to the coach after a pause, as one question
-            },
-            onError: m => {
-                this.#micLog.add(`mic error: ${m}`);
-                if (/blocked|No microphone|not available|Could not start/.test(m)) {
-                    // on a phone the first try right after the last session ended can fail for a moment
-                    // (transcripts 2026-12-17T2116, T2128): give up only after three failures in a row
-                    this.#startFails++;
-                    this.#status(m, true);
-                    if (this.#startFails >= 3) { this.#micLog.add('mic: giving up after 3 failed starts'); this.#endConverse(); }
-                    else this.#micLog.add(`mic: start failed (${this.#startFails}/3), trying again`);
-                }
-                else if (!/didn't hear/.test(m)) this.#status(m, true);
-            },
-            onEnd: () => { this.#micLog.add('mic end'); this.#listening = false; $('#coach-mic').removeClass('active'); this.#emptyRuns = this.#heard ? 0 : this.#emptyRuns + 1; this.#resumeListening(); },
-        });
-    }
-
-    #bargeIn() { return true; }   // talking over the coach is always on
-
-    // true while the coach is answering or speaking, and for 2.5 s after (its voice still echoing in the room)
-    #coachTalking() {
-        const sy = this.#speaker.synth;
-        return this.#busy || !!(sy && (sy.speaking || sy.pending)) || Date.now() - (this.#speaker.lastEnd || 0) < 4000;
-    }
-
-    /** Everything the coach has said or is saying, as spoken (for telling its echo from you). */
-    #echoReference() {
-        const cutoff = Date.now() - 90000;
-        this.#spokenHistory = this.#spokenHistory.filter(h => h.at > cutoff);
-        return `${this.#spokenHistory.map(h => h.text).join(' ')} ${this.#spokenText} ${this.#replyText}`;
-    }
-
-    /** Is this heard text the coach's own voice? Strict while it talks, gentle in the seconds after. */
-    #echoNow(t) {
-        const ref = this.#echoReference();
-        if (this.#coachTalking()) {
-            const now = Date.now();
-            // the coach finished more than 1.5 s ago and is not answering: a one-word reply of the person's own
-            // ("sure", "yes") is real; only words that are all the coach's own still count as echo
-            const idle = !this.#busy && !(this.#speaker.talking) && now - (this.#speaker.lastEnd || 0) > 1500;
-            if (isEcho(t, ref, idle ? 1 : 2)) {
-                if (userTail(t, ref)) return false;   // the person's words glued behind the coach's own
-                this.#lastEcho = { text: t, at: now };
-                return true;
-            }
-            // a short garbled re-hearing of an echo line a moment ago is still the coach's own voice
-            return now - this.#lastEcho.at < 1500 && isEchoFragment(t, this.#lastEcho.text);
-        }
-        return this.#spokeRecently() && isEchoLoose(t, ref) && !userTail(t, ref);
-    }
-
-    /** The coach is talking now, or spoke within the last 20 s (the recogniser reports echo late). */
-    #spokeRecently() { return this.#coachTalking() || Date.now() - (this.#speaker.lastEnd || 0) < 20000; }
-
-    /** Stop the coach (speech and any reply still arriving) so the person can speak. */
-    #interrupt() {
-        if (!this.#coachTalking()) return;
-        this.#chessUI.commands.stopPlay();
-        // log only when something is really being stopped (the 4 s tail after speech made this line repeat dozens of times)
-        if (this.#busy || this.#speaker.talking || this.#abort) this.#micLog.add('INTERRUPT: stopping the coach');
-        this.#speaker.cancel();
-        if (this.#abort) { this.#abort.abort(); this.#abort = null; }
-        this.#busy = false;
-    }
-
-    /** Listen again once the coach is idle and silent. */
-    #resumeListening() {
-        clearTimeout(this.#resumeTimer);
-        if (!this.#converse) return;
-        if (Date.now() - this.#converseSince > 180000) {
-            this.#endConverse();
-            this.#status('Stopped listening after a quiet while. Tap the mic to continue.');
-            return;
-        }
-        const speaking = () => this.#speaker.synth && (this.#speaker.synth.speaking || this.#speaker.synth.pending);
-        this.#resumeTimer = setTimeout(() => {
-            if (!this.#converse || this.#listening) return;
-            if ((this.#busy || speaking()) && !this.#bargeIn()) this.#resumeListening();
-            else this.#startListening();
-        }, restartDelay(this.#emptyRuns));   // back off while nothing is heard: fewer beeps
+        this.#setBusy(false);
     }
 
     #sendTyped() {
@@ -552,30 +367,6 @@ export class Coach {
     }
 
     #classical = null;
-    #sentences = [];         // sentences of the current reply, as spoken
-    #sentenceStarted = [];   // when each began (the board follows them during a `play` line)
-
-    /** Ties a `play` line to the voice: the board shows each move as the coach begins the sentence naming it. */
-    #playSync = steps => {
-        if (!this.#speaker.supported || !this.#sentences.length) return null;
-        const at = planPlaySync(this.#sentences, steps);
-        if (!at) return null;
-        const wait = (idx, cancelled) => new Promise(res => {
-            const t0 = Date.now();
-            const tick = () => {
-                if (cancelled()) return res(false);
-                if (this.#sentenceStarted[idx]) return res(true);
-                const sy = this.#speaker.synth;
-                const quiet = !(sy && (sy.speaking || sy.pending));
-                // the voice stopped (finished, cut off, interrupted) before reaching it: carry on at a fixed pace
-                if ((quiet && Date.now() - t0 > 800 && Date.now() - (this.#speaker.lastEnd || 0) > 1500) || Date.now() - t0 > 60000) return res(false);
-                setTimeout(tick, 80);
-            };
-            tick();
-        });
-        return { at, wait };
-    };
-
     /** Which engine analyses the game, as one line (also shown on the page). */
     #engineName() {
         const sm = this.#chessUI.settingsMenu;
@@ -633,28 +424,7 @@ export class Coach {
         }
     }
 
-    /** Asks the coach to summarise its difficulties, then stores summary + transcript in the private notes repo. */
     // Saves the whole conversation exactly as it happened (no summary, no model call).
-    /** Guided microphone test (button "Mic test"): finds out what the phone's microphone really does. */
-    async #micTest() {
-        if (!this.#listener.supported) return this.#status('Speech recognition is not available in this browser.', true);
-        if (!this.#speaker.supported) return this.#status('Speech output is not available in this browser.', true);
-        this.#endConverse(); this.#cancelAll();
-        $('#coach-mictest').prop('disabled', true);
-        try {
-            const { findings } = await runMicTest({
-                newListener: () => new Listener(),
-                speaker: this.#speaker,
-                say: t => this.#status(t),
-                wait: ms => new Promise(r => setTimeout(r, ms)),
-                log: m => this.#micLog.add(m),
-            });
-            this.#status(`Mic test done. ${findings.join(' ')} Tap Save transcript to send these results.`);
-        } catch (e) {
-            this.#status(`Mic test failed: ${e && e.message}`, true);
-        } finally { $('#coach-mictest').prop('disabled', false); }
-    }
-
     async #sendReport() {
         if (!this.#memory.connected) {
             // Open the notebook section and put the cursor in the token box so the person can paste it right away
@@ -663,23 +433,22 @@ export class Coach {
             setTimeout(() => $('#coach-token').trigger('focus'), 50);
             return this.#status('Connect the notebook first: paste the GitHub token in the box that just opened (Options, Coach notebook), then tap Use token.', true);
         }
-        if (!this.#transcript.some(e => e.role === 'coach') && !this.#micLog.size) return this.#status('Nothing to save yet. Talk to the coach first.', true);
+        if (!this.#transcript.some(e => e.role === 'coach')) return this.#status('Nothing to save yet. Ask the coach something first.', true);
         this.#status('Saving the transcript…');
         const game = (() => { try { const g = this.#chessUI.game; return g ? `${g.white?.name || '?'} vs ${g.black?.name || '?'}, ${g.result || ''}` : ''; } catch { return ''; } })();
-        const r = await this.#memory.saveReport(reportFileName(), scrubSecrets(transcriptMarkdown(this.#transcript, { game, pgn: (() => { try { return this.#chessUI.game?.pgn || ''; } catch { return ''; } })(), version: `page last updated ${document.lastModified}`, engine: this.#engineName(), micLog: this.#micLog.text() })));
+        const r = await this.#memory.saveReport(reportFileName(), scrubSecrets(transcriptMarkdown(this.#transcript, { game, pgn: (() => { try { return this.#chessUI.game?.pgn || ''; } catch { return ''; } })(), version: `page last updated ${document.lastModified}`, engine: this.#engineName() })));
         this.#status(r.ok ? `Transcript saved (${r.path}). Claude Code can read it from the notes repository.` : r.error, !r.ok);
     }
 
     async ask(question) {
         if (!this.#key) return this.#status('Enter your key first.', true);
-        // typed or heard: a key never becomes a question, a bubble or part of a saved transcript
+        // a key never becomes a question, a bubble or part of a saved transcript
         if (findSecret(question)) return this.#status('That looked like a key, so I sent nothing.', true);
         if (this.#busy) return this.#status('Still answering. Tap Stop first.', true);
         const md = this.#dossierMarkdown();
         if (!md) return this.#status('Analyse a game first.', true);
 
-        this.#busy = true;
-        this.#speaker.cancel();
+        this.#setBusy(true);
         this.#bubble('user', question);
         this.#transcript.push({ role: 'person', text: question });
         const ctx = this.#boardCtx();
@@ -689,24 +458,8 @@ export class Coach {
         let msgs = [...stripThinking(trimHistory(this.#messages, 10)), ...turnStart];
         const bubble = this.#bubble('coach', '…');
         const ac = this.#abort = new AbortController();
-        const speakOn = () => this.#speaker.supported; // replies are always spoken
-        const filter = new SpokenTextFilter();
-        if (this.#spokenText) this.#spokenHistory.push({ at: Date.now(), text: this.#spokenText });
-        this.#following = speakOn(); this.#spokenText = ''; this.#spoken = 0; this.#manualPage = null; this.#replyText = '';
-        let issued = 0;
-        this.#sentences = []; this.#sentenceStarted = [];
+        this.#pageAt = 0; this.#replyText = '';
         this.#chessUI.commands.stopPlay();
-        let cut = false;
-        const held = [];   // sentences past the limit; the one that names a board move is said at the end
-        const speakNow = sentence => {
-            this.#spokenText += ' ' + sentence; const idx = issued++; this.#sentences.push(sentence);
-            this.#speaker.speak(sentence, () => { this.#sentenceStarted[idx] = Date.now(); this.#spoken = idx + 1; if (this.#manualPage == null) this.#showReply(this.#replyText); });
-        };
-        const say = sentence => {
-            // stop the voice where the bubble stops (the reply limit), so it never reads on past it
-            if (cut || !speakable(issued, splitReply(shown).text)) { cut = true; held.push(sentence); return; }
-            speakNow(sentence);
-        };
         let shown = '';
         const usage = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
         this.#status('Thinking…');
@@ -719,11 +472,10 @@ export class Coach {
                     onText: d => {
                         shown += d;
                         this.#replyText = splitReply(shown).text || '…'; this.#showReply(this.#replyText === '…' ? '' : this.#replyText);
-                        if (speakOn()) filter.push(d).forEach(say);
                     },
                 });
                 for (const k of Object.keys(usage)) usage[k] += res.usage[k] || 0;
-                if (res.text) { shown += ' '; if (speakOn()) filter.push(' ').forEach(say); }  // a reply with no viewer block ends its last sentence here; it must be spoken too
+                if (res.text) shown += ' ';
                 const assistantMsg = { role: 'assistant', content: res.content.length ? res.content : [{ text: '(no reply)' }] };
 
                 if (res.stopReason === 'tool_use') {
@@ -741,20 +493,12 @@ export class Coach {
                     continue;
                 }
 
-                if (speakOn()) filter.flush().forEach(say);
                 if (res.stopReason === 'refusal') {
                     this.#replyText = 'The model declined to answer that. Try rephrasing.'; this.#showReply(this.#replyText);
                     this.#transcript.push({ role: 'coach', text: '(the model declined to answer)' });
                     this.#status('Declined.', true);
                 } else {
-                    const { text, commands, full } = splitReply(shown);
-                    // the bubble may keep one more sentence once the board block is known: say that one too.
-                    // held[k] is sentence issued + k of the whole reply (the voice counts sentences the same way)
-                    if (speakOn() && held.length) {
-                        const norm = s => s.replace(/\s+/g, ' ').trim();
-                        const shownNow = new Set(splitSentences(text).map(norm)), every = splitSentences(full).map(norm), base = issued;
-                        held.forEach((s, k) => { if (shownNow.has(every[base + k])) speakNow(s); });
-                    }
+                    const { text, commands } = splitReply(shown);
                     this.#replyText = text || '(no reply)'; this.#showReply(this.#replyText);
                     this.#transcript.push({ role: 'coach', text: text || '(no reply)', board: commands || '' });
                     this.#messages = [...msgs, assistantMsg];
@@ -773,11 +517,11 @@ export class Coach {
             if (e && e.name === 'AbortError') {
                 const part = splitReply(shown).text;
                 if (part) this.#transcript.push({ role: 'coach', text: part + ' (stopped)' });
+                else if (this.#abort === null) this.#clearStageText();   // stopped before a word came: no thinking dots left behind
             }
             else { this.#replyText = 'Could not get an answer.'; this.#showReply(this.#replyText); this.#status(e.message || 'Something went wrong.', true); }
         } finally {
-            if (this.#abort === ac || this.#abort === null) { this.#busy = false; this.#abort = null; }
-            this.#resumeListening();
+            if (this.#abort === ac || this.#abort === null) { this.#setBusy(false); this.#abort = null; }
         }
     }
 }

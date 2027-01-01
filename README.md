@@ -148,12 +148,12 @@ After changing the dossier format, regenerate the schema file with `node tools/g
 ### License
 Centichess is CC0 (public domain). `libs/chess.js` keeps its BSD licence notice. The Stockfish engine files under `src/engines/` are GPL-licensed third-party software that the page loads as separate files; keep their licence terms in mind if you redistribute them.
 
-## Voice coach (Coach tab)
+## Coach (Review tab)
 
-Talk to an AI coach about the game you just analysed. Everything runs in your browser; there is no server.
+Ask an AI coach about the game you just analysed. Everything runs in your browser; there is no server.
 
-- Tap **Tap to talk**, ask a question. Your speech is turned into text by the browser (Chrome on Android sends the audio to Google for this). You can also type.
-- The question, the game dossier (including the PGN), the position you are looking at and any coach notes are sent **directly to the Google Gemini API**. The reply is shown, spoken aloud by the browser's own voice, and any ```viewer block in it is applied to the board (arrows, highlights, `show N`) and not read out.
+- Type a question. On a phone, tap the blue button at the bottom to open the question field.
+- The question, the game dossier (including the PGN), the position you are looking at and any coach notes are sent **directly to the Google Gemini API**. The reply is shown in the coach's bubble, and any ```viewer block in it is applied to the board (arrows, highlights, `show N`) and not shown as text.
 - The coach can also check positions, measured facts and the opening book. These tools run in your browser (the engine check may ask the Lichess cloud about the position); their results are sent back to Gemini.
 - You need your own Google Gemini API key. Use a dedicated key with a low spend limit.
 

@@ -48,7 +48,7 @@ LEGAL = """async (arrows) => {
   return other.every(single) && (gold.every(a => move(line, a)) || rest.every(a => move(line2, a)) || gold.every(a => spoken.has(a) || single(a)) || afterBetter());
 }"""
 
-# The moves a "play" command steps through, as from-to pairs (it runs in time with the voice, so the
+# The moves a "play" command steps through, as from-to pairs (it runs at its own pace, so the
 # board may not have reached them yet when the reply is graded).
 PLAYED = """async () => {
   const p = window.__playLine; if (!p) return [];
@@ -107,6 +107,8 @@ def ask(page, case):
     CAPTURED.clear()
     page.evaluate("() => { if (window.__cr) window.__cr.lastCommands = ''; }")   # a reply without a block runs nothing
     page.evaluate("() => { document.getElementById('coach-status').textContent = ''; }")
+    if not page.is_visible('#coach-text') and page.is_visible('#dock-ask'):
+        page.click('#dock-ask')   # phones: the question field opens from the dock
     page.fill('#coach-text', case['say'])
     page.press('#coach-text', 'Enter')
     deadline = time.time() + 240

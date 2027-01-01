@@ -7,7 +7,7 @@
 
 import { Chess } from '../../libs/chess.js';
 
-/** Default pause between moves when no voice is tied to the line (ms). */
+/** Pause between moves of a line that plays by itself (ms). */
 export const LINE_PACE = 1200;
 /** How long the arrow shows before the piece slides (ms). */
 export const ARROW_LEAD = 450;
@@ -117,10 +117,9 @@ export class LinePlayer {
     }
 
     /**
-     * Puts a line on the board at its start. With `auto`, plays it through: by itself at LINE_PACE,
-     * or each move as the coach's voice reaches it (`sync` = { at, wait } from the coach).
+     * Puts a line on the board at its start. With `auto`, plays it through by itself at LINE_PACE.
      */
-    start(startFen, steps, { kind = 'coach', auto = true, sync = null } = {}) {
+    start(startFen, steps, { kind = 'coach', auto = true } = {}) {
         this.stop();
         this.runner.ui.moveNavigator?.stopAutoplay?.();
         this.line = { startFen, steps, kind, at: -1 };
@@ -128,7 +127,7 @@ export class LinePlayer {
         const same = (a, b) => String(a).split(' ').slice(0, 4).join(' ') === String(b).split(' ').slice(0, 4).join(' ');
         if (same(this.board.chess?.fen?.(), startFen)) { this.runner.shownFen = startFen; this.runner.onLineChange?.(this.line); }
         else this._jump(-1);
-        if (auto) this._autoplay(0, sync);
+        if (auto) this._autoplay(0);
     }
 
     /** Stops the playback; the line stays on the board. */
@@ -147,8 +146,8 @@ export class LinePlayer {
     replay() {
         if (!this.line) return;
         const { steps, at } = this.line;
-        if (at >= steps.length - 1) { this._jump(-1); return this._autoplay(0, null); }
-        this._autoplay(at + 1, null);
+        if (at >= steps.length - 1) { this._jump(-1); return this._autoplay(0); }
+        this._autoplay(at + 1);
     }
 
     step(dir) {
@@ -230,22 +229,15 @@ export class LinePlayer {
         if (s.king) this._square(s.king)?.classList.add(s.mate ? 'line-mate' : 'line-check', 'line-check');
     }
 
-    _autoplay(from, sync) {
+    _autoplay(from) {
         this.stop();
         const token = this.token;
         const L = this.line;
         const gone = () => token !== this.token || this.line !== L;
         const wait = ms => new Promise(r => setTimeout(r, ms));
         (async () => {
-            let last = 0;
             for (let i = from; i < L.steps.length; i++) {
-                if (sync) {
-                    await sync.wait(sync.at[i], gone);
-                    if (gone()) return;
-                    if (i > from) await wait(Math.max(0, 900 - (Date.now() - last)));   // never faster than about one move a second
-                } else {
-                    await wait(i === from ? 500 : (this.runner.playDelay ?? LINE_PACE) - ARROW_LEAD);
-                }
+                await wait(i === from ? 500 : (this.runner.playDelay ?? LINE_PACE) - ARROW_LEAD);
                 if (gone()) return;
                 if (L.at !== i - 1) this._jump(i - 1);
                 // the move shows as an arrow first, then the piece slides along it
@@ -254,7 +246,6 @@ export class LinePlayer {
                 this.runner._drawArrows([{ from: s.from, to: s.to }]);
                 await wait(ARROW_LEAD);
                 if (gone()) return;
-                last = Date.now();
                 this.goTo(i, true);
             }
         })();

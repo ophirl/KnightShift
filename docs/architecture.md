@@ -11,7 +11,7 @@ Three standard practices shape it, cut down to what a one-person project needs:
   page per big decision, so the reason is not lost. See `docs/adr/`.
 
 ## 1. Goals
-A chess player reviews their own game on a phone and talks to a coach about it. In order of importance (inferred
+A chess player reviews their own game on a phone and asks a coach about it, by typing. In order of importance (inferred
 from the decision log, to be confirmed by the owner):
 1. **Truthful**: what the coach says matches the engine and the board.
 2. **Phone first**: readable and steady at 412x915.
@@ -22,7 +22,6 @@ from the decision log, to be confirmed by the owner):
 Limits that the design has to live with:
 - Static hosting on GitHub Pages: no server, no build step, no secret can be hidden in the code.
 - GitHub Pages cannot switch on cross-origin isolation, so Stockfish runs single-threaded builds.
-- Speech recognition and voices are whatever the browser offers.
 
 ## 3. Context (C4 level 1)
 The app as one box, and everything outside it. Useful for the question "who gets which data?"
@@ -35,8 +34,6 @@ flowchart TB
   K -->|question, dossier with PGN,<br/>coach notes| M[Google Gemini]
   K <-->|transcripts, notes| N[(centichess-notes<br/>private GitHub repo)]
 ```
-
-On Android Chrome the browser itself may send microphone audio to Google to turn it into text.
 
 ## 4. Solution strategy
 The few ideas everything else follows from:
@@ -59,9 +56,8 @@ What each folder does:
   `src/classification/` move labels (`winChance.js`: labels and accuracy from winning chances,
   with a stability rule over the last 3 search depths; default depth 14).
 - `src/analysis/` the opening book lookup (`openingBook.js`, over `src/data/openings.js`) and the analysis layers: 1 engine evaluations (`evals.js`), 2 tactics (`tactics.js`), 3 positional facts (`positional.js`: outposts, holes, rook files, bishop pair, space, least active piece, development), 4 candidate plans (`plans.js`, rule based, each plan carries its measured evidence); plus `facts.js` (counts) and the dossier. Layers 2-4 reach the coach through the `position_facts` tool.
-- `src/assistant/` the coach: `Coach.js` (UI, speech, conversation), `geminiClient.js` (Google Gemini SSE client, model name in `DEFAULT_MODEL`), `prompt.js` (all rules, Gemini request formatting, and the hard reply-length cap), `replyCheck.js` (grades a reply against the owner's standard: length, chess talk, focus, board in step), `tools.js` (`evaluate_position`, `position_facts`, `opening_book`),
-  `speech.js` (local browser voices, listener, echo tests), `micDiag.js` (mic log, Mic test, utterance buffer),
-  `playSync.js` (ties a `play` line to the spoken sentences), `report.js` (transcript markdown), `memory.js` (transcripts repo), `tokenStore.js`.
+- `src/assistant/` the coach: `Coach.js` (UI, conversation), `geminiClient.js` (Google Gemini SSE client, model name in `DEFAULT_MODEL`), `prompt.js` (all rules, Gemini request formatting, and the hard reply-length cap), `replyCheck.js` (grades a reply against the owner's standard: length, chess talk, focus, board in step), `tools.js` (`evaluate_position`, `position_facts`, `opening_book`),
+  `pages.js` (cuts a reply into pages for the bubble), `spokenLines.js` (finds the moves a reply names in words), `report.js` (transcript markdown), `memory.js` (transcripts repo), `tokenStore.js`.
 - `src/commands/` viewer commands the coach emits (show, arrows, highlight, ghost, variation,
   play, clear), parsed in `parser.js`, applied in `CommandRunner.js`.
 
@@ -85,9 +81,9 @@ render(board, graph, report)
 
 **One coach turn** (`Coach.ask`):
 
-1. Mic or typed text -> `Coach.ask()` (`src/assistant/Coach.js`).
+1. Typed question (on phones from the bar above the dock, `RoosterClub.addDockAsk`) -> `Coach.ask()` (`src/assistant/Coach.js`).
 2. The request = dossier markdown (`src/analysis/dossier.js`) + rules (`prompt.js`) + history; sent only to `generativelanguage.googleapis.com` with `x-goog-api-key`.
-3. The reply streams in; tool calls (`tools.js`) run the engine in the browser; text is split into spoken sentences (`speech.js`, local phone voice) and shown in the bubble.
+3. The reply streams in; tool calls (`tools.js`) run the engine in the browser; text is cut into short pages (`pages.js`) and shown in the bubble.
 4. A trailing fenced `viewer` block is parsed (`commands/parser.js`) and applied (`CommandRunner.js`).
 5. Everything said is kept in the in-memory transcript and, on request, saved to the private notes repo (`report.js`, `memory.js`).
 
@@ -113,7 +109,7 @@ Rules that apply everywhere, not in one module:
 ### Tests
 - `node tests/run.mjs` runs every unit test (`tests/*.test.mjs`) and the engine tests (`tests/engine/`), which run the app's own Stockfish builds under Node through `tests/helpers/nodeWorker.mjs` (a fake Web Worker that delivers each engine line as its own task, like a browser).
 - `tests/e2e/*.cjs` are Playwright browser tests against the local server; `app.cjs` covers the report, navigation and layout at phone, tablet and desktop sizes, `golden.cjs` what phones show and hide, `phonelayout.cjs` the phone board size and the pulled-up tab panels, `coach-mock.cjs` covers the coach with a fake Gemini API.
-- `tests/coachquality.test.mjs` checks the grader on saved replies (`tests/coach/saved-replies.json`, must fail) and written examples (`tests/coach/golden-replies.json`, must pass), the rules, and that the voice stops with the bubble. `tools/coach-fixture.mjs` builds the exact system prompt and user message for a game position without a browser, for offline prompt rounds. `tests/coach/run.py` (live API, manual) grades every reply with `replyCheck.js` too.
+- `tests/coachquality.test.mjs` checks the grader on saved replies (`tests/coach/saved-replies.json`, must fail) and written examples (`tests/coach/golden-replies.json`, must pass) and the rules. `tools/coach-fixture.mjs` builds the exact system prompt and user message for a game position without a browser, for offline prompt rounds. `tests/coach/run.py` (live API, manual) grades every reply with `replyCheck.js` too.
 - `.github/workflows/tests.yml` runs all of them on every pull request, with no secrets. `coach-test.yml` (real API, owner's key) is manual, and is out of date: it still calls Anthropic, not Gemini (step 2 of the improvement plan).
 
 ## 9. Decisions
