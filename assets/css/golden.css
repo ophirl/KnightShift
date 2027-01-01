@@ -49,10 +49,10 @@ body:has(#summary-tab.active) main { padding-bottom: calc(var(--rc-tabs-h) + env
 .visual-list-option:has(.piece-preview):not(.selected) { display: none !important; }
 .visual-list-container:has(.piece-preview) { grid-template-columns: minmax(96px, 140px); justify-content: center; max-width: 100%; }
 .setting-sub-item[data-setting="variationEngineDepth"] { display: none !important; }
-#settings-coach-extras:not(.open) > :not(h3):not(.coach-voice-toggle) { display: none !important; }
-.coach-voice-toggle { display: block; width: 100%; min-height: 48px; font: inherit; font-weight: 700; }
+#settings-coach-extras:not(.open) > :not(h3):not(.coach-extras-toggle) { display: none !important; }
+.coach-extras-toggle { display: block; width: 100%; min-height: 48px; font: inherit; font-weight: 700; }
 }
-@media (min-width: 656px) { .coach-voice-toggle { display: none; } }
+@media (min-width: 656px) { .coach-extras-toggle { display: none; } }
 
 /* Name and rating share one line; the result pill is wide enough for "Draw" */
 .game-item .opponent .name .rating { display: inline !important; }

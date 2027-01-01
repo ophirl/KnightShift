@@ -1,7 +1,7 @@
 /**
  * Rooster Club layout (Dec 2026): what the phone screen needs beyond CSS.
- * - A big round mic in the middle of the bottom dock. With the coach set up it is the coach's own mic
- *   button (and turns red while listening); without a key it opens the coach's key field.
+ * - A big "Ask the coach" button in the middle of the bottom dock. It opens the question field just above
+ *   the dock (and is a red stop square while the coach answers); without a key it goes to the key field.
  * - The evaluation graph sits under the board on the Review (coach) tab, like Chess.com's Game Review,
  *   and goes back to the top of the Report (summary) tab there. One canvas, moved between the two.
  * - Empty clocks ("--:--" when the game has no clock times) are hidden instead of shown.
@@ -30,7 +30,7 @@ export class RoosterClub {
         if (RoosterClub.started || typeof document === 'undefined') return;
         RoosterClub.started = true;
         RoosterClub.media = window.matchMedia(PHONE_QUERY);
-        RoosterClub.addDockMic();
+        RoosterClub.addDockAsk();
         RoosterClub.watchClocks();
         RoosterClub.addLineBanner();
         RoosterClub.moveCoachExtras();
@@ -59,9 +59,8 @@ export class RoosterClub {
     }
 
     /**
-     * Phones: under the board the Review tab keeps only "Save transcript". The natural-voice key, the
-     * interrupt switch, the mic test and the coach notebook move to the Settings tab (same elements, so
-     * their handlers keep working). Owner 2026-12-22: "only the save transcript under the evaluation".
+     * Phones: under the board the Review tab keeps only "Save transcript". The coach notebook
+     * (transcript token) moves to the Settings tab (same element, so its handlers keep working). Owner 2026-12-22: "only the save transcript under the evaluation".
      */
     static moveCoachExtras() {
         if (!RoosterClub.media?.matches) return;
@@ -78,10 +77,15 @@ export class RoosterClub {
             box.appendChild(h);
             const toggle = document.createElement('button');
             toggle.type = 'button';
-            toggle.className = 'coach-voice-toggle';
-            toggle.textContent = 'Mic test and transcript token ›';
+            toggle.className = 'coach-extras-toggle';
+            toggle.textContent = 'Transcript token ›';
             toggle.setAttribute('aria-expanded', 'false');
-            toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', String(box.classList.toggle('open'))));
+            toggle.addEventListener('click', () => {
+                const open = box.classList.toggle('open');
+                toggle.setAttribute('aria-expanded', String(open));
+                const memory = box.querySelector('.coach-memory');   // a closed one is hidden by style.css
+                if (memory) memory.open = open;
+            });
             box.appendChild(toggle);
             settings.appendChild(box);
         }
@@ -95,15 +99,14 @@ export class RoosterClub {
             // when the button shows or hides, the board is fitted again (PhoneLayout listens to resize)
             new ResizeObserver(() => window.dispatchEvent(new Event('resize'))).observe(dock);
         }
-        const barge = document.getElementById('coach-barge')?.closest('label');
-        for (const el of [barge, document.getElementById('coach-mictest'), document.querySelector('.coach-memory')]) {
-            if (el && el.parentNode !== box) box.appendChild(el);
-        }
+        const memory = document.querySelector('.coach-memory');
+        if (memory && memory.parentNode !== box) box.appendChild(memory);
     }
 
     static setTab(tab) {
         RoosterClub.tab = tab || 'coach';
         document.body.dataset.tab = RoosterClub.tab;
+        RoosterClub.closeAsk?.();
         RoosterClub.placeGraph();
         RoosterClub.placeBadge();
         RoosterClub.placeEvalBar();
@@ -148,54 +151,80 @@ export class RoosterClub {
         else if (!phone && header && badge.parentElement !== header) header.appendChild(badge);
     }
 
-    static addDockMic() {
+    /**
+     * Phones: the way to ask the coach. The question field and its Send button (the coach's own elements,
+     * so their handlers keep working) sit in a bar that opens above the dock on a tap, and above the
+     * keyboard while that is up. Closed, it takes no room, so the board keeps its size. Wide screens
+     * keep the field in the coach panel.
+     */
+    static addDockAsk() {
         const controls = document.querySelector('.bottom-content .controls');
-        if (!controls || document.getElementById('dock-mic')) return;
-        const mic = document.createElement('button');
-        mic.id = 'dock-mic';
-        mic.type = 'button';
-        mic.className = 'dock-mic';
-        mic.setAttribute('aria-label', 'Talk to the coach');
-        // blue microphone while idle; a red stop square while the coach is listening or talking (tap = stop)
-        const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
+        const coach = document.getElementById('coach-controls');
+        const field = document.getElementById('coach-text');
+        const send = document.getElementById('coach-send');
+        if (!controls || !coach || !field || !send || document.getElementById('dock-ask')) return;
+        const ask = document.createElement('button');
+        ask.id = 'dock-ask';
+        ask.type = 'button';
+        const ASK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>';
         const STOP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5"/></svg>';
-        mic.innerHTML = MIC_SVG;
         const back = document.getElementById('backward');
-        if (back) back.after(mic); else controls.appendChild(mic);
+        if (back) back.after(ask); else controls.appendChild(ask);
 
-        mic.addEventListener('click', () => {
-            const ready = document.getElementById('coach-controls');
-            const coachMic = document.getElementById('coach-mic');
-            if (ready && !ready.hidden && coachMic) {
-                coachMic.click();
-                return;
-            }
-            // No key yet: open the Review tab at the key field
-            document.querySelector('.tab-button[data-tab="coach"]')?.click();
+        // a child of <body>, so no tab wrapper (contain / overflow) can move or clip it
+        const bar = document.createElement('div');
+        bar.id = 'ask-bar';
+        bar.hidden = true;
+        document.body.appendChild(bar);
+        const place = () => {
+            RoosterClub.closeAsk();
+            if (RoosterClub.media.matches) bar.append(field, send);
+            else coach.prepend(field, send);
+        };
+
+        // Android and iPhone draw the keyboard over the page: lift the bar by what the keyboard covers
+        const vv = window.visualViewport;
+        const lift = () => {
+            const covered = vv ? window.innerHeight - vv.height - vv.offsetTop : 0;
+            bar.style.bottom = !bar.hidden && covered > 100 ? `${Math.round(covered) + 8}px` : '';
+        };
+        vv?.addEventListener('resize', lift);
+        vv?.addEventListener('scroll', lift);
+
+        const setOpen = open => {
+            bar.hidden = !open;
+            ask.setAttribute('aria-expanded', String(open));
+            if (open) field.focus({ preventScroll: true }); else if (bar.contains(document.activeElement)) document.activeElement.blur();
+            lift();
+        };
+        RoosterClub.closeAsk = () => setOpen(false);
+
+        ask.addEventListener('click', () => {
+            if (coach.classList.contains('busy')) { document.getElementById('coach-stop')?.click(); return; }
+            if (!bar.hidden) { setOpen(false); return; }
+            if (RoosterClub.tab !== 'coach') document.querySelector('.tab-button[data-tab="coach"]')?.click();
+            if (!coach.hidden) { setOpen(true); return; }
+            // No key yet: go to the key field
             const key = document.getElementById('coach-key');
             if (key) {
                 key.scrollIntoView({ block: 'center', behavior: 'smooth' });
                 setTimeout(() => key.focus({ preventScroll: true }), 300);
             }
         });
+        bar.addEventListener('keydown', e => { if (e.key === 'Escape') { setOpen(false); ask.focus(); } });
 
-        const coachMic = document.getElementById('coach-mic');
-        const ready = document.getElementById('coach-controls');
         const mirror = () => {
-            const live = !!coachMic?.classList.contains('live');
-            mic.classList.toggle('live', live);
-            const want = live ? 'stop' : 'mic';
-            if (mic.dataset.icon !== want) { mic.dataset.icon = want; mic.innerHTML = live ? STOP_SVG : MIC_SVG; }
-            mic.classList.toggle('needs-key', !!ready?.hidden);
-            const label = ready?.hidden ? 'Set up the coach' : (coachMic?.getAttribute('aria-label') || 'Talk to the coach');
-            if (mic.getAttribute('aria-label') !== label) mic.setAttribute('aria-label', label);
+            const busy = coach.classList.contains('busy');
+            if (busy || coach.hidden) setOpen(false);   // the question is on its way, or the key was forgotten
+            ask.classList.toggle('live', busy);
+            const want = busy ? 'stop' : 'ask';
+            if (ask.dataset.icon !== want) { ask.dataset.icon = want; ask.innerHTML = busy ? STOP_SVG : ASK_SVG; }
+            ask.setAttribute('aria-label', busy ? 'Stop the coach' : coach.hidden ? 'Set up the coach' : 'Ask the coach');
         };
+        place();
         mirror();
-        if ('MutationObserver' in window) {
-            const mo = new MutationObserver(mirror);
-            if (coachMic) mo.observe(coachMic, { attributes: true, attributeFilter: ['class', 'aria-label'] });
-            if (ready) mo.observe(ready, { attributes: true, attributeFilter: ['hidden'] });
-        }
+        RoosterClub.media.addEventListener?.('change', place);
+        new MutationObserver(mirror).observe(coach, { attributes: true, attributeFilter: ['class', 'hidden'] });
     }
 
     static addLineBanner() {

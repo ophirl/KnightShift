@@ -20,11 +20,11 @@ const PGN = '[White "A"]\n[Black "B"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. 
             : ev({ candidates: [{ content: { parts: [{ functionCall: { name: 'opening_book', args: {} } }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 3 } });
         route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: out });
     });
-    await p.addInitScript(() => { Object.defineProperty(window, 'speechSynthesis', { value: { speak() {}, cancel() {}, getVoices() { return []; }, addEventListener() {} }, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; });
     await p.goto('http://localhost:8161/centichess/index.html?debug=1&pgn=' + encodeURIComponent(PGN));
     await p.waitForFunction(() => !document.querySelector('.analysis-overlay.active') && window.centichessApp, null, { timeout: 240000 });
     await p.click('.tab-button[data-tab="coach"]');
     await p.fill('#coach-key', 'AIzaTESTKEY0000000000000000000000000000'); await p.press('#coach-key', 'Enter');
+    await p.click('#dock-ask');
     await p.fill('#coach-text', 'what opening is this'); await p.keyboard.press('Enter');
     await p.waitForTimeout(6000);
     await b.close();

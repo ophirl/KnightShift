@@ -62,7 +62,7 @@ export class CommandRunner {
 
     /** Parses and applies commands. Returns { applied, errors }. */
     /**
-     * Runs a block of board commands. With the coach's spoken text, the board is kept to what is said
+     * Runs a block of board commands. With the coach's reply text, the board is kept to what is said
      * (the owner's complaint, 2026-12-18: "he shows different things on the board"): a variation stops
      * before the first move the text does not name, and game moves the text names but did not draw are
      * added from the shown position. `lastCommands` holds what was actually run.
@@ -264,15 +264,14 @@ export class CommandRunner {
 
     /**
      * Shows a line the way Chess.com does (see LinePlayer): checks every move first, then returns at once;
-     * the moves play in the background, tied to the coach's voice when it is speaking them.
+     * the moves play in the background at a fixed pace.
      */
     playLine(startFen, moves, kind = 'coach') {
         const steps = buildSteps(startFen, moves);
         this._stopPlay();
         this.shownFen = startFen;
         this._setDetached(true);
-        const sync = kind === 'coach' && this.playSync ? this.playSync(steps) : null;
-        this.lines.start(startFen, steps, { kind, auto: true, sync });
+        this.lines.start(startFen, steps, { kind, auto: true });
     }
 
     /** The line on the board changed (null: it ended): the move strip, the banner and the status follow it. */

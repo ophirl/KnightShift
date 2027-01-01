@@ -60,12 +60,12 @@ const check = (cond, msg) => cond ? console.log(`ok   ${msg}`) : fail(msg);
 
             await page.click('.tab-button[data-tab="settings"]');
             await page.waitForTimeout(300);
-            await none('Settings', ['#coach-mictest', '.setting-sub-item[data-setting="variationEngineDepth"]']);
+            await none('Settings', ['#coach-token', '.setting-sub-item[data-setting="variationEngineDepth"]']);
             for (const s of ['.setting-sub-item[data-setting="onlineEngine"]', '.setting-sub-item[data-setting="engineDepth"]', '.setting-sub-item[data-setting="dayTheme"]', '.setting-sub-item[data-setting="audioEnabled"]']) {
                 check(await shown(s), `${at} Settings: ${s} shown`);
             }
-            await page.click('.coach-voice-toggle');
-            check(await shown('#coach-mictest'), `${at} Settings: "Voice key and mic test" opens them`);
+            await page.click('.coach-extras-toggle');
+            check(await shown('#coach-token'), `${at} Settings: "Transcript token" opens its field`);
 
             await page.click('.tab-button[data-tab="coach"]');
             await page.waitForTimeout(300);

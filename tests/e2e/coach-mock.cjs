@@ -43,13 +43,6 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
         if (mode === 'midstream') return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'text/event-stream' }, body: ev({ error: { code: 503, message: 'Overloaded' } }) });
         return route.abort('connectionrefused');
     });
-    await page.addInitScript(() => {
-        // a silent voice, so the coach "speaks" instantly
-        const synth = { speaking: false, pending: false, speak(u) { setTimeout(() => { u.onstart && u.onstart(); u.onend && u.onend(); }, 5); }, cancel() {}, getVoices() { return []; }, addEventListener() {} };
-        Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-        window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
-    });
-
     try {
         await page.goto(`${BASE}?debug=1&pgn=${encodeURIComponent(PGN)}`);
         await page.waitForFunction(() => window.centichessApp, null, { timeout: 60000 });
@@ -74,6 +67,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
 
         const ask = async (text, mustMatch, label, wantError) => {
             const before = await page.$eval('#coach-log', el => el.innerText);
+            await page.locator('#dock-ask').click();   // phones: the question field opens from the dock
             await page.fill('#coach-text', text);
             await page.press('#coach-text', 'Enter');
             try {

@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gradeReply, styleIssues, boardSyncIssues, mentionedMoves } from '../src/assistant/replyCheck.js';
 import { buildSystem, limitReply, splitReply } from '../src/assistant/prompt.js';
-import { SpokenTextFilter, speakable } from '../src/assistant/speech.js';
 
 let fails = 0;
 const tests = []; const t = (name, fn) => tests.push([name, fn]);
@@ -104,18 +103,9 @@ t("the owner's thinking routine is kept for when he asks how to avoid a mistake"
     for (const q of ['opponent scan', 'strategic scan', 'blunder check']) assert.ok(rules.includes(q), q);
 });
 
-t('the voice stops where the bubble stops (2026-12-18T2332: four sentences shown, seven spoken)', () => {
-    const reply = 'Sorry, that was confusing. The board shows the position after Black\'s ninth move, queen to f6. The red arrow is that move, from d8 to f6. The blue arrow is the better move, queen to b6.\n\nAfter queen to f6, White plays queen to a4, check. Black\'s king is on e8, so the check comes along the diagonal through d7. The queen on a4 also attacks the knight on b4. I\'ll mark those squares now.';
-    const f = new SpokenTextFilter();
-    let shown = '', spoken = [], cut = false;
-    for (const part of reply.match(/.{1,7}/gs)) {
-        shown += part;
-        for (const s of f.push(part)) { if (cut || !speakable(spoken.length, splitReply(shown).text)) { cut = true; continue; } spoken.push(s); }
-    }
-    for (const s of f.flush()) { if (cut || !speakable(spoken.length, splitReply(shown).text)) { cut = true; continue; } spoken.push(s); }
-    const bubble = limitReply(reply);
-    assert.ok(spoken.length >= 4 && spoken.length < 8, `spoke ${spoken.length}`);
-    assert.equal(spoken.length, bubble.split(/(?<=[.!?])\s+/).length, `bubble: ${bubble}`);
+t('the coach is told that the person types and reads; nothing about voice is left in the rules', () => {
+    assert.match(rules, /The person types to you/);
+    assert.ok(!/read aloud|speech,|misheard|\bspoken\b|as you say them/i.test(rules));
 });
 
 t('a line of four or more moves may run to 90 words; a normal answer stops at 45 (live run 2026-12-19)', () => {

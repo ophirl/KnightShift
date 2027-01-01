@@ -95,7 +95,7 @@ const ok = (where, msg) => console.log(`ok   ${where}: ${msg}`);
                     document.querySelectorAll('.tab-content, .bottom-content').forEach(e => e.classList.toggle('blur-content', v));
                 };
                 const keep = hello.textContent;
-                const words = 'Hi! Tap the mic to set me up, and I will go through your games with you, move by move, one key moment at a time, at your own pace.'.split(' ');
+                const words = 'Hi! Paste your key to set me up, and I will go through your games with you, move by move, one key moment at a time, at your own pace.'.split(' ');
                 const bad = [];
                 for (const a of [true]) for (let n = 8; n <= words.length; n++) {
                     on(a);

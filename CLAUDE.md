@@ -1,6 +1,6 @@
 # Knight Shift (repository name: centichess)
 
-Chess game-review web app with a spoken AI coach (fork of cooper-ross/centichess, CC0).
+Chess game-review web app with an AI coach you type to (fork of cooper-ross/centichess, CC0).
 Static ES modules + jQuery, no build step, no backend. Stockfish (WASM) runs in the browser.
 Live: GitHub Pages from `main`.
 
@@ -36,7 +36,7 @@ Live: GitHub Pages from `main`.
 
 ## Hard rules
 - Google Gemini API key: page memory by default, or `localStorage['centichess.geminiKey']` when "Remember key on this phone" is ticked; never in URL, DOM after entry, or logs; sent only to `generativelanguage.googleapis.com` in the `x-goog-api-key` header.
-- Voice: local browser speech synthesis only (`speech.js`); no external voice API key.
+- No voice: the app does not speak or listen (removed 2027-01-01, see `docs/decisions.md`).
 - GitHub notes token: fine-grained, one private repo (`ophirl/centichess-notes`); may be kept in localStorage `centichess.notesToken`; sent only to api.github.com for saving transcripts and reading notes.
 - No secrets or personal details in code, docs, reports or PRs. Do not change key/token handling or what is sent where without asking the owner.
 
